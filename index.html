@@ -1,0 +1,640 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="Porquinho — seu sistema pessoal de gestão e inteligência financeira."
+    >
+
+    <meta name="theme-color" content="#101713">
+
+    <title>Porquinho | Gestão Financeira</title>
+
+    <!-- Ícone do sistema -->
+    <link rel="icon" type="image/png" href="assets/icons/favicon.png">
+
+    <!-- Fontes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <!-- Estilos principais -->
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- Estilos dos componentes -->
+    <link rel="stylesheet" href="css/components.css">
+
+    <!-- Responsividade -->
+    <link rel="stylesheet" href="css/responsive.css">
+
+</head>
+
+<body>
+
+    <!-- =========================================
+         INICIALIZAÇÃO
+    ========================================== -->
+
+    <div id="app-loading" class="app-loading" aria-live="polite">
+        <div class="loading-content">
+            <div class="loading-logo">P</div>
+            <h1>Porquinho</h1>
+            <p>Preparando seu ambiente financeiro...</p>
+            <div class="loading-indicator"></div>
+        </div>
+    </div>
+
+
+    <!-- =========================================
+         APLICAÇÃO
+    ========================================== -->
+
+    <div id="app" class="app-container" hidden>
+
+        <!-- =====================================
+             MENU LATERAL
+        ====================================== -->
+
+        <aside class="sidebar" id="sidebar">
+
+            <div class="sidebar-header">
+
+                <a href="#inicio" class="brand" aria-label="Porquinho - Início">
+                    <span class="brand-icon">P</span>
+
+                    <span class="brand-info">
+                        <strong>Porquinho</strong>
+                        <small>Gestão Financeira</small>
+                    </span>
+                </a>
+
+                <button
+                    type="button"
+                    class="sidebar-close"
+                    id="sidebar-close"
+                    aria-label="Fechar menu"
+                >
+                    ×
+                </button>
+
+            </div>
+
+
+            <!-- Navegação principal -->
+
+            <nav class="sidebar-navigation" aria-label="Menu principal">
+
+                <span class="navigation-label">PRINCIPAL</span>
+
+                <a href="#inicio" class="nav-link active" data-page="inicio">
+                    <span class="nav-icon">⌂</span>
+                    <span>Visão geral</span>
+                </a>
+
+                <a href="#transacoes" class="nav-link" data-page="transacoes">
+                    <span class="nav-icon">↕</span>
+                    <span>Transações</span>
+                </a>
+
+                <a href="#contas" class="nav-link" data-page="contas">
+                    <span class="nav-icon">▣</span>
+                    <span>Minhas contas</span>
+                </a>
+
+                <a href="#cartoes" class="nav-link" data-page="cartoes">
+                    <span class="nav-icon">▤</span>
+                    <span>Cartões</span>
+                </a>
+
+
+                <span class="navigation-label">ORGANIZAÇÃO</span>
+
+                <a href="#orcamentos" class="nav-link" data-page="orcamentos">
+                    <span class="nav-icon">◷</span>
+                    <span>Orçamentos</span>
+                </a>
+
+                <a href="#categorias" class="nav-link" data-page="categorias">
+                    <span class="nav-icon">▦</span>
+                    <span>Categorias</span>
+                </a>
+
+                <a href="#recorrencias" class="nav-link" data-page="recorrencias">
+                    <span class="nav-icon">⟳</span>
+                    <span>Recorrências</span>
+                </a>
+
+
+                <span class="navigation-label">PLANEJAMENTO</span>
+
+                <a href="#metas" class="nav-link" data-page="metas">
+                    <span class="nav-icon">◎</span>
+                    <span>Metas financeiras</span>
+                </a>
+
+                <a href="#reservas" class="nav-link" data-page="reservas">
+                    <span class="nav-icon">◇</span>
+                    <span>Reservas</span>
+                </a>
+
+                <a href="#relatorios" class="nav-link" data-page="relatorios">
+                    <span class="nav-icon">▥</span>
+                    <span>Relatórios</span>
+                </a>
+
+
+                <span class="navigation-label">INTELIGÊNCIA</span>
+
+                <a
+                    href="#inteligencia"
+                    class="nav-link intelligence-link"
+                    data-page="inteligencia"
+                >
+                    <span class="nav-icon">✧</span>
+                    <span>Centro de Inteligência</span>
+                </a>
+
+            </nav>
+
+
+            <!-- Rodapé do menu -->
+
+            <div class="sidebar-footer">
+
+                <a href="#configuracoes" class="nav-link" data-page="configuracoes">
+                    <span class="nav-icon">⚙</span>
+                    <span>Configurações</span>
+                </a>
+
+                <div class="sidebar-version">
+                    <span>Porquinho</span>
+                    <small>Versão 1.0.0</small>
+                </div>
+
+            </div>
+
+        </aside>
+
+
+        <!-- =====================================
+             ÁREA PRINCIPAL
+        ====================================== -->
+
+        <main class="main-content">
+
+            <!-- Cabeçalho -->
+
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <button
+                        type="button"
+                        id="sidebar-toggle"
+                        class="icon-button menu-toggle"
+                        aria-label="Abrir menu"
+                    >
+                        ☰
+                    </button>
+
+                    <div class="page-heading">
+                        <span class="page-breadcrumb">Porquinho /</span>
+                        <h1 id="page-title">Visão geral</h1>
+                    </div>
+
+                </div>
+
+
+                <div class="topbar-actions">
+
+                    <button
+                        type="button"
+                        class="icon-button"
+                        id="theme-toggle"
+                        aria-label="Alternar tema"
+                        title="Alternar tema"
+                    >
+                        ◐
+                    </button>
+
+                    <button
+                        type="button"
+                        class="icon-button notification-button"
+                        id="notification-toggle"
+                        aria-label="Notificações"
+                    >
+                        ♧
+                        <span class="notification-indicator"></span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="profile-button"
+                        id="profile-button"
+                    >
+                        <span class="profile-avatar">U</span>
+                        <span class="profile-name">Usuário</span>
+                    </button>
+
+                </div>
+
+            </header>
+
+
+            <!-- Conteúdo dinâmico -->
+
+            <div class="content-wrapper" id="page-container">
+
+                <!-- =================================
+                     PÁGINA INICIAL
+                ================================== -->
+
+                <section
+                    id="page-inicio"
+                    class="page-section active"
+                    data-page-content="inicio"
+                >
+
+                    <div class="welcome-section">
+
+                        <div>
+                            <span class="section-eyebrow">SEU PAINEL FINANCEIRO</span>
+                            <h2>Visão geral</h2>
+                            <p>Acompanhe sua vida financeira em um só lugar.</p>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="primary-button"
+                            id="add-transaction-button"
+                        >
+                            <span>＋</span>
+                            Nova transação
+                        </button>
+
+                    </div>
+
+
+                    <!-- Indicadores financeiros -->
+
+                    <section class="financial-summary" aria-label="Resumo financeiro">
+
+                        <article class="summary-card balance-card">
+
+                            <div class="summary-card-header">
+                                <span>Saldo total</span>
+                                <span class="summary-icon">◈</span>
+                            </div>
+
+                            <strong id="total-balance">R$ 0,00</strong>
+
+                            <small>Saldo consolidado das suas contas</small>
+
+                        </article>
+
+
+                        <article class="summary-card income-card">
+
+                            <div class="summary-card-header">
+                                <span>Receitas do mês</span>
+                                <span class="summary-icon">↗</span>
+                            </div>
+
+                            <strong id="monthly-income">R$ 0,00</strong>
+
+                            <small>Entradas registradas neste mês</small>
+
+                        </article>
+
+
+                        <article class="summary-card expense-card">
+
+                            <div class="summary-card-header">
+                                <span>Despesas do mês</span>
+                                <span class="summary-icon">↘</span>
+                            </div>
+
+                            <strong id="monthly-expenses">R$ 0,00</strong>
+
+                            <small>Saídas registradas neste mês</small>
+
+                        </article>
+
+
+                        <article class="summary-card savings-card">
+
+                            <div class="summary-card-header">
+                                <span>Economia mensal</span>
+                                <span class="summary-icon">◎</span>
+                            </div>
+
+                            <strong id="monthly-savings">R$ 0,00</strong>
+
+                            <small>Diferença entre receitas e despesas</small>
+
+                        </article>
+
+                    </section>
+
+
+                    <!-- Gráficos e análises -->
+
+                    <div class="dashboard-grid">
+
+                        <section class="panel chart-panel">
+
+                            <div class="panel-header">
+
+                                <div>
+                                    <h3>Fluxo financeiro</h3>
+                                    <p>Receitas e despesas ao longo do tempo.</p>
+                                </div>
+
+                                <select id="cashflow-period" aria-label="Período do fluxo financeiro">
+                                    <option value="month">Este mês</option>
+                                    <option value="3months">Últimos 3 meses</option>
+                                    <option value="6months">Últimos 6 meses</option>
+                                    <option value="year">Este ano</option>
+                                </select>
+
+                            </div>
+
+                            <div class="chart-container" id="cashflow-chart">
+                                <div class="empty-state">
+                                    <span>▥</span>
+                                    <p>Seu gráfico financeiro aparecerá aqui.</p>
+                                </div>
+                            </div>
+
+                        </section>
+
+
+                        <section class="panel category-panel">
+
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Despesas por categoria</h3>
+                                    <p>Entenda para onde vai seu dinheiro.</p>
+                                </div>
+                            </div>
+
+                            <div class="chart-container" id="category-chart">
+                                <div class="empty-state">
+                                    <span>◉</span>
+                                    <p>As categorias aparecerão aqui.</p>
+                                </div>
+                            </div>
+
+                        </section>
+
+                    </div>
+
+
+                    <!-- Transações recentes e orçamento -->
+
+                    <div class="dashboard-grid secondary-grid">
+
+                        <section class="panel transactions-panel">
+
+                            <div class="panel-header">
+
+                                <div>
+                                    <h3>Transações recentes</h3>
+                                    <p>Movimentações financeiras recentes.</p>
+                                </div>
+
+                                <a href="#transacoes" class="text-link">
+                                    Ver todas
+                                </a>
+
+                            </div>
+
+                            <div id="recent-transactions" class="transaction-list">
+
+                                <div class="empty-state">
+                                    <span>↕</span>
+                                    <p>Nenhuma transação registrada.</p>
+                                </div>
+
+                            </div>
+
+                        </section>
+
+
+                        <section class="panel budget-panel">
+
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Orçamento mensal</h3>
+                                    <p>Acompanhe seus limites de gastos.</p>
+                                </div>
+                            </div>
+
+                            <div id="budget-overview">
+
+                                <div class="empty-state">
+                                    <span>◷</span>
+                                    <p>Seus orçamentos aparecerão aqui.</p>
+                                </div>
+
+                            </div>
+
+                        </section>
+
+                    </div>
+
+
+                    <!-- Metas financeiras -->
+
+                    <section class="panel goals-panel">
+
+                        <div class="panel-header">
+
+                            <div>
+                                <h3>Minhas metas</h3>
+                                <p>Acompanhe o progresso dos seus objetivos.</p>
+                            </div>
+
+                            <a href="#metas" class="text-link">
+                                Ver metas
+                            </a>
+
+                        </div>
+
+                        <div id="goals-overview" class="goals-list">
+
+                            <div class="empty-state">
+                                <span>◎</span>
+                                <p>Suas metas financeiras aparecerão aqui.</p>
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                </section>
+
+
+                <!-- =================================
+                     PÁGINAS DOS MÓDULOS
+                ================================== -->
+
+                <section
+                    id="page-transacoes"
+                    class="page-section"
+                    data-page-content="transacoes"
+                    hidden
+                ></section>
+
+                <section
+                    id="page-contas"
+                    class="page-section"
+                    data-page-content="contas"
+                    hidden
+                ></section>
+
+                <section
+                    id="page-cartoes"
+                    class="page-section"
+                    data-page-content="cartoes"
+                    hidden
+                ></section>
+
+                <section
+                    id="page-orcamentos"
+                    class="page-section"
+                    data-page-content="orcamentos"
+                    hidden
+                ></section>
+
+                <section
+                    id="page-categorias"
+                    class="page-section"
+                    data-page-content="categorias"
+                    hidden
+                ></section>
+
+                <section
+                    id="page-recorrencias"
+                    class="page-section"
+                    data-page-content="recorrencias"
+                    hidden
+                ></section>
+
+                <section
+                    id="page-metas"
+                    class="page-section"
+                    data-page-content="metas"
+                    hidden
+                ></section>
+
+                <section
+                    id="page-reservas"
+                    class="page-section"
+                    data-page-content="reservas"
+                    hidden
+                ></section>
+
+                <section
+                    id="page-relatorios"
+                    class="page-section"
+                    data-page-content="relatorios"
+                    hidden
+                ></section>
+
+                <section
+                    id="page-inteligencia"
+                    class="page-section"
+                    data-page-content="inteligencia"
+                    hidden
+                ></section>
+
+                <section
+                    id="page-configuracoes"
+                    class="page-section"
+                    data-page-content="configuracoes"
+                    hidden
+                ></section>
+
+            </div>
+
+
+            <!-- Rodapé principal -->
+
+            <footer class="main-footer">
+                <span>Porquinho © <span id="current-year"></span></span>
+                <span>Organização financeira com clareza.</span>
+            </footer>
+
+        </main>
+
+    </div>
+
+
+    <!-- =========================================
+         MODAL DE TRANSAÇÃO
+    ========================================== -->
+
+    <dialog id="transaction-modal" class="app-modal">
+
+        <div class="modal-header">
+
+            <div>
+                <span class="section-eyebrow">MOVIMENTAÇÃO FINANCEIRA</span>
+                <h2>Nova transação</h2>
+            </div>
+
+            <button
+                type="button"
+                class="icon-button"
+                id="close-transaction-modal"
+                aria-label="Fechar"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <form id="transaction-form">
+
+            <div class="form-group">
+
+                <label for="transaction-type">Tipo de transação</label>
+
+                <select id="transaction-type" name="type" required>
+                    <option value="expense">Despesa</option>
+                    <option value="income">Receita</option>
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="transaction-description">Descrição</label>
+
+                <input
+                    type="text"
+                    id="transaction-description"
+                    name="description"
+                    placeholder="Ex.: Compra no supermercado"
+                    maxlength="120"
+                    required
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="transaction-amount">Valor</label>
+
+                <input
+          
