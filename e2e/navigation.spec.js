@@ -390,5 +390,6 @@ test("ledger category choices follow transaction type and hide irrelevant transf
   await chooseCustomSelect(form,'[name="type"]',"transfer");
   await expect(category.locator("xpath=ancestor::label")).toBeHidden();
   await expect(form.locator('[name="paymentMethod"]').locator("xpath=ancestor::label")).toBeHidden();
+  await expect(form.locator('[name="paymentMethod"]')).toHaveValue("");
   await expect(form.locator('[name="destinationAccountId"]').locator("xpath=ancestor::label")).toBeVisible();
 });
