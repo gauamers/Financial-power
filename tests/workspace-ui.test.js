@@ -158,3 +158,13 @@ test("shared financial taxonomy provides sixty fixed expense categories and expl
   assert.ok(EMPLOYMENT_TYPES.some(([id]) => id === "clt"));
   assert.ok(DISCIPLINE_MODES.some(([id]) => id === "emergency"));
 });
+
+import { renderLearningCenter } from "../src/app/learning-center.js";
+
+test("learning centre contains a distinct guide for every operational module and practical finance tutorials", () => {
+  const html = renderLearningCenter();
+  for (const module of MODULES) assert.ok(html.includes(module.label), "missing tutorial for " + module.id);
+  for (const topic of ["Compras semanais e mensais","Produtos de reposição automática","Comparar o melhor momento para comprar","Cartão de crédito do início ao fim","Empréstimos e financiamentos","Trabalho CLT, freelance e renda variável"]) assert.ok(html.includes(topic));
+  assert.match(html, /learning-search/);
+  assert.match(html, /Como utilizar/);
+});
