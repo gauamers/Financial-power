@@ -19,8 +19,8 @@
 
 ## Navegação actualizada
 
-- Os 15 módulos são apresentados numa gaveta lateral vertical, aberta pelo botão de menu no canto superior esquerdo.
-- A gaveta sobrepõe o conteúdo, possui rolagem independente e fecha ao seleccionar um módulo, tocar fora dela ou pressionar Escape.
+- Os 15 módulos são apresentados numa gaveta lateral vertical, aberta pelo controlo nativo `details/summary` no canto superior esquerdo; a abertura não depende da inicialização do JavaScript.
+- A gaveta sobrepõe o conteúdo, possui rolagem independente e fecha ao seleccionar um módulo ou tocar fora dela. A tecla Escape também fecha quando a aplicação está inicializada.
 - No telemóvel, deixa de existir a grelha permanente de ícones no rodapé; o conteúdo recupera o espaço vertical anteriormente ocupado pela navegação.
 
 ## Escopo pendente oficial

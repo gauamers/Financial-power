@@ -6,29 +6,36 @@
   <meta name="theme-color" content="#101916">
   <meta name="description" content="FINANCIAL Power, sistema pessoal de organização financeira.">
   <title>FINANCIAL Power · 1.0</title>
-  <link rel="stylesheet" href="./src/styles.css">
+  <link rel="stylesheet" href="./src/styles.css?v=drawer-native-2">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand-group"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Abrir menu de módulos" aria-controls="module-nav" aria-expanded="false"><span></span><span></span><span></span></button><a class="brand" href="#resumo" aria-label="FINANCIAL Power início"><span>FINANCIAL <b>Power</b></span></a></div>
+      <div class="brand-group"><details class="module-drawer" id="module-drawer"><summary class="menu-toggle" id="menu-toggle" aria-label="Abrir menu de módulos" aria-controls="module-nav" aria-expanded="false"><span></span><span></span><span></span></summary><button class="nav-scrim" id="nav-scrim" type="button" aria-label="Fechar menu de módulos"></button><nav class="module-nav" aria-label="Módulos principais" id="module-nav">
+      <button class="nav-item active" data-module="overview" aria-label="Visão geral"><span class="nav-icon">⌂</span><span class="nav-label">Visão geral</span></button>
+      <button class="nav-item" data-module="intelligence" aria-label="Inteligência financeira"><span class="nav-icon">◈</span><span class="nav-label">Inteligência financeira</span></button>
+      <button class="nav-item" data-module="cashflow" aria-label="Fluxo financeiro"><span class="nav-icon">⇄</span><span class="nav-label">Fluxo financeiro</span></button>
+      <button class="nav-item" data-module="occasional-income" aria-label="Entradas avulsas"><span class="nav-icon">＋</span><span class="nav-label">Entradas avulsas</span></button>
+      <button class="nav-item" data-module="income-work" aria-label="Renda e trabalho"><span class="nav-icon">▤</span><span class="nav-label">Renda e trabalho</span></button>
+      <button class="nav-item" data-module="financial-protection" aria-label="Protecção financeira"><span class="nav-icon">⬡</span><span class="nav-label">Protecção financeira</span></button>
+      <button class="nav-item" data-module="budget" aria-label="Orçamento"><span class="nav-icon">▦</span><span class="nav-label">Orçamento</span></button>
+      <button class="nav-item" data-module="commitments" aria-label="Compromissos"><span class="nav-icon">◷</span><span class="nav-label">Compromissos</span></button>
+      <button class="nav-item" data-module="routines" aria-label="Rotinas e assinaturas"><span class="nav-icon">↻</span><span class="nav-label">Rotinas e assinaturas</span></button>
+      <button class="nav-item" data-module="calendar" aria-label="Calendário financeiro"><span class="nav-icon">▦</span><span class="nav-label">Calendário financeiro</span></button>
+      <button class="nav-item" data-module="shopping" aria-label="Compras e abastecimento"><span class="nav-icon">🛒</span><span class="nav-label">Compras e abastecimento</span></button>
+      <button class="nav-item" data-module="vault" aria-label="Cofre e reservas"><span class="nav-icon">▣</span><span class="nav-label">Cofre e reservas</span></button>
+      <button class="nav-item" data-module="goals-projects" aria-label="Metas e projectos"><span class="nav-icon">◎</span><span class="nav-label">Metas e projectos</span></button>
+      <button class="nav-item" data-module="credit-assets" aria-label="Crédito e património"><span class="nav-icon">▤</span><span class="nav-label">Crédito e património</span></button>
+      <button class="nav-item" data-module="administration" aria-label="Administração e integridade"><span class="nav-icon">⚙</span><span class="nav-label">Administração e integridade</span></button>
+      </nav></details><a class="brand" href="#resumo" aria-label="FINANCIAL Power início"><span>FINANCIAL <b>Power</b></span></a></div>
       <div class="topbar-meta"><span class="status-dot"></span><span id="storage-status">Dados locais</span><time id="today"></time></div>
     </header>
-    <div class="nav-scrim" id="nav-scrim" aria-hidden="true"></div>
-    <nav class="module-nav" aria-label="Módulos principais" id="module-nav">
-      <button class="nav-item active" data-module="resumo">Resumo</button>
-      <button class="nav-item" data-module="inteligencia">Inteligência</button>
-      <button class="nav-item" data-module="fluxo">Fluxo</button>
-      <button class="nav-item" data-module="entradas">Entradas</button>
-      <button class="nav-item" data-module="plano">Plano</button>
-      <button class="nav-item" data-module="rotinas">Rotinas</button>
-    </nav>
     <main id="main-content" tabindex="-1">
       <section class="page-heading"><div><p class="eyebrow">PAINEL FINANCEIRO</p><h1 id="page-title">Resumo</h1><p class="muted" id="page-subtitle">Uma leitura clara da sua situação financeira.</p></div><label class="month-picker">Período <input id="month-filter" type="month"></label></section>
       <section id="view" aria-live="polite"></section>
     </main>
     <footer><span>FINANCIAL Power <b>1.0.0</b></span><span>Processamento local · Sem conta · Sem sincronização externa</span></footer>
   </div>
-  <script type="module" src="./src/app.js"></script>
+  <script type="module" src="./src/app.js?v=drawer-native-2"></script>
 </body>
 </html>

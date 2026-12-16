@@ -13,9 +13,6 @@
 .nav-item{display:flex;align-items:center;justify-content:flex-start;gap:13px;flex:0 0 auto;width:100%;min-height:46px;padding:10px 13px;text-align:left;font-size:13px;border-radius:11px}
 .nav-icon{display:inline-grid;place-items:center;width:22px;flex:0 0 22px;margin:0;font-size:17px}
 .nav-label{display:block;white-space:normal}
-body.module-menu-open{overflow:hidden}
-body.module-menu-open .module-nav{transform:translateX(0)}
-body.module-menu-open .nav-scrim{opacity:1;visibility:visible}
 @media(max-width:560px){
  body{padding-bottom:0}
  .app-shell{padding:0 12px}
@@ -27,4 +24,19 @@ body.module-menu-open .nav-scrim{opacity:1;visibility:visible}
 }
 @media(min-width:561px){
  .module-nav{padding-top:26px}
+}
+
+/* Gaveta nativa: a abertura não depende da inicialização JavaScript */
+.module-drawer{position:static;display:block}
+.module-drawer>summary{list-style:none}
+.module-drawer>summary::-webkit-details-marker{display:none}
+.module-drawer>summary::marker{content:""}
+.module-drawer[open] .module-nav{transform:translateX(0)}
+.module-drawer[open] .nav-scrim{opacity:1;visibility:visible;pointer-events:auto}
+.module-drawer:not([open]) .nav-scrim{pointer-events:none}
+body:has(.module-drawer[open]){overflow:hidden}
+.menu-toggle{position:relative;z-index:22;cursor:pointer;user-select:none}
+.nav-scrim{appearance:none;border:0;padding:0;cursor:default;pointer-events:none}
+@media(max-width:560px){
+ .module-nav{inset:0 auto 0 0}
 }
