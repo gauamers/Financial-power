@@ -239,7 +239,221 @@ function old(collection, group, preferredModule) {
   if (!panel) throw new Error("Painel legado não encontrado: " + collection);
   return Object.freeze({ ...panel, group });
 }
-export const WORKSPACE_PANELS = Object.freeze({
+const LIFE_CATEGORY_OPTIONS = Object.freeze([["housing","Moradia e aluguel"],["water","Água"],["electricity","Electricidade"],["gas","Gás"],["internet","Internet"],["phone","Telefone"],["food","Alimentação"],["market","Supermercado"],["transport","Transporte"],["fuel","Combustível"],["health","Saúde"],["medicine","Medicamentos"],["education","Educação"],["books","Livros e materiais"],["course","Cursos"],["clothing","Vestuário"],["hygiene","Higiene pessoal"],["cleaning","Limpeza doméstica"],["maintenance","Manutenção"],["insurance","Seguros"],["taxes","Impostos e taxas"],["subscriptions","Assinaturas"],["leisure","Lazer"],["gifts","Presentes"],["pets","Animais"],["bank","Tarifas bancárias"],["debt","Dívidas"],["savings","Poupança"],["emergency","Emergências"],["other","Outros"]]);
+const LIFE_CHECK_OPTIONS = Object.freeze([["need","Necessidade imediata"],["essential","Despesa essencial"],["recurring","Recorrente"],["variable","Valor variável"],["annual","Anual"],["monthly","Mensal"],["weekly","Semanal"],["due-soon","Vence em breve"],["overdue","Em atraso"],["paid","Pago"],["pending","Pendente"],["confirmed","Conferido"],["review","Precisa de revisão"],["receipt","Com comprovativo"],["contract","Tem contrato"],["cancelable","Pode cancelar"],["negotiable","Pode negociar"],["shared","Partilhado"],["personal","Pessoal"],["school","Relacionado a estudos"],["work","Relacionado a trabalho"],["home","Relacionado à casa"],["urgent","Urgente"],["planned","Planeado"],["unexpected","Imprevisto"],["protected","Protegido"],["tax-deductible","Dedutível (confirmar)"],["reimbursable","Reembolsável"],["comparison","Exige comparação"],["archive","Arquivar"]]);
+const DEEPER_LIFE_PANELS = Object.freeze({
+  "overview": [
+    PANEL("Revisão de vida financeira", "Checklist mensal de moradia, contas, documentos e tarefas pessoais.", "lifeAdminChecklist", "Actividade e memória", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Despesas futuras", "Despesas previsíveis ainda não lançadas como compromissos confirmados.", "upcomingExpenseRegister", "Actividade e memória", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "intelligence": [
+    PANEL("Comparação de alternativas", "Compare custos, critérios, riscos e evidências antes de decidir.", "decisionComparisons", "Cenários e stress tests", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Checklist de risco", "Marque sinais de alerta e medidas preventivas para cada cenário.", "riskSignalChecklists", "Cenários e stress tests", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "cashflow": [
+    PANEL("Conferência de dinheiro e contas", "Compare dinheiro físico, bancos e saldos registados.", "cashPositionChecks", "Conciliação e reversão", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Movimentos por esclarecer", "Acompanhe lançamentos sem categoria, comprovativo ou confirmação.", "unresolvedMovements", "Conciliação e reversão", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "occasional-income": [
+    PANEL("Catálogo de trabalhos pontuais", "Liste serviços, requisitos e valores de referência.", "sideGigCatalogue", "Auditoria e recuperação", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Comprovativos de rendimentos", "Checklist de recibos, transferências e confirmações de recebimento.", "incomeEvidenceChecklist", "Auditoria e recuperação", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "income-work": [
+    PANEL("Preparação para entrevistas", "Organize documentos, deslocação, perguntas e acompanhamento.", "interviewPreparation", "Fontes e perfis de renda", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Benefícios e condições de trabalho", "Compare transporte, alimentação, horários, folgas e condições.", "employmentConditions", "Fontes e perfis de renda", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "financial-protection": [
+    PANEL("Cenários de contingência", "Prepare respostas para perda de renda e despesas inesperadas.", "contingencyPlans", "Plano de resposta", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Mapa de apoios possíveis", "Registe bolsas e programas a verificar junto das entidades oficiais.", "assistanceProgramResearch", "Plano de resposta", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "budget": [
+    PANEL("Regras de poupança", "Defina percentuais, limites e gatilhos para guardar dinheiro.", "savingRules", "Envelopes e distribuição", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Orçamento semanal", "Distribua o limite mensal em parcelas semanais realistas.", "weeklyBudgetPlans", "Envelopes e distribuição", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "commitments": [
+    PANEL("Fornecedores domésticos", "Organize água, energia, gás, internet e serviços locais.", "householdProviders", "Compromissos a vencer", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Negociação de contas", "Acompanhe pedidos de revisão, protocolos e acordos.", "billNegotiations", "Compromissos a vencer", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "routines": [
+    PANEL("Renovações anuais", "Acompanhe serviços, documentos e contratos com renovação anual.", "annualRenewalTracker", "Rotinas por calendário", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Cancelamentos pendentes", "Controle prazos, protocolos e confirmações de cancelamento.", "cancellationTracker", "Rotinas por calendário", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "calendar": [
+    PANEL("Calendário escolar", "Organize matrículas, provas, entregas, férias e cursos.", "schoolCalendarItems", "Calendário mensal", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Prazos fiscais e oficiais", "Registe obrigações e prazos a confirmar em fontes oficiais.", "officialDeadlineTracker", "Calendário mensal", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "shopping": [
+    PANEL("Comparação de produtos", "Compare preço, quantidade, qualidade, garantia e custo por unidade.", "productComparisons", "Planos de compra", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Checklist antes de comprar", "Verifique necessidade, orçamento, alternativas e devolução.", "purchaseDecisionChecklist", "Planos de compra", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "vault": [
+    PANEL("Camadas de reserva", "Separe reserva imediata, despesas previsíveis e metas futuras.", "reserveLayers", "Objectivos de poupança", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Critérios de levantamento", "Defina quando usar uma reserva e como a recompor.", "withdrawalCriteria", "Objectivos de poupança", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "goals-projects": [
+    PANEL("Acções para atingir metas", "Transforme objectivos em tarefas concretas e verificáveis.", "goalActionPlans", "Metas e camadas de reserva", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Plano de aprendizagem", "Acompanhe competências, prática, avaliações e certificados.", "learningRoadmaps", "Metas e camadas de reserva", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "credit-assets": [
+    PANEL("Comparação de crédito", "Compare taxas, encargos, prazo, prestação e custo total.", "creditOfferComparisons", "Património e activos", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Manutenção de bens", "Planeie revisões, garantias, reparações e conservação.", "assetMaintenancePlans", "Património e activos", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+  "administration": [
+    PANEL("Índice de arquivos", "Organize contratos, recibos, certificados e backups.", "archiveIndex", "Auditoria e recuperação", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+    PANEL("Checklist de privacidade", "Revise dados guardados e informações que não devem ser registadas.", "privacyReviewChecklist", "Auditoria e recuperação", [
+      F("title","Nome ou identificação","text",null,true), F("category","Categoria","select",LIFE_CATEGORY_OPTIONS),
+      F("date","Data de referência","date"), F("amountCents","Valor estimado ou observado","money"),
+      F("status","Situação","select",[["planned","Planeado"],["active","Em andamento"],["pending","Pendente"],["done","Concluído"],["paused","Em espera"]]),
+      F("notes","Observações e próximos passos","textarea")
+    ]),
+  ],
+});
+const BASE_WORKSPACE_PANELS = Object.freeze({
   overview: [old("monthClosures","Actividade e memória","overview"),old("reviewLogs","Actividade e memória","overview"),...ADDITIONAL_WORKSPACE_PANELS.overview],
   intelligence: [old("scenarios","Cenários e stress tests","intelligence"),old("analysisReviews","Comportamento de despesas","intelligence"),...ADDITIONAL_WORKSPACE_PANELS.intelligence],
   cashflow: [old("sharedExpenses","Conciliação e reversão","cashflow"),...ADDITIONAL_WORKSPACE_PANELS.cashflow],
@@ -256,3 +470,13 @@ export const WORKSPACE_PANELS = Object.freeze({
   "credit-assets": [old("liabilities","Passivos e amortização","vault"),old("financialClosures","Fecho mensal","credit-assets"),...ADDITIONAL_WORKSPACE_PANELS["credit-assets"]],
   administration: [old("categories","Categorias e subcategorias","cashflow"),old("alertProfiles","Alertas e metodologia","administration"),...ADDITIONAL_WORKSPACE_PANELS.administration]
 });
+export const WORKSPACE_PANELS = Object.freeze(Object.fromEntries(
+  Object.entries(BASE_WORKSPACE_PANELS).map(([moduleId, panels]) => [
+    moduleId,
+    Object.freeze([...panels, ...(DEEPER_LIFE_PANELS[moduleId] ?? [])].map(panel => Object.freeze({
+      ...panel,
+      fields: Object.freeze([...panel.fields, F("checklistTags","Marque todas as opções aplicáveis","multiselect",LIFE_CHECK_OPTIONS)])
+    })))
+  ])
+));
+
