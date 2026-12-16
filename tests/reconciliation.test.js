@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createEmptyState } from "../src/domain/financial-state.js";
-import { addCreditCard, addTransaction, payCreditCard } from "../src/application/advanced-commands.js";
+import { addCreditCard, addTransaction, payCreditCard, recordUtilityBillPayment } from "../src/application/advanced-commands.js";
 import {
   getCardCycleStatements, applyCardFinanceCharges, rolloverOverdueUtilityBills,
   recordMeterReading, reconcileUtilityBillToMeter, receiveInventoryBatch,
@@ -78,6 +78,25 @@ test("overdue utility bill rollover carries only unpaid balance and is idempoten
   next=rolloverOverdueUtilityBills(next,"2026-10-21");
   assert.equal(next.result.created,0);
   assert.equal(next.financialWorkspace.utilityBills.length,2);
+});
+
+test("overdue utility rollover catches up month by month and payments follow the active cycle",()=>{
+  const base=createEmptyState();
+  const state={...base,financialWorkspace:{...base.financialWorkspace,utilityBills:[{
+    id:"electricity-oct",utility:"electricity",provider:"Energia",dueDate:"2026-10-10",
+    referenceMonth:"2026-10",amountCents:8000,payments:[],status:"open"
+  }]}};
+  let next=rolloverOverdueUtilityBills(state,"2026-12-20");
+  assert.equal(next.result.created,3);
+  const chain=next.financialWorkspace.utilityBills;
+  const active=chain.find(item=>item.dueDate==="2027-01-10");
+  assert.ok(active);
+  assert.equal(active.amountCents,8000);
+  next=recordUtilityBillPayment(next,"electricity-oct",{amountCents:3000,date:"2026-12-21",accountId:"cash"});
+  const paidCycle=next.financialWorkspace.utilityBills.find(item=>item.id===active.id);
+  assert.equal(paidCycle.paidCents,3000);
+  assert.equal(paidCycle.remainingCents,5000);
+  assert.equal(next.transactions.at(-1).utilityBillId,active.id);
 });
 
 test("meter readings calculate consumption and reject duplicate or decreasing readings",()=>{
