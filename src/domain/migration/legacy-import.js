@@ -1,6 +1,6 @@
-import { createEmptyState } from "./financial-state.js";
-import { normalizeFinancialWorkspace } from "./financial-workspace.js";
-import { createIncomeSource } from "./income.js";
+import { createEmptyState } from "../core/financial-state.js";
+import { normalizeFinancialWorkspace } from "../operations/financial-workspace.js";
+import { createIncomeSource } from "../planning/income.js";
 
 const firstArray = (...values) => values.find(Array.isArray) ?? [];
 const objectOrEmpty = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};

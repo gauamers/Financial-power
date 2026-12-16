@@ -1,5 +1,5 @@
-import { isISODate } from "./ledger.js";
-import { assertCents } from "./money.js";
+import { isISODate } from "../core/ledger.js";
+import { assertCents } from "../core/money.js";
 
 const id = () => crypto.randomUUID();
 const text = (v, label) => { if (typeof v !== "string" || !v.trim()) throw new TypeError(label + " obrigatório."); return v.trim(); };
