@@ -432,7 +432,7 @@ export function renderWorkspace(state, moduleId, month) {
   const extra = moduleId === "intelligence" ? renderIntelligenceAnalyticsTool(state, month) + renderForecastTool(state) + renderReconciliationTools(state,moduleId,month) :
     moduleId === "budget" ? renderBudgetTool(state, month) :
     moduleId === "routines" ? renderRecurringBatchTool() :
-    moduleId === "shopping" ? renderStockOperationsTool(state) :
+    moduleId === "shopping" ? renderStockOperationsTool(state) + renderReconciliationTools(state,moduleId,month) :
     moduleId === "credit-assets" ? renderDebtAmortizationTool(state) + renderReconciliationTools(state,moduleId,month) :
     ["commitments","shopping","cashflow"].includes(moduleId) ? renderReconciliationTools(state,moduleId,month) : "";
   const description = {
