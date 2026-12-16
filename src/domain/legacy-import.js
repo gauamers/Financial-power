@@ -65,6 +65,51 @@ function mapLegacyAccounts(source, state, advanced) {
   };
 }
 
+function mapLegacyUtilityBills(rows) {
+  return rows.map((item,index)=>{
+    const dueDate=validISODate(item.dueDate??item.dueAt??item.date);
+    const amountCents=centsFrom(item,["actualAmountCents","amountCents","valueCents"],["actualAmount","amount","total","value"]);
+    const payments=firstArray(item.payments,item.paymentHistory).map((payment,paymentIndex)=>({
+      ...payment,id:stableId(payment,"legacy-bill-payment-"+index+"-"+paymentIndex),
+      transactionId:payment.transactionId??payment.transaction_id??null,
+      amountCents:centsFrom(payment,["amountCents","valueCents"],["amount","value"]),
+      date:validISODate(payment.date??payment.paidAt)??payment.date??payment.paidAt??null
+    }));
+    const paidCents=payments.filter(payment=>payment.status!=="reversed").reduce((total,payment)=>total+payment.amountCents,0);
+    return {
+      ...item,id:stableId(item,"legacy-utility-bill-"+index),
+      provider:String(item.provider??item.vendor??item.company??item.name??"Fornecedor não identificado"),
+      utility:["water","electricity","gas","internet","phone","rent","other"].includes(item.utility)?item.utility:"other",
+      referenceMonth:String(item.referenceMonth??item.month??dueDate?.slice(0,7)??""),
+      amountCents,actualAmountCents:amountCents,dueDate,
+      payments,paidCents,
+      remainingCents:Number.isSafeInteger(item.remainingCents)?Math.max(0,item.remainingCents):Math.max(0,amountCents-paidCents),
+      status:item.status==="paid"||paidCents>=amountCents&&amountCents>0?"paid":item.status==="rolled-over"?"rolled-over":item.status==="overdue"?"overdue":paidCents>0?"partial":"open",
+      legacySource:item
+    };
+  });
+}
+
+function mapLegacyInventoryBatches(rows) {
+  return rows.map((item,index)=>{
+    const quantity=Number(item.quantityReceived??item.receivedQuantity??item.quantity??item.stock??0);
+    const remaining=Number(item.quantityRemaining??item.remainingQuantity??item.remaining??item.quantity??item.stock??0);
+    return {
+      ...item,id:stableId(item,"legacy-inventory-batch-"+index),
+      productId:String(item.productId??item.product_id??item.sku??"legacy-product-"+index),
+      productName:String(item.productName??item.product??item.name??"Produto legado"),
+      batchCode:String(item.batchCode??item.lotCode??item.lot??"LEGACY-"+(index+1)),
+      quantityReceived:Number.isFinite(quantity)&&quantity>=0?quantity:0,
+      quantityRemaining:Number.isFinite(remaining)&&remaining>=0?remaining:0,
+      unit:String(item.unit??"un"),
+      receivedDate:validISODate(item.receivedDate??item.receivedAt??item.purchaseDate),
+      expiryDate:validISODate(item.expiryDate??item.expirationDate??item.validUntil??item.bestBefore),
+      unitCostCents:centsFrom(item,["unitCostCents","unitPriceCents"],["unitCost","unitPrice","cost"]),
+      legacySource:item
+    };
+  });
+}
+
 function mapLegacyMeterReadings(rows) {
   return rows.map((item,index)=>{
     const readingValue=Number(item.readingValue??item.currentReading??item.current??item.value);
@@ -289,14 +334,14 @@ export function previewLegacyImport(legacy) {
     budgetScenarioAssumptions: objectOrEmpty(advanced.budgetScenarioAssumptions),
     preferences: objectOrEmpty(advanced.preferences), alertRules: objectOrEmpty(advanced.alertRules),
     customReminders: firstArray(advanced.customReminders), creditCards: state.creditCards,
-    utilityBills: firstArray(advanced.v17?.utilityBills, advanced.v16?.utilityBills, advanced.utilityBills, advanced.v11?.utilityBills, source.utilityBills),
+    utilityBills: mapLegacyUtilityBills(firstArray(advanced.v17?.utilityBills, advanced.v16?.utilityBills, advanced.utilityBills, advanced.v11?.utilityBills, source.utilityBills)),
     meterReadings: mapLegacyMeterReadings(firstArray(advanced.v17?.meterReadings, advanced.v16?.meterReadings, advanced.v12?.meterReadings, advanced.meterReadings, source.meterReadings)),
     liabilities: firstArray(advanced.v12?.liabilities, advanced.liabilities),
     monthClosures: firstArray(advanced.v12?.monthClosures, advanced.monthClosures),
     priceHistory: firstArray(advanced.v14?.priceHistory, advanced.priceHistory),
     priceCorrections: firstArray(advanced.v14?.priceCorrections, advanced.priceCorrections),
     productStock: firstArray(advanced.v14?.productStock, advanced.productStock),
-    inventoryBatches: firstArray(advanced.v17?.inventoryBatches, advanced.v16?.inventoryBatches, advanced.inventoryBatches, source.inventoryBatches),
+    inventoryBatches: mapLegacyInventoryBatches(firstArray(advanced.v17?.inventoryBatches, advanced.v16?.inventoryBatches, advanced.inventoryBatches, source.inventoryBatches)),
     shoppingQueue: firstArray(advanced.v14?.shoppingQueue, advanced.shoppingQueue),
     impulseQueue: firstArray(advanced.v14?.impulseQueue, advanced.impulseQueue),
     budgetModes: { ...objectOrEmpty(advanced.modes), ...objectOrEmpty(advanced.budgetModes), ...objectOrEmpty(advanced.v15?.budgetModes) },
