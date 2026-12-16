@@ -3,6 +3,7 @@ import { createCreditCard, createAsset, createRecurrenceRule, createShoppingList
 import { createCommitment } from "../domain/commitments.js";
 import { createIncomeSource, createIncomeOccurrence } from "../domain/income.js";
 import { appendAudit } from "../domain/financial-state.js";
+import { getCardCycleStatements } from "../domain/reconciliation.js";
 
 const uid=()=>crypto.randomUUID();
 const add=(state,key,value,action)=>appendAudit({...state,[key]:[...state[key],value]},action,key,value.id);
@@ -55,15 +56,20 @@ export function contributeToGoal(state,goalId,{fromAccountId,amountCents,date}) 
   const tx=createTransaction({id:paymentId,type:"transfer",status:"confirmed",amountCents,date,accountId:fromAccountId,destinationAccountId:goal.reserveAccountId,description:"Aporte: "+goal.name,goalId});
   return add(state,"transactions",tx,"goal-contribution");
 }
-export function payCreditCard(state,cardId,{fromAccountId,amountCents,date}) {
+export function payCreditCard(state,cardId,{fromAccountId,amountCents,date,statementCycleId=null}) {
   const card=state.creditCards.find(c=>c.id===cardId);
   if (!card) throw new Error("Cartão não encontrado.");
-  const outstanding=state.transactions.filter(t=>t.cardId===cardId && t.status==="confirmed" && t.type==="expense").reduce((n,t)=>n+t.amountCents,0)-state.transactions.filter(t=>t.cardId===cardId && t.cardPayment && t.status==="confirmed").reduce((n,t)=>n+t.amountCents,0);
-  if (amountCents<=0 || amountCents>outstanding) throw new Error("O pagamento deve corresponder a uma dívida existente e não pode excedê-la.");
-  if (!state.accounts.some(a=>a.id===fromAccountId)) throw new Error("Conta de pagamento inexistente.");
-  const paymentId="card-payment-"+card.id+"-"+date+"-"+amountCents;
+  if(!Number.isSafeInteger(amountCents)||amountCents<=0)throw new RangeError("O pagamento deve ser maior que zero.");
+  const statements=getCardCycleStatements(card,state.transactions);
+  const outstanding=statementCycleId
+    ? statements.find(item=>item.id===statementCycleId)?.remainingCents??0
+    : statements.reduce((total,item)=>total+item.remainingCents,0);
+  if (amountCents>outstanding) throw new Error("O pagamento excede o saldo em aberto da factura seleccionada.");
+  if (!state.accounts.some(a=>a.id===fromAccountId&&a.type!=="credit")) throw new Error("Conta de pagamento inexistente.");
+  if(typeof date!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))throw new TypeError("Data de pagamento inválida.");
+  const paymentId="card-payment-"+card.id+"-"+(statementCycleId??"oldest")+"-"+date+"-"+amountCents;
   if (state.transactions.some(t=>t.id===paymentId)) throw new Error("Este pagamento já foi registado.");
-  const tx=createTransaction({id:paymentId,type:"transfer",status:"confirmed",amountCents,date,accountId:fromAccountId,destinationAccountId:card.accountId,description:"Pagamento da fatura: "+card.name,cardId,cardPayment:true});
+  const tx=createTransaction({id:paymentId,type:"transfer",status:"confirmed",amountCents,date,accountId:fromAccountId,destinationAccountId:card.accountId,description:"Pagamento da fatura: "+card.name,cardId,cardPayment:true,statementCycleId});
   return add(state,"transactions",tx,"credit-card-payment");
 }
 export function generateRecurringTransaction(state,ruleId,occurrenceDate) {
