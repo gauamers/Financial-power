@@ -5,7 +5,7 @@ const DATA_BY_MODULE = {
   intelligence:[["scenarios","budgetScenarioAssumptions","monthClosures"],["scenarios","alertRules","preferences"],["reserveTargets","incomeProfiles","commitments"],["transactions","priceHistory","priceCorrections","budgetModes"],["customReminders","scenarios","reviewLogs"],["reviewLogs","sourceMetadata","legacySource"]],
   cashflow:[["transactions"],["categories","expenseMeta","sharedExpenses"],["transactions","auditLog","reviewLogs"],["transactions"]],
   "occasional-income":[["pendingReceipts","incomeOccurrences"],["pendingReceipts"],["pendingReceipts","transactions"],["pendingReceipts","incomeOccurrences"]],
-  "income-work":[["incomeSources","incomeProfiles"],["incomeSources","incomeOccurrences"],["jobOffers","incomeProfiles"],["serviceRecords"],["incomeDelays","incomeOccurrences"]],
+  "income-work":[["incomeSources","incomeProfiles","legacySettings"],["incomeSources","incomeOccurrences","legacySettings"],["jobOffers","incomeProfiles"],["serviceRecords"],["incomeDelays","incomeOccurrences"]],
   "financial-protection":[["protectionPlans","reserveTargets"],["scenarios","incomeProfiles"],["budgetModes","preferences","scenarios"],["recoverySteps","reviewLogs"]],
   budget:[["budgets","categories"],["budgets","transactions"],["envelopes","preferences"],["budgetModes","budgetScenarioAssumptions"],["budgetModes","preferences"]],
   commitments:[["commitments"],["annualObligations"],["familyObligations","sharedExpenses"],["utilityBills","meterReadings"],["utilityBills","commitments"]],
@@ -15,7 +15,7 @@ const DATA_BY_MODULE = {
   vault:[["accounts"],["goals","goalLayers"],["goals","reserveTargets"],["transactions","accounts"]],
   "goals-projects":[["goals","goalLayers","reserveTargets"],["projects","transactions"],["sharedExpenses"],["educationCases"],["purchaseWishlist","purchasePlans"]],
   "credit-assets":[["creditCards","transactions"],["purchasePlans","liabilities","transactions"],["utilityBills","meterReadings"],["assets","transactions"],["liabilities"],["monthClosures","transactions","auditLog"]],
-  administration:[["settings","sourceMetadata"],["categories","preferences"],["alertRules","customReminders","settings"],["sourceMetadata","legacySource","reviewLogs"],["auditLog","recoverySteps","legacySource"],["retentionArchive","monthClosures"],["legacySource","sourceMetadata"]]
+  administration:[["settings","legacySettings","sourceMetadata"],["categories","preferences"],["alertRules","customReminders","settings"],["sourceMetadata","legacySource","reviewLogs"],["auditLog","recoverySteps","legacySource"],["retentionArchive","monthClosures"],["legacySource","sourceMetadata"]]
 };
 
 function esc(value) {

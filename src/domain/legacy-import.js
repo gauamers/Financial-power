@@ -133,7 +133,8 @@ function mapBudgets(source) {
 export function previewLegacyImport(legacy) {
   if (!legacy || typeof legacy !== "object" || Array.isArray(legacy)) throw new TypeError("Arquivo legado inválido.");
   const state = createEmptyState();
-  const source = legacy.state && typeof legacy.state === "object" ? legacy.state : legacy;
+  const source = legacy.state && typeof legacy.state === "object" ? legacy.state :
+    legacy.data && typeof legacy.data === "object" ? legacy.data : legacy;
   const advanced = objectOrEmpty(source.advancedFinance);
   const version = source.schemaVersion ?? source.version ?? legacy.schemaVersion ?? legacy.version ?? "unknown";
   const accountIdFor = mapLegacyAccounts(source, state, advanced);
@@ -156,7 +157,7 @@ export function previewLegacyImport(legacy) {
     status: item.status === "paid" || item.paid === true ? "paid" : item.status === "cancelled" ? "cancelled" : "open"
   }));
   state.recurrenceRules = firstArray(source.recurrenceRules, source.recurring);
-  state.creditCards = firstArray(advanced.creditCards, source.creditCards, source.cards).map((card, index) => {
+  state.creditCards = firstArray(advanced.creditCards, advanced.v11?.creditCards, source.creditCards, source.cards).map((card, index) => {
     const id = String(card.id ?? "legacy-card-" + index);
     return {
       id, name: String(card.name ?? card.nome ?? "Cartão " + (index + 1)), accountId: "credit:" + id,
@@ -167,7 +168,7 @@ export function previewLegacyImport(legacy) {
       purpose: card.purpose ?? "mixed", primary: card.primary === true, legacySource: card
     };
   });
-  state.assets = firstArray(advanced.assets, source.assets, source.patrimony).map((item, index) => ({
+  state.assets = firstArray(advanced.assets, advanced.v12?.assets, source.assets, source.patrimony).map((item, index) => ({
     ...item, id: stableId(item, "legacy-asset-" + index), name: String(item.name ?? item.title ?? "Activo"),
     acquiredAt: validISODate(item.acquiredAt ?? item.date) ?? "1970-01-01",
     acquisitionValueCents: centsFrom(item, ["acquisitionValueCents"], ["acquisitionValue", "value"], 1),
@@ -196,7 +197,7 @@ export function previewLegacyImport(legacy) {
     startDate: validISODate(item.startDate ?? item.date) ?? "1970-01-01",
     targetDate: validISODate(item.targetDate) ?? null
   }));
-  state.protectionPlans = firstArray(advanced.protectionPlans, source.protectionPlans, source.protection).map((item, index) => {
+  state.protectionPlans = firstArray(advanced.protectionPlans, advanced.v12?.protectionPlans, source.protectionPlans, source.protection).map((item, index) => {
     let reserveAccountId = accountIdFor(item.reserveAccountId);
     if (!reserveAccountId) {
       reserveAccountId = "legacy-protection-reserve-" + index;
@@ -233,7 +234,7 @@ export function previewLegacyImport(legacy) {
     budgetScenarioAssumptions: objectOrEmpty(advanced.budgetScenarioAssumptions),
     preferences: objectOrEmpty(advanced.preferences), alertRules: objectOrEmpty(advanced.alertRules),
     customReminders: firstArray(advanced.customReminders), creditCards: state.creditCards,
-    utilityBills: firstArray(advanced.utilityBills),
+    utilityBills: firstArray(advanced.utilityBills, advanced.v11?.utilityBills),
     meterReadings: firstArray(advanced.v12?.meterReadings, advanced.meterReadings),
     liabilities: firstArray(advanced.v12?.liabilities, advanced.liabilities),
     monthClosures: firstArray(advanced.v12?.monthClosures, advanced.monthClosures),
@@ -245,6 +246,7 @@ export function previewLegacyImport(legacy) {
     budgetModes: objectOrEmpty(advanced.v15?.budgetModes ?? advanced.budgetModes),
     retentionArchive: objectOrEmpty(advanced.v15?.retentionArchive ?? advanced.retentionArchive),
     settings: objectOrEmpty(advanced.v12?.settings),
+    legacySettings: objectOrEmpty(source.settings),
     legacyBudgetMatrix: objectOrEmpty(source.budgets),
     sourceMetadata: {
       importedFrom: "Porquinho V16.3", sourceSchemaVersion: version,
@@ -255,10 +257,10 @@ export function previewLegacyImport(legacy) {
         "recoverySteps","jobOffers","incomeDelays","serviceRecords","goalLayers","reserveTargets",
         "incomeProfiles","budgetScenarioAssumptions","preferences","alertRules","customReminders",
         "creditCards","utilityBills","meterReadings","assets","liabilities","monthClosures",
-        "v12","v14","v15","modes"
+        "v11","v12","v14","v15","modes"
       ].includes(key))
     },
-    legacySource: source
+    legacySource: legacy
   });
   state.financialWorkspace = workspace;
   state.metadata = {

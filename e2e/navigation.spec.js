@@ -89,3 +89,17 @@ test("the drawer still opens from native HTML if application JavaScript is unava
   await expect(drawer).toHaveJSProperty("open", true);
   await expect(nav).toBeInViewport();
 });
+
+test("all 15 modules expose their mapped V16.3 content sections", async ({ page }) => {
+  await page.goto("/");
+  const modules = await page.locator("#module-nav [data-module]").evaluateAll(elements =>
+    elements.map(element => element.dataset.module)
+  );
+  for (const id of modules) {
+    await page.locator("#menu-toggle").click();
+    await page.locator('#module-nav [data-module="' + id + '"]').click();
+    await expect(page.locator("#view [data-distribution-module='" + id + "']")).toBeVisible();
+    await expect(page.locator("#view .distribution-section").first()).toBeVisible();
+    expect(await page.locator("#view .distribution-section").count()).toBeGreaterThanOrEqual(3);
+  }
+});

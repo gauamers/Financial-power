@@ -5,6 +5,7 @@ import { addCreditCard, payCreditCard, addGoal, contributeToGoal, addRecurrence,
 import { cardAvailableLimit, goalProgress, assessProtection, cardStatement, updateAssetValuation } from "../src/domain/advanced-finance.js";
 import { validateState, diagnoseState, parseImport, restoreBackup } from "../src/infrastructure/storage.js";
 import { previewLegacyImport } from "../src/domain/legacy-import.js";
+import { validateState } from "../src/infrastructure/storage.js";
 
 test("credit purchase liability and card bill payment share ledger without double-counting expense",()=>{
  let s=createEmptyState(); const card=addCreditCard(s,{name:"Principal",limitCents:200000,closingDay:20,dueDay:5});
@@ -100,4 +101,79 @@ test("asset revaluation appends an immutable historical valuation entry",()=>{
  assert.equal(original.currentValueCents,10000);
  assert.equal(updated.currentValueCents,8000);
  assert.equal(updated.valuationHistory.length,1);
+});
+
+test("V16 backup envelope preserves and normalizes the complete nested data payload", () => {
+  const legacy = {
+    app: "Porquinho",
+    applicationVersion: "16.0.0",
+    schemaVersion: 10,
+    exportedAt: "2026-12-01T12:00:00.000Z",
+    data: {
+      schemaVersion: 10,
+      settings: {
+        opening: { checking: 125000, savings: 45000 },
+        salary: { label: "Salário", amountCents: 200000, payDay: 5 },
+        incomeSafety: { essentialCents: 80000, reserveCents: 100000 }
+      },
+      categories: [{ id: "food", name: "Alimentação", subcategories: ["Mercado"] }],
+      incomeSources: [{ id: "job", name: "Emprego", frequency: "monthly" }],
+      transactions: [
+        { id: "salary", type: "income", amountCents: 200000, date: "2026-12-05", account: "checking", description: "Salário" },
+        { id: "card-buy", type: "expense", amountCents: 25000, date: "2026-12-06", account: "credit:card-1", cardId: "card-1", description: "Compra parcelada", installmentCount: 2 },
+        { id: "card-payment", type: "transfer", amountCents: 25000, date: "2026-12-15", fromAccount: "checking", toAccount: "credit:card-1", description: "Pagamento da factura", cardPaymentCardId: "card-1" }
+      ],
+      pendingIncome: [{ id: "gift", source: "Presente", amountCents: 5000, date: "2026-12-10", status: "pending" }],
+      plannedPayments: [{ id: "rent", name: "Aluguel", amountCents: 80000, dueDate: "2026-12-10" }],
+      budgets: { "2026-12": { food: 50000 } },
+      annualObligations: [{ id: "tax", name: "IPTU", amountCents: 12000, dueDate: "2027-01-10" }],
+      advancedFinance: {
+        creditCards: [{ id: "card-1", name: "Cartão principal", limitCents: 500000, closingDay: 20, dueDay: 5 }],
+        utilityBills: [{ id: "power", name: "Energia", amountCents: 18000, dueDay: 10 }],
+        purchasePlans: [{ id: "installment", name: "Notebook", totalCents: 300000, installmentCount: 10 }],
+        incomeDelays: [{ id: "delay", sourceId: "job", amountCents: 200000, expectedDate: "2026-12-05" }],
+        serviceRecords: [{ id: "service", client: "Cliente", amountCents: 15000 }],
+        v12: {
+          meterReadings: [{ id: "reading", utilityBillId: "power", reading: 1200 }],
+          assets: [{ id: "asset", name: "Carro", acquisitionValueCents: 3000000, currentValueCents: 2500000 }],
+          liabilities: [{ id: "debt", name: "Empréstimo", balanceCents: 100000 }]
+        },
+        v14: {
+          priceHistory: [{ id: "price", productId: "rice", amountCents: 2500 }],
+          productStock: [{ id: "stock", productId: "rice", quantity: 4 }]
+        },
+        v15: {
+          budgetModes: { global: "strict" },
+          retentionArchive: { months: { "2023-01": { transactions: 4 } }, recordsRemoved: 4 }
+        }
+      },
+      figPresentation: { range: 12, activeScenario: "moderate" },
+      futureUnknownLayer: { untouched: true }
+    }
+  };
+  const preview = previewLegacyImport(legacy);
+  const state = preview.state;
+  assert.equal(state.schemaVersion, 4);
+  assert.equal(state.transactions.length, 3);
+  assert.equal(state.transactions[0].accountId, "checking");
+  assert.equal(state.transactions[1].accountId, "credit:card-1");
+  assert.equal(state.transactions[2].destinationAccountId, "credit:card-1");
+  assert.equal(state.incomeOccurrences.length, 1);
+  assert.equal(state.commitments.length, 1);
+  assert.equal(state.financialWorkspace.categories.length, 1);
+  assert.equal(state.financialWorkspace.annualObligations.length, 1);
+  assert.equal(state.financialWorkspace.purchasePlans.length, 1);
+  assert.equal(state.financialWorkspace.incomeDelays.length, 1);
+  assert.equal(state.financialWorkspace.serviceRecords.length, 1);
+  assert.equal(state.financialWorkspace.utilityBills.length, 1);
+  assert.equal(state.financialWorkspace.meterReadings.length, 1);
+  assert.equal(state.financialWorkspace.liabilities.length, 1);
+  assert.equal(state.financialWorkspace.priceHistory.length, 1);
+  assert.equal(state.financialWorkspace.productStock.length, 1);
+  assert.equal(state.financialWorkspace.budgetModes.global, "strict");
+  assert.equal(state.financialWorkspace.retentionArchive.months["2023-01"].transactions, 4);
+  assert.equal(state.financialWorkspace.legacySettings.salary.payDay, 5);
+  assert.equal(state.financialWorkspace.legacySource.data.futureUnknownLayer.untouched, true);
+  assert.equal(state.financialWorkspace.sourceMetadata.preservedRaw, true);
+  assert.doesNotThrow(() => validateState(state));
 });

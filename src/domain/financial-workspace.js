@@ -39,6 +39,7 @@ export function createEmptyFinancialWorkspace() {
       preservedRaw: false, unmappedKeys: []
     },
     legacyBudgetMatrix: {},
+    legacySettings: {},
     legacySource: null
   };
 }
@@ -53,7 +54,7 @@ export function normalizeFinancialWorkspace(value) {
   for (const key of [
     "scheduleSkips", "subscriptionAudit", "expenseMeta", "goalLayers", "reserveTargets", "budgetModes",
     "incomeProfiles", "budgetScenarioAssumptions", "preferences", "alertRules",
-    "retentionArchive", "settings", "sourceMetadata", "legacyBudgetMatrix"
+    "retentionArchive", "settings", "sourceMetadata", "legacyBudgetMatrix", "legacySettings"
   ]) {
     result[key] = value[key] && typeof value[key] === "object" && !Array.isArray(value[key])
       ? { ...base[key], ...value[key] } : { ...base[key] };
