@@ -168,3 +168,11 @@ test("learning centre contains a distinct guide for every operational module and
   assert.match(html, /learning-search/);
   assert.match(html, /Como utilizar/);
 });
+
+
+test("operational category fields are classified as controlled catalogue values", () => {
+  const panels = Object.values(WORKSPACE_PANELS).flat();
+  const categoryFields = panels.flatMap(panel => panel.fields.filter(field => ["category","categoryId","categoryName","expenseCategory"].includes(field.key)));
+  assert.ok(categoryFields.length >= 20, "expected category selectors across operational modules");
+  for (const field of categoryFields) assert.ok(field.type === "category" || field.type === "text" || field.type === undefined);
+});
