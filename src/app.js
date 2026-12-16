@@ -26,6 +26,31 @@ const $=(s,r=document)=>r.querySelector(s);
 const view=$("#view");
 const money=n=>formatMoney(n);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let noticeTimer=null;
+function notify(message,kind="info"){
+ let notice=$("#app-notice");
+ if(!notice){
+  notice=document.createElement("div");
+  notice.id="app-notice";
+  notice.className="app-toast";
+  notice.setAttribute("role","status");
+  notice.setAttribute("aria-live","polite");
+  notice.setAttribute("aria-atomic","true");
+  document.body.append(notice);
+ }
+ notice.textContent=String(message??"");
+ notice.dataset.kind=kind;
+ notice.hidden=false;
+ notice.classList.remove("is-leaving");
+ requestAnimationFrame(()=>notice.classList.add("is-visible"));
+ clearTimeout(noticeTimer);
+ noticeTimer=setTimeout(()=>{
+  notice.classList.remove("is-visible");
+  notice.classList.add("is-leaving");
+  setTimeout(()=>{notice.hidden=true;notice.classList.remove("is-leaving");},220);
+ },4200);
+}
+
 const navIcons=["⌂","◈","⇄","＋","▤","⬡","▦","◷","↻","▦","🛒","▣","◎","▤","⚙"];
 const descriptors={
  "cashflow":{title:"Livro universal",collection:"transactions",kind:"transaction",fields:[["type","Tipo","select",[["expense","Despesa"],["income","Receita"],["transfer","Transferência"]]],["description","Descrição","text"],["amount","Valor (R$)","money"],["date","Data","date"],["accountId","Conta","account"],["destinationAccountId","Conta de destino","account"],["status","Estado","select",[["confirmed","Confirmada"],["pending","Pendente"]]]]},
@@ -171,7 +196,7 @@ function openUtilityPaymentForm(billId){
  const paid=(bill.payments??[]).reduce((sum,item)=>sum+Number(item.amountCents||0),0);
  const total=Number(bill.actualAmountCents??bill.amountCents??0);
  const remaining=Math.max(0,total-paid);
- if(!remaining){alert("Esta conta já está integralmente paga.");return;}
+ if(!remaining){notify("Esta conta já está integralmente paga.");return;}
  const sources=[
   ...state.accounts.filter(account=>account.type!=="credit").map(account=>({value:"account:"+account.id,label:"Conta · "+account.name})),
   ...state.creditCards.filter(card=>card.active!==false).map(card=>({value:"card:"+card.id,label:"Cartão · "+card.name}))
@@ -192,7 +217,7 @@ function openMeterReadingForm(){
 function openInventoryBatchForm(){
  const products=state.financialWorkspace?.marketProducts??[];
  const accounts=state.accounts.filter(item=>item.type!=="credit");
- if(!products.length||!accounts.length){alert("Cadastre um produto e uma conta de pagamento antes de receber lotes.");return;}
+ if(!products.length||!accounts.length){notify("Cadastre um produto e uma conta de pagamento antes de receber lotes.");return;}
  const productOptions=products.map(item=>'<option value="'+esc(item.id)+'">'+esc(item.name)+'</option>').join("");
  const accountOptions=accounts.map(item=>'<option value="'+esc(item.id)+'">'+esc(item.name)+'</option>').join("");
  view.insertAdjacentHTML("afterbegin",'<div class="modal-backdrop" id="batch-modal"><form class="dialog" id="batch-form"><div class="panel-head"><h2>Receber lote de inventário</h2><button type="button" class="icon-button" id="batch-close">×</button></div><label>Produto<select name="productId">'+productOptions+'</select></label><label>Código do lote<input name="batchCode" required></label><label>Quantidade recebida<input name="quantity" type="number" min="0.001" step="any" required></label><label>Data de recebimento<input name="receivedDate" type="date" value="'+new Date().toISOString().slice(0,10)+'" required></label><label>Data de validade<input name="expiryDate" type="date" required></label><label>Custo unitário (R$)<input name="unitCost" type="number" min="0" step="0.01" required></label><label>Loja<input name="store"></label><label>Stock mínimo<input name="minimum" type="number" min="0" step="any" value="0"></label><label>Conta de pagamento<select name="accountId">'+accountOptions+'</select></label><p class="form-error" id="batch-error"></p><button class="primary-button block">Guardar lote e despesa</button></form></div>');
@@ -201,7 +226,7 @@ function openInventoryBatchForm(){
 }
 function openInventoryConsumptionForm(){
  const products=[...new Map((state.financialWorkspace?.inventoryBatches??[]).filter(item=>item.quantityRemaining>0).map(item=>[item.productId,item])).values()];
- if(!products.length){alert("Não há lotes com stock disponível.");return;}
+ if(!products.length){notify("Não há lotes com stock disponível.");return;}
  const options=products.map(item=>'<option value="'+esc(item.productId)+'">'+esc(item.productName)+'</option>').join("");
  view.insertAdjacentHTML("afterbegin",'<div class="modal-backdrop" id="consume-modal"><form class="dialog" id="consume-form"><div class="panel-head"><h2>Consumir inventário</h2><button type="button" class="icon-button" id="consume-close">×</button></div><label>Produto<select name="productId">'+options+'</select></label><label>Quantidade a consumir<input name="quantity" type="number" min="0.001" step="any" required></label><label>Data de consumo<input name="date" type="date" value="'+new Date().toISOString().slice(0,10)+'" required></label><p class="form-error" id="consume-error"></p><button class="primary-button block">Consumir pelo lote mais próximo da validade</button></form></div>');
  $("#consume-close").onclick=()=>$("#consume-modal").remove();
@@ -216,7 +241,7 @@ function openTransactionAuditForm(transactionId,mode){
 }
 function openStockMovementForm(movement){
  const products=state.financialWorkspace.marketProducts??[];const accounts=state.accounts.filter(account=>account.type!=="credit");
- if(!products.length){alert("Cadastre primeiro um produto no Catálogo de produtos.");return;}
+ if(!products.length){notify("Cadastre primeiro um produto no Catálogo de produtos.");return;}
  const productOptions=products.map(product=>'<option value="'+esc(product.id)+'">'+esc(product.name)+'</option>').join("");
  const accountOptions=accounts.map(account=>'<option value="'+esc(account.id)+'">'+esc(account.name)+'</option>').join("");
  const purchase=movement==="purchase";
@@ -242,7 +267,7 @@ function wireWorkspaceActions(){
  view.querySelectorAll("[data-utility-pay]").forEach(button=>button.addEventListener("click",()=>openUtilityPaymentForm(button.dataset.utilityPay)));
  view.querySelector("[data-record-meter]")?.addEventListener("click",openMeterReadingForm);
  view.querySelector("[data-rollover-bills]")?.addEventListener("click",()=>{try{const result=rolloverOverdueUtilityBills(state,new Date().toISOString().slice(0,10));state=result;delete state.result;save();render();}catch(error){$("#meter-action-result").textContent=error.message;}});
- view.querySelectorAll("[data-apply-card-charges]").forEach(button=>button.addEventListener("click",()=>{try{state=applyCardFinanceCharges(state,button.dataset.applyCardCharges,new Date().toISOString().slice(0,10));delete state.result;save();render();}catch(error){alert(error.message);}}));
+ view.querySelectorAll("[data-apply-card-charges]").forEach(button=>button.addEventListener("click",()=>{try{state=applyCardFinanceCharges(state,button.dataset.applyCardCharges,new Date().toISOString().slice(0,10));delete state.result;save();render();}catch(error){notify(error.message);}}));
  view.querySelector("[data-receive-batch]")?.addEventListener("click",openInventoryBatchForm);
  view.querySelector("[data-consume-batch]")?.addEventListener("click",openInventoryConsumptionForm);
  view.querySelectorAll("[data-reverse-transaction]").forEach(button=>button.addEventListener("click",()=>openTransactionAuditForm(button.dataset.reverseTransaction,"reverse")));
@@ -260,11 +285,11 @@ function wireWorkspaceActions(){
   $("#debt-simulation-result").innerHTML='<div class="workspace-result-metrics"><span>Prazo <b>'+result.months+' meses</b></span><span>Juros estimados <b>'+money(result.totalInterestCents)+'</b></span><span>Total pago <b>'+money(result.totalPaidCents)+'</b></span></div><div class="table-wrap"><table><thead><tr><th>Dívida</th><th class="right">Juros pagos</th><th class="right">Quitação</th></tr></thead><tbody>'+debtRows+'</tbody></table></div><small>'+(result.paidOff?'Todas as dívidas são quitadas dentro do horizonte.':'A simulação atingiu o limite de 600 meses ou não encontrou amortização líquida. Reveja as taxas e pagamentos mínimos.')+' Simulação informativa; os saldos reais não foram alterados.</small>';
  }catch(error){$("#debt-simulation-result").textContent=error.message;}});
  view.querySelectorAll("[data-installment-card]").forEach(button=>button.addEventListener("click",()=>openInstallmentPlanForm(button.dataset.installmentCard)));
- view.querySelectorAll("[data-toggle-card]").forEach(button=>button.addEventListener("click",()=>{try{state=setCreditCardActive(state,button.dataset.toggleCard,button.dataset.active==="true");save();render();}catch(error){alert(error.message);}}));
+ view.querySelectorAll("[data-toggle-card]").forEach(button=>button.addEventListener("click",()=>{try{state=setCreditCardActive(state,button.dataset.toggleCard,button.dataset.active==="true");save();render();}catch(error){notify(error.message);}}));
 
 }
 function render(){document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.module===active));$("#page-title").textContent=recoveryBlocked?"Recuperação":titles[active];$("#page-subtitle").textContent=recoveryBlocked?"Os dados guardados não passaram na validação.": "Dados ligados ao mesmo livro financeiro e estado canónico.";if(recoveryBlocked){view.innerHTML=panel("Recuperação necessária",'<p>'+esc(loaded.warning)+'</p><p>Importe um backup JSON válido para desbloquear a gravação. O conteúdo original permanece no armazenamento.</p><label class="file-button">Seleccionar backup<input id="recovery-file" type="file" accept="application/json,.json"></label>');$("#recovery-file").onchange=importFile;return;}view.innerHTML=moduleContent(active)+renderWorkspace(state,active,month);wireWorkspaceActions();view.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>openForm(b.dataset.add));view.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>openQuickAction(b.dataset.quick,b.dataset.id));view.querySelector("[data-add-asset]")?.addEventListener("click",()=>openForm("asset"));view.querySelector("[data-add-project]")?.addEventListener("click",()=>openForm("project"));$("#export")?.addEventListener("click",()=>{const url=URL.createObjectURL(exportBackup(state));const a=document.createElement("a");a.href=url;a.download="porquinho-backup.json";a.click();URL.revokeObjectURL(url);});$("#import-file")?.addEventListener("change",importFile);$("#month-filter").value=month;}
-async function importFile(e){const file=e.target.files?.[0];if(!file)return;try{const raw=await file.text();const parsed=JSON.parse(raw);let restored;if([1,2,3,4].includes(parsed.schemaVersion))restored=restoreBackup(parsed);else{const preview=previewLegacyImport(parsed);restored=validateLegacyImport(preview);localStorage.setItem("financial-power.recovery-backup.v1",raw);saveState(restored);}state=restored;recoveryBlocked=false;save();active="administration";render();}catch(err){alert("Importação recusada: "+err.message);}}
+async function importFile(e){const file=e.target.files?.[0];if(!file)return;try{const raw=await file.text();const parsed=JSON.parse(raw);let restored;if([1,2,3,4].includes(parsed.schemaVersion))restored=restoreBackup(parsed);else{const preview=previewLegacyImport(parsed);restored=validateLegacyImport(preview);localStorage.setItem("financial-power.recovery-backup.v1",raw);saveState(restored);}state=restored;recoveryBlocked=false;save();active="administration";render();}catch(err){notify("Importação recusada: "+err.message);}}
 $("#module-nav").innerHTML=MODULES.map((m,i)=>'<button class="nav-item" data-module="'+m.id+'" title="'+m.label+'" aria-label="'+m.label+'"><span class="nav-icon">'+navIcons[i]+'</span><span class="nav-label">'+m.label+'</span></button>').join("");
 $("#module-nav").addEventListener("click",e=>{const b=e.target.closest("[data-module]");if(b){active=b.dataset.module;closeModuleMenu();render();}});
 $("#module-drawer").addEventListener("toggle",()=>{const opened=$("#module-drawer").open;$("#menu-toggle").setAttribute("aria-expanded",String(opened));$("#menu-toggle").setAttribute("aria-label",opened?"Fechar menu de módulos":"Abrir menu de módulos");});
