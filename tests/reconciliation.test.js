@@ -16,6 +16,13 @@ function cardState(options={}) {
   });
   return state;
 }
+function stateWithUtilityBill() {
+  const base=createEmptyState();
+  return {...base,financialWorkspace:{...base.financialWorkspace,utilityBills:[{
+    id:"water-dec",utility:"water",provider:"Fornecedor de água",referenceMonth:"2026-12",
+    amountCents:5000,dueDate:"2026-12-20",status:"open",payments:[]
+  }]}};
+}
 function addCardPurchase(state,id,date,amountCents) {
   const card=state.creditCards[0];
   return addTransaction(state,{id,type:"expense",status:"confirmed",amountCents,date,accountId:card.accountId,cardId:card.id,description:id});
@@ -160,7 +167,7 @@ test("transaction reversal and edit preserve immutable audit snapshots",()=>{
 });
 
 test("reversing a utility payment restores the bill balance and keeps its audit trail",()=>{
-  let state=recordUtilityBillPayment(stateWithBill(),"water-dec",{amountCents:2000,date:"2026-12-16",accountId:"cash"});
+  let state=recordUtilityBillPayment(stateWithUtilityBill(),"water-dec",{amountCents:2000,date:"2026-12-16",accountId:"cash"});
   const payment=state.transactions[0];
   state=reverseTransactionWithAudit(state,payment.id,"Pagamento lançado na factura errada");
   const bill=state.financialWorkspace.utilityBills[0];
@@ -172,7 +179,7 @@ test("reversing a utility payment restores the bill balance and keeps its audit 
 });
 
 test("editing a utility payment updates the linked bill amount and transaction reference",()=>{
-  let state=recordUtilityBillPayment(stateWithBill(),"water-dec",{amountCents:2000,date:"2026-12-16",accountId:"cash"});
+  let state=recordUtilityBillPayment(stateWithUtilityBill(),"water-dec",{amountCents:2000,date:"2026-12-16",accountId:"cash"});
   const original=state.transactions[0];
   state=editTransactionWithAudit(state,original.id,{amountCents:2500,description:"Pagamento corrigido"},"Valor corrigido pelo comprovativo");
   const bill=state.financialWorkspace.utilityBills[0];
