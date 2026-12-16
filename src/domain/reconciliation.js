@@ -226,6 +226,26 @@ export function consumeInventoryFEFO(state,{productId,quantity,date}) {
   return {...next,result:{movement,allocations}};
 }
 
+function adjustCurrentCarriedBill(bills,sourceBill,delta,asOfDate) {
+  if(!sourceBill?.rolledOverTo||!delta)return bills;
+  let current=sourceBill;
+  const seen=new Set();
+  while(current.rolledOverTo&&!seen.has(current.id)){
+    seen.add(current.id);
+    const next=bills.find(item=>item.id===current.rolledOverTo);
+    if(!next)break;
+    current=next;
+  }
+  if(current.id===sourceBill.id)return bills;
+  const total=Number(current.actualAmountCents??current.amountCents??0);
+  const paid=(current.payments??[]).filter(payment=>payment.status!=="reversed").reduce((sum,payment)=>sum+Number(payment.amountCents||0),0);
+  const adjustedTotal=total+delta;
+  if(!Number.isSafeInteger(adjustedTotal)||adjustedTotal<paid||adjustedTotal<0)throw new RangeError("A alteração do pagamento histórico criaria um saldo incompatível com os pagamentos do ciclo actual.");
+  const remaining=adjustedTotal-paid;
+  const status=remaining===0?"paid":current.dueDate&&current.dueDate<asOfDate?"overdue":paid>0?"partial":"open";
+  return bills.map(item=>item.id===current.id?{...item,amountCents:adjustedTotal,actualAmountCents:adjustedTotal,remainingCents:remaining,status}:item);
+}
+
 export function reverseTransactionWithAudit(state,transactionId,reason) {
   const tx=state.transactions.find(item=>item.id===transactionId);
   if(!tx)throw new Error("Movimentação não encontrada.");
@@ -241,15 +261,23 @@ export function reverseTransactionWithAudit(state,transactionId,reason) {
   const transactions=state.transactions.map(item=>item.id===transactionId?{...item,status:"cancelled",reversedAt:now,reversalReason:note}:item);
   let financialWorkspace=state.financialWorkspace;
   if(tx.utilityBillId){
-    const bills=(financialWorkspace?.utilityBills??[]).map(bill=>{
+    const sourceBill=(financialWorkspace?.utilityBills??[]).find(bill=>bill.id===tx.utilityBillId);
+    let foundPayment=false;
+    let bills=(financialWorkspace?.utilityBills??[]).map(bill=>{
       if(bill.id!==tx.utilityBillId)return bill;
-      const payments=(bill.payments??[]).map(payment=>payment.transactionId===transactionId?{...payment,status:"reversed",reversedAt:now,reversalReason:note}:payment);
+      const payments=(bill.payments??[]).map(payment=>{
+        if(payment.transactionId!==transactionId)return payment;
+        foundPayment=true;
+        return {...payment,status:"reversed",reversedAt:now,reversalReason:note};
+      });
       const paidCents=payments.filter(payment=>payment.status!=="reversed").reduce((total,payment)=>total+Number(payment.amountCents||0),0);
       const total=Number(bill.actualAmountCents??bill.amountCents??0);
       const remainingCents=Math.max(0,total-paidCents);
       const status=remainingCents===0?"paid":bill.rolledOverTo?"rolled-over":bill.dueDate&&bill.dueDate<now.slice(0,10)?"overdue":paidCents>0?"partial":"open";
       return {...bill,payments,paidCents,remainingCents,status};
     });
+    if(!sourceBill||!foundPayment)throw new Error("O pagamento associado à factura não foi encontrado. Reconcilie a factura antes de reverter.");
+    bills=adjustCurrentCarriedBill(bills,sourceBill,tx.amountCents,now.slice(0,10));
     financialWorkspace={...financialWorkspace,utilityBills:bills};
   }
   if(tx.batchId){
@@ -293,6 +321,9 @@ export function editTransactionWithAudit(state,transactionId,input,reason) {
       return {...bill,payments:updatedPayments,paidCents,remainingCents,status};
     });
     if(!found)throw new Error("A factura associada não existe. Reconcilie os dados antes de editar.");
+    const sourceBill=(financialWorkspace?.utilityBills??[]).find(bill=>bill.id===tx.utilityBillId);
+    const originalPayment=sourceBill?.payments?.find(payment=>payment.transactionId===transactionId);
+    if(sourceBill&&originalPayment) bills=adjustCurrentCarriedBill(bills,sourceBill,originalPayment.amountCents-replacement.amountCents,replacement.date);
     financialWorkspace={...financialWorkspace,utilityBills:bills};
   }
   const old={...tx,status:"cancelled",replacedAt:new Date().toISOString(),replacementReason:note};
