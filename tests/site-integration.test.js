@@ -61,3 +61,9 @@ test('OUTEXT recupera a composição móvel sem depender do user-agent', () => {
   assert.match(js, /outext-touch-desktop/);
   assert.doesNotMatch(js, /navigator\.userAgent/);
 });
+
+test('OUTEXT mantém tipografia de campos limitada a toque móvel', () => {
+  const css = fs.readFileSync(path.join(root, 'css/responsive.css'), 'utf8');
+  assert.match(css, /@media\(max-width:760px\) and \(pointer:coarse\)\{input,select,textarea\{font-size:max\(16px,1em\)\}\}/);
+  assert.doesNotMatch(css, /^input,select,textarea\{font-size:max\(16px,1em\)\}/m);
+});
