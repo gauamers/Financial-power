@@ -504,3 +504,19 @@ button, .nav-item, .workspace-choice{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){
  .visual-dashboard,.visual-panel,.visual-gauge-card{animation:none!important}
 }
+
+
+.chart-net-line{
+  fill:none;
+  stroke:#e2bd78;
+  stroke-width:4;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.chart-net-dot{fill:#f0cb86;stroke:#172840;stroke-width:3}
+.chart-zero-line{stroke:#9ab0ca;stroke-width:1.4;stroke-dasharray:5 5}
+.legend-net{background:#e2bd78}
+.visual-dashboard-grid .visual-panel-wide:nth-child(3){grid-column:1 / -1}
+@media(max-width:820px){
+  .visual-dashboard-grid .visual-panel-wide:nth-child(3){grid-column:auto}
+}
