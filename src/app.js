@@ -37,7 +37,7 @@ const descriptors={
  "shopping":{title:"Listas de compras",collection:"shoppingLists",kind:"shopping",fields:[["name","Nome da lista","text"],["itemName","Primeiro produto","text"],["quantity","Quantidade","number"],["unitPrice","Preço unitário (R$)","money"]]},
  "vault":{title:"Contas e reservas",collection:"accounts",kind:"account",fields:[["name","Nome da conta","text"],["type","Tipo","select",[["bank","Bancária"],["cash","Dinheiro"],["savings","Poupança"],["reserve","Reserva"],["other","Outra"]]],["balance","Saldo inicial (R$)","money"]]},
  "goals-projects":{title:"Metas",collection:"goals",kind:"goal",fields:[["name","Nome da meta","text"],["target","Valor-alvo (R$)","money"],["reserveAccountId","Conta de reserva","account"],["deadline","Prazo","date"]]},
- "credit-assets":{title:"Cartões",collection:"creditCards",kind:"card",fields:[["name","Nome do cartão","text"],["issuer","Banco/emissor","text"],["limit","Limite total (R$)","money"],["purpose","Finalidade","select",[["general","Uso geral"],["online","Online"],["in-person","Presencial"],["reserve","Reserva"]]],["closingDay","Dia de fechamento","number"],["dueDay","Dia de vencimento","number"]]},
+ "credit-assets":{title:"Cartões",collection:"creditCards",kind:"card",fields:[["name","Nome do cartão","text"],["issuer","Banco/emissor","text"],["limit","Limite total (R$)","money"],["purpose","Finalidade","select",[["general","Uso geral"],["online","Online"],["in-person","Presencial"],["reserve","Reserva"]]],["isPrimary","Cartão principal","select",[["false","Não"],["true","Sim"]]],["closingDay","Dia de fechamento","number"],["dueDay","Dia de vencimento","number"]]},
  "asset":{title:"Activo",collection:"assets",kind:"asset",fields:[["name","Nome do activo","text"],["kind","Tipo","select",[["property","Imóvel"],["vehicle","Veículo"],["equipment","Equipamento"],["other","Outro"]]],["acquiredAt","Data de aquisição","date"],["acquisitionValue","Valor de aquisição (R$)","money"],["currentValue","Valor actual (R$)","money"],["accountId","Conta usada na aquisição","account"]]},
  "project":{title:"Projecto",collection:"projects",kind:"project",fields:[["name","Nome do projecto","text"],["budget","Orçamento (R$)","money"],["startDate","Início","date"],["targetDate","Prazo","date"]]},
 };
@@ -59,7 +59,7 @@ case"recurrence":next=addRecurrence(state,{name:v.name,type:v.type,amountCents:c
 case"shopping":next=addShoppingList(state,{name:v.name,items:v.itemName?[{name:v.itemName,quantity:Number(v.quantity)||1,estimatedUnitCents:cents("unitPrice")}]:[]});break;
 case"account":next={...state,accounts:[...state.accounts,createAccount({name:v.name,type:v.type,openingBalanceCents:cents("balance")})]};break;
 case"goal":next=addGoal(state,{name:v.name,targetCents:cents("target"),reserveAccountId:v.reserveAccountId,deadline:v.deadline||null});break;
-case"card":next=addCreditCard(state,{name:v.name,issuer:v.issuer,purpose:v.purpose,limitCents:cents("limit"),closingDay:Number(v.closingDay),dueDay:Number(v.dueDay)});break;
+case"card":next=addCreditCard(state,{name:v.name,issuer:v.issuer,purpose:v.purpose,isPrimary:v.isPrimary==="true",limitCents:cents("limit"),closingDay:Number(v.closingDay),dueDay:Number(v.dueDay)});break;
 case"asset":next=acquireAsset(state,{name:v.name,kind:v.kind,acquiredAt:v.acquiredAt,acquisitionValueCents:cents("acquisitionValue"),currentValueCents:cents("currentValue"),accountId:v.accountId});break;
 case"project":next=addProject(state,{name:v.name,budgetCents:cents("budget"),startDate:v.startDate,targetDate:v.targetDate||null});break;
 
