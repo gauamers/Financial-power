@@ -12,21 +12,62 @@ const fresh=()=>{const s=getState(),a=s?.advancedFinance||{};return !!s&&!(s.tra
 const originalSwitch=root.switchView;
 function closeDrawer(){$('appSidebar')?.classList.remove('open');$('sidebarScrim')?.classList.remove('open');doc.querySelector('.sidebar-toggle')?.setAttribute('aria-expanded','false');doc.body.classList.remove('sidebar-drawer-open')}
 function openDrawer(){$('appSidebar')?.classList.add('open');$('sidebarScrim')?.classList.add('open');doc.querySelector('.sidebar-toggle')?.setAttribute('aria-expanded','true');doc.body.classList.add('sidebar-drawer-open')}
-function toggleSidebar(){if(root.matchMedia?.('(max-width: 900px)').matches){$('appSidebar')?.classList.contains('open')?closeDrawer():openDrawer()}else{const c=doc.querySelector('.app')?.classList.toggle('sidebar-collapsed');doc.querySelector('.sidebar-collapse')?.setAttribute('aria-label',c?'Expandir menu':'Recolher menu')}}
+function isDrawerLayout(){return doc.documentElement.classList.contains('outext-touch-desktop')||!!(root.matchMedia&&root.matchMedia('(max-width: 900px)').matches)}
+function closeDrawer(){const side=$('appSidebar'),scrim=$('sidebarScrim'),main=doc.querySelector('.main');side?.classList.remove('open');scrim?.classList.remove('open');doc.body.classList.remove('sidebar-drawer-open');main?.removeAttribute('inert');doc.querySelector('.sidebar-toggle')?.setAttribute('aria-expanded','false')}
+function openDrawer(){const side=$('appSidebar'),scrim=$('sidebarScrim'),main=doc.querySelector('.main');side?.classList.add('open');scrim?.classList.add('open');doc.body.classList.add('sidebar-drawer-open');main?.setAttribute('inert','');doc.querySelector('.sidebar-toggle')?.setAttribute('aria-expanded','true');side?.querySelector('[data-nav-module]')?.focus({preventScroll:true})}
+function toggleSidebar(){if(isDrawerLayout()){if($('appSidebar')?.classList.contains('open'))closeDrawer();else openDrawer()}else{const c=doc.querySelector('.app')?.classList.toggle('sidebar-collapsed');doc.querySelector('.sidebar-collapse')?.setAttribute('aria-label',c?'Expandir menu':'Recolher menu')}}
+function mountIncomeAreas(){
+ const view=$('view-income'),legacy=$('view-occasional');if(!view)return;
+ let source=$('incomeSourcesPane');
+ if(!source){
+  source=doc.createElement('div');source.id='incomeSourcesPane';source.className='income-pane';
+  while(view.firstChild)source.appendChild(view.firstChild);view.appendChild(source);
+  const tabs=doc.createElement('div');tabs.className='income-module-switcher';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Tipo de entrada');
+  tabs.innerHTML='<button type="button" data-income-pane="sources" aria-pressed="true"><span>↗</span><span>Fontes de renda</span></button><button type="button" data-income-pane="occasional" aria-pressed="false"><span>＋</span><span>Entradas avulsas</span></button>';
+  const welcome=source.querySelector('.welcome');if(welcome)welcome.insertAdjacentElement('afterend',tabs);else source.prepend(tabs);
+ }
+ let oneoff=$('incomeOneOffPane');
+ if(!oneoff){
+  oneoff=doc.createElement('div');oneoff.id='incomeOneOffPane';oneoff.className='income-pane';
+  if(legacy){[...legacy.children].forEach(node=>{if(!node.classList.contains('section-switcher'))oneoff.appendChild(node)});legacy.remove();}
+  view.appendChild(oneoff);
+ }
+ oneoff.hidden=true;source.hidden=false;
+}
+function setIncomePane(which){
+ mountIncomeAreas();const mode=which==='occasional'?'occasional':'sources',source=$('incomeSourcesPane'),oneoff=$('incomeOneOffPane');
+ if(source)source.hidden=mode!=='sources';if(oneoff)oneoff.hidden=mode!=='occasional';
+ doc.querySelectorAll('[data-income-pane]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.incomePane===mode)));
+ const title=$('pageTitle'),code=$('viewCode');if(title)title.textContent=mode==='occasional'?'Entradas avulsas':'Entradas';if(code)code.textContent=mode==='occasional'?'ENTRADAS AVULSAS':'RENDA';
+}
+function mountMovementWorkspace(target){
+ const workspace=$('movementWorkspace'),host=target==='expenses'?$('expensesMount'):$('movementsMount');if(!workspace||!host)return;
+ if(workspace.parentElement!==host)host.appendChild(workspace);
+ const filter=$('movementType');if(filter)filter.value=target==='expenses'?'expense':'all';
+ const summary=$('movementSummary');if(summary)summary.hidden=target==='expenses';
+ root.renderMovements?.();if(target==='expenses')renderExpenseSummary();
+}
+function renderExpenseSummary(){
+ const host=$('expenseSummaryMount');if(!host)return;const s=getState()||{},month=$('monthPicker')?.value||new Date().toISOString().slice(0,7);
+ const rows=(s.transactions||[]).filter(t=>t&&t.type==='expense'&&String(t.date||'').slice(0,7)===month&&Number(t.amountCents)>0);
+ const total=rows.reduce((n,t)=>n+Number(t.amountCents||0),0),average=rows.length?Math.round(total/rows.length):0;
+ const cats=new Map();rows.forEach(t=>cats.set(t.categoryId||'other',(cats.get(t.categoryId||'other')||0)+Number(t.amountCents||0)));
+ const best=[...cats.entries()].sort((a,b)=>b[1]-a[1])[0],category=(s.categories||[]).find(x=>x.id===best?.[0]);
+ host.innerHTML='<article class="module-stat-card"><span>Total de despesas registadas</span><strong>'+money(total)+'</strong><small>'+rows.length+' lançamento(s) no período seleccionado.</small></article><article class="module-stat-card"><span>Valor médio por lançamento</span><strong>'+money(average)+'</strong><small>Calculado apenas com despesas confirmadas.</small></article><article class="module-stat-card"><span>Maior categoria</span><strong>'+(category?esc(category.name):'Sem classificação')+'</strong><small>'+money(best?.[1]||0)+' registados nesta categoria.</small></article>';
+}
+function mountAnalysisAreas(){
+ [['porqAnalysisForecast','forecastMount'],['porqAnalysisIntelligence','intelligenceMount']].forEach(([id,hostId])=>{const node=$(id),host=$(hostId);if(node&&host&&node.parentElement!==host)host.appendChild(node)});
+}
 function mount(){
  const am=$('accountsMount'),gm=$('goalsMount'),bm=$('budgetMount'),cm=$('cardsMount'),acct=$('vaultAccounts');
  if(am&&acct&&acct.parentElement!==am)am.appendChild(acct);
- const hist=$('vaultHistory');if(am&&hist&&hist.parentElement!==am)am.appendChild(hist.closest('.panel')||hist);
- const goals=$('goalList');if(gm&&goals&&goals.parentElement!==gm){const h=goals.previousElementSibling;if(h?.classList.contains('section-heading'))gm.appendChild(h);gm.appendChild(goals);['pfxWishlistHost','vaultAllocator'].forEach(id=>{if($(id))gm.appendChild($(id))})}
- ['budgetList','budgetEditor'].forEach(id=>{const x=$(id),p=x?.closest('.panel');if(bm&&p&&p.parentElement!==bm)bm.appendChild(p)});
- const cards=$('pfxV11FinanceCenter');if(cm&&cards&&cards.parentElement!==cm)cm.appendChild(cards);
+ const goals=$('goalList');
+ if(gm&&goals&&goals.parentElement!==gm){const heading=goals.previousElementSibling;if(heading?.classList.contains('section-heading'))gm.appendChild(heading);gm.appendChild(goals);['pfxWishlistHost','vaultAllocator'].forEach(id=>{const x=$(id);if(x)gm.appendChild(x)})}
+ ['budgetList','budgetEditor'].forEach(id=>{const x=$(id),panel=x?.closest('.panel');if(bm&&panel&&panel.parentElement!==bm)bm.appendChild(panel)});
+ const card=$('pfxV11FinanceCenter');if(cm&&card&&card.parentElement!==cm)cm.appendChild(card);
+ mountIncomeAreas();mountMovementWorkspace('movements');mountAnalysisAreas();
 }
-function renderAccounts(){
- mount();const host=$('accountsMount');if(!host)return;host.querySelectorAll('.account-detail').forEach(x=>x.remove());
- const c=typeof root.accountBreakdown==='function'?root.accountBreakdown('checking'):{},s=typeof root.accountBreakdown==='function'?root.accountBreakdown('savings'):{};
- const node=doc.createElement('div');node.className='account-detail module-detail-grid';
- node.innerHTML=[['Conta principal',c],['Cofrinho / reserva',s]].map(x=>{const d=x[1]||{};return '<article class="module-stat-card"><span>'+esc(x[0])+'</span><strong>'+money(d.balance||0)+'</strong><small>Saldo de abertura '+money(d.opening||0)+'</small><div class="module-mini-row"><span>Entradas confirmadas</span><b>'+money(d.income||0)+'</b></div><div class="module-mini-row"><span>Saídas confirmadas</span><b>'+money(d.expense||0)+'</b></div><div class="module-mini-row"><span>Transferências recebidas</span><b>'+money(d.transferIn||0)+'</b></div><div class="module-mini-row"><span>Transferências enviadas</span><b>'+money(d.transferOut||0)+'</b></div></article>'}).join('');host.prepend(node)
-}
+function renderAccounts(){mount();}
 function renderVault(){
  const host=$('vaultOverviewMount'),eng=root.PORQUINHO_FINANCIAL_ENGINE;if(!host)return;let s=null;try{s=eng?.getSnapshot?.()||null}catch(_){}
  const l=s?.liquidity||{};host.innerHTML='<div class="module-stat-grid"><article class="module-stat-card"><span>Reserva disponível após protecções</span><strong>'+money(l.availableCents||0)+'</strong><small>Não inclui crédito nem entradas pendentes como dinheiro confirmado.</small></article><article class="module-stat-card"><span>Cobertura essencial</span><strong>'+(l.coverageMonths==null?'Sem base suficiente':Number(l.coverageMonths).toFixed(1)+' meses')+'</strong><small>Depende da estimativa de despesas essenciais.</small></article><article class="module-stat-card"><span>Piso de reserva configurado</span><strong>'+money(l.reserveFloorCents||0)+'</strong><small>Protecção mínima considerada pelo motor.</small></article></div>'
@@ -53,20 +94,25 @@ function runScenario(){
  const low=Number(out.minimumConservativeBalanceCents)||0;host.innerHTML='<div class="module-stat-grid"><article class="module-stat-card"><span>Saldo ao fim de 12 meses</span><strong>'+money(out.endingBalanceCents||0)+'</strong></article><article class="module-stat-card"><span>Mínimo conservador</span><strong class="'+(low<0?'negative':'')+'">'+money(low)+'</strong></article><article class="module-stat-card"><span>Primeiro risco de défice</span><strong>'+(out.firstShortfallMonth?esc(out.firstShortfallMonth):'Não identificado')+'</strong></article></div><p class="scenario-result-note">'+(out.firstShortfallMonth?'A faixa conservadora fica negativa em pelo menos um mês.':'Nenhum défice conservador foi identificado neste cenário.')+'</p>'
 }
 function renderIntelligence(){
- const host=$('intelligenceMount'),eng=root.PORQUINHO_FINANCIAL_ENGINE;if(!host)return;let s=null;try{s=eng?.getSnapshot?.()||null}catch(_){}
- if(!s){host.innerHTML='<div class="empty">O motor de análise não está disponível.</div>';return}
- const q=s.quality||{},signals=s.riskSignals||[],sp=s.spending||{},inc=s.income||{},net=Number(sp.actualNetCents)||0,earned=Number(sp.actualIncomeCents)||0,rate=earned>0?net/earned*100:null;
- const history=(s.modules?.movements?.history||[]).slice(-12),peak=Math.max(1,...history.map(x=>Math.max(Number(x.income)||0,Number(x.expense)||0)));
- const bars=history.map(m=>'<div class="gain-month"><div class="gain-bars"><i class="gain-income" style="height:'+Math.max(0,Number(m.income)||0)/peak*100+'%"></i><i class="gain-expense" style="height:'+Math.max(0,Number(m.expense)||0)/peak*100+'%"></i></div><strong>'+esc(String(m.month||'').slice(5))+'</strong><small>'+money((Number(m.income)||0)-(Number(m.expense)||0))+'</small></div>').join('');
- const risk=signals.length?signals.map(x=>'<article class="risk-item '+(x.level==='critical'?'critical':'warning')+'"><span>'+(x.level==='critical'?'RISCO ELEVADO':'ATENÇÃO')+'</span><strong>'+esc(x.title)+'</strong><p>'+esc(x.detail)+'</p></article>').join(''):'<div class="empty"><strong>Nenhum alerta accionado</strong>Isso não prova ausência absoluta de risco. Os critérios actuais apenas não foram accionados.</div>';
- const missing=(q.missing||[]).map(x=>'<li>'+esc(x)+'</li>').join(''),status=q.status==='consistent'?'Consistente':q.status==='partial'?'Parcial':q.status==='needs-review'?'Requer revisão':'Desconhecido';
- host.innerHTML='<div class="module-stat-grid"><article class="module-stat-card"><span>Qualidade dos dados</span><strong>'+esc(String(q.score??'—'))+'/100</strong><small>'+status+' · '+Number(q.warningCount||0)+' aviso(s) · '+Number(q.errorCount||0)+' erro(s)</small></article><article class="module-stat-card"><span>Resultado operacional</span><strong class="'+(net>=0?'positive':'negative')+'">'+money(net)+'</strong><small>Receitas confirmadas menos despesas realizadas.</small></article><article class="module-stat-card"><span>Taxa de poupança</span><strong>'+(rate===null?'Sem base':rate.toFixed(1)+'%')+'</strong><small>Resultado operacional dividido pelas receitas.</small></article><article class="module-stat-card"><span>Renda mensal esperada</span><strong>'+money(inc.monthlyExpectedCents||0)+'</strong><small>Previsão, não saldo recebido.</small></article></div><section class="module-panel"><div class="module-panel-head"><div><h3>Ganho financeiro e evolução</h3><p>Resultado operacional registado. Não representa retorno de investimento nem valorização patrimonial.</p></div><span class="module-chip">Dados confirmados</span></div><div class="gain-chart-legend"><span><i class="gain-dot income"></i>Receitas</span><span><i class="gain-dot expense"></i>Despesas</span></div><div class="gain-chart">'+(bars||'<div class="empty">É necessário acumular meses de registos para comparar a evolução.</div>')+'</div></section><section class="module-panel"><div class="module-panel-head"><div><h3>Alertas e pontos de atenção</h3><p>Sinais identificados pelo motor a partir dos dados disponíveis.</p></div><span class="module-chip">'+signals.length+' sinal(is)</span></div><div class="risk-list">'+risk+'</div></section><section class="module-panel"><div class="module-panel-head"><div><h3>Dados que ainda faltam</h3><p>Informações ausentes reduzem a precisão; não são preenchidas com palpites.</p></div></div>'+(missing?'<ul class="missing-list">'+missing+'</ul>':'<p class="scenario-result-note">Nenhum campo essencial em falta foi identificado na validação.</p>')+'</section>'
+ const host=$('intelligenceQualityMount'),engine=root.PORQUINHO_FINANCIAL_ENGINE;if(!host)return;
+ let snap=null;try{snap=engine?.getSnapshot?.()||null}catch(_){}
+ if(!snap){host.innerHTML='<div class="empty"><strong>Diagnóstico indisponível</strong>Os registos continuam preservados; a camada analítica não conseguiu obter uma leitura.</div>';return}
+ const q=snap.quality||{},missing=(q.missing||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
+ const status=q.status==='consistent'?'Consistente':q.status==='partial'?'Parcial':q.status==='needs-review'?'Requer revisão':'Indeterminado';
+ host.innerHTML='<section class="module-panel intelligence-quality"><div class="module-panel-head"><div><h3>Qualidade e cobertura dos dados</h3><p>Este indicador mede a integridade dos registos, não a saúde financeira por si só.</p></div><span class="module-chip">'+status+'</span></div><div class="module-stat-grid"><article class="module-stat-card"><span>Pontuação de qualidade</span><strong>'+esc(String(q.score??'—'))+'/100</strong><small>Consistência dos dados disponíveis.</small></article><article class="module-stat-card"><span>Avisos encontrados</span><strong>'+Number(q.warningCount||0)+'</strong><small>Elementos que merecem revisão.</small></article><article class="module-stat-card"><span>Erros detectados</span><strong>'+Number(q.errorCount||0)+'</strong><small>Inconsistências que afectam a leitura.</small></article></div>'+(missing?'<div class="intelligence-missing"><strong>Dados ainda ausentes</strong><ul>'+missing+'</ul></div>':'<p class="module-footnote">Não há campos essenciais em falta na validação actual.</p>')+'</section>';
 }
 function renderSetup(){
  const host=$('initialSetupPanel'),s=getState();if(!host||!s)return;const o=s.settings?.opening||{},hasBal=Number(o.checking||0)>0||Number(o.savings||0)>0,hasIncome=(s.incomeSources||[]).some(x=>x&&x.status==='active'&&Number(x.amountCents)>0)||Number(s.settings?.salary?.amountCents)>0;
  const tasks=[{ok:hasBal,title:'Definir saldos de abertura',desc:'Informe quanto existe agora nas contas acompanhadas.',action:'setup-opening'},{ok:hasIncome,title:'Cadastrar uma fonte de renda',desc:'Salário, trabalho autónomo, benefício ou outra entrada recorrente.',action:'setup-income'},{ok:(s.categories||[]).length>0,title:'Rever categorias',desc:'As categorias iniciais já existem e podem ser personalizadas.',action:'setup-categories'}],done=tasks.filter(x=>x.ok).length;
  host.innerHTML='<div class="setup-heading"><span class="setup-overline">PRIMEIROS PASSOS</span><h2>Configure a base antes de interpretar os números.</h2><p>Não invente saldos nem renda. Pode concluir parcialmente e actualizar os dados mais tarde.</p></div><div class="setup-progress"><span>'+done+' de '+tasks.length+' etapas essenciais</span><i><b style="width:'+done/tasks.length*100+'%"></b></i></div><div class="setup-task-list">'+tasks.map(t=>'<div class="setup-task '+(t.ok?'done':'')+'"><span class="setup-check">'+(t.ok?'✓':'○')+'</span><span><strong>'+t.title+'</strong><small>'+t.desc+'</small></span><button type="button" class="btn small" data-action="'+t.action+'">'+(t.ok?'Rever':'Configurar')+'</button></div>').join('')+'</div><div class="setup-footer"><p>Cartões, metas, orçamentos e despesas são opcionais no início. A previsão indicará quando faltam dados.</p><button type="button" class="btn primary" data-action="complete-initial-setup">Concluir configuração e abrir o painel</button></div>'
 }
+const THEME_KEY='porquinho.ui.theme.v1';
+function applyTheme(value){
+ const theme=value==='light'?'light':'dark';doc.documentElement.dataset.theme=theme;
+ try{root.localStorage.setItem(THEME_KEY,theme)}catch(_){}
+ const meta=$('porquinhoThemeColor');if(meta)meta.setAttribute('content',theme==='light'?'#f2f5f1':'#080b0f');
+}
+function renderThemeSelector(){const theme=doc.documentElement.dataset.theme||'dark';doc.querySelectorAll('[data-theme-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeChoice===theme)))}
 const catalog=[
 {id:'general',title:'Tutorial geral',icon:'⌂',desc:'Estrutura, princípios e fluxo de trabalho.',steps:[['dashboard','Comece pela visão geral','O painel resume os dados confirmados e separa os compromissos futuros.','O saldo real nasce dos registos, não das previsões.','Visão geral'],['movements','Registe o que aconteceu','Movimentações reúne entradas, despesas e transferências realizadas.','Transferir para o Cofre muda a localização do dinheiro, não é despesa.','Livro financeiro'],['settings','Configure antes de interpretar','Saldos de abertura e fontes de renda dão contexto aos cálculos.','Um campo desconhecido não deve ser preenchido com palpite.','Configuração']]},
 {id:'work',title:'Trabalho e renda',icon:'▣',desc:'Emprego, frequência de pagamento e recebimentos.',steps:[['income','Cadastre as fontes','Cada emprego ou actividade tem calendário e valor líquido próprios.','Previsão salarial só entra no saldo depois da confirmação.','Renda'],['movements','Confirme o pagamento','Registe valor e data efectivamente recebidos.','A data prevista pode ser diferente da data real.','Recebimento'],['intelligence','Observe a concentração','Uma única fonte pode representar grande parte da renda.','O sistema não presume uma segunda fonte.','Risco']]},
@@ -90,29 +136,63 @@ if(typeof finish==='function')root.finishTutorial=function(){try{return finish.a
 if(typeof cancel==='function')root.cancelTutorial=function(){try{return cancel.apply(this,arguments)}finally{restoreSteps()}};
 root.renderTutorialStep=function(){const steps=getSteps()||[],i=getIndex(),s=steps[i];if(!s)return;doc.querySelectorAll('.view.tutorial-focus,.nav button.tutorial-nav-focus').forEach(x=>x.classList.remove('tutorial-focus','tutorial-nav-focus'));moduleSwitch(s.view);$('view-'+s.view)?.classList.add('tutorial-focus');const group=groups[s.view]||'panel',nav=doc.querySelector('.nav button[data-nav-group="'+group+'"]')||doc.querySelector('.sidebar-utility button[data-nav-group="'+group+'"]');nav?.classList.add('tutorial-nav-focus');if($('tutorialContent'))$('tutorialContent').innerHTML='<div class="tutorial-kicker">PORQUINHO · GUIA INTERACTIVO · '+String(i+1).padStart(2,'0')+' / '+steps.length+'</div><h2 id="tutorialTitle">'+esc(String(s.title||'').replace(/^\s*\d+\.\s*/,''))+'</h2><p>'+esc(s.text||'')+'</p><div class="tutorial-example">'+esc(s.example||'')+'</div><span class="tutorial-badge">'+esc(s.label||'')+'</span>';$('tutorialProgress')&&($('tutorialProgress').innerHTML=steps.map((_,j)=>'<i class="'+(j<=i?'done':'')+'"></i>').join(''));doc.querySelector('[data-action="tutorial-back"]')?.toggleAttribute('disabled',i===0);const n=doc.querySelector('[data-action="tutorial-next"]');if(n)n.textContent=i===steps.length-1?'Concluir guia ✓':'Próximo passo →'};
 function switchModule(route){
- const dest=route==='tutorials'?'tutorials':(titles[route]?route:'dashboard');
- if(dest==='tutorials'){openTutorials();return dest}
- if(typeof originalSwitch==='function')originalSwitch(base[dest]||'dashboard');
- doc.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+dest));
- try{currentView=dest}catch(_){}
- const t=$('pageTitle'),c=$('viewCode');if(t)t.textContent=titles[dest][0];if(c)c.textContent=titles[dest][1];
- doc.querySelectorAll('[data-nav-module]').forEach(b=>{const a=b.dataset.navModule===dest;b.classList.toggle('active',a);if(a)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
- if(dest==='expenses'||dest==='movements'){const f=$('movementType');if(f)f.value=dest==='expenses'?'expense':'all';root.renderMovements?.()}
- else if(dest==='accounts')renderAccounts();
- else if(dest==='cards'){mount();root.pfxV11Render?.();mount();renderCardSummary()}
- else if(dest==='goals')mount();
- else if(dest==='budget'){mount();root.renderPlanning?.()}
- else if(dest==='forecast')renderForecast();
- else if(dest==='intelligence')renderIntelligence();
- else if(dest==='vault')renderVault();
- else if(dest==='settings')renderSetup();
- closeDrawer();return dest
+ const raw=String(route||'dashboard');if(raw==='tutorials'){openTutorials();closeDrawer();return 'tutorials'}
+ const target=raw==='occasional'?'income':raw==='recurring'?'routines':(titles[raw]?raw:'dashboard');
+ if(typeof originalSwitch==='function')originalSwitch(base[target]||'dashboard');
+ doc.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+target));
+ try{currentView=target}catch(_){}
+ const title=$('pageTitle'),code=$('viewCode');if(title)title.textContent=titles[target][0];if(code)code.textContent=titles[target][1];
+ doc.querySelectorAll('[data-nav-module]').forEach(b=>{const active=b.dataset.navModule===target;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ if(target==='income'){mountIncomeAreas();setIncomePane(raw==='occasional'?'occasional':'sources')}
+ else if(target==='movements'){mountMovementWorkspace('movements')}
+ else if(target==='expenses'){mountMovementWorkspace('expenses')}
+ else if(target==='accounts'){mount();renderAccounts()}
+ else if(target==='cards'){root.pfxV11Render?.();mount()}
+ else if(target==='goals'){mount()}
+ else if(target==='budget'){mount();root.renderPlanning?.()}
+ else if(target==='routines'){mount()}
+ else if(target==='forecast'){root.PORQUINHO_V16?.render?.();mountAnalysisAreas()}
+ else if(target==='intelligence'){root.PORQUINHO_V16?.render?.();mountAnalysisAreas();renderIntelligence()}
+ else if(target==='vault'){renderVault()}
+ else if(target==='settings'){renderSetup();renderThemeSelector()}
+ if(target==='expenses')renderExpenseSummary();
+ closeDrawer();return target
 }
-root.switchView=switchModule;root.PORQUINHO_NAV={switchView,isFreshProfile:fresh,initialRoute:()=>switchModule(fresh()?'settings':'dashboard'),groupForView:x=>groups[x]||'panel',mountLegacyModules:mount};
-function onAction(a,b){const s=getState();if(a==='toggle-sidebar'){toggleSidebar();return true}if(a==='close-sidebar'){closeDrawer();return true}if(a==='open-tutorial-center'){openTutorials();return true}if(a==='close-tutorial-center'){closeTutorials();return true}if(a==='run-topic-tutorial'){runTopic(b.dataset.tutorialId);return true}if(a==='setup-opening'){switchModule('settings');$('openingChecking')?.scrollIntoView({behavior:'smooth',block:'center'});$('openingChecking')?.focus({preventScroll:true});return true}if(a==='setup-income'){switchModule('income');$('incomeSourceName')?.scrollIntoView({behavior:'smooth',block:'center'});$('incomeSourceName')?.focus({preventScroll:true});return true}if(a==='setup-categories'){switchModule('settings');$('categoryManager')?.scrollIntoView({behavior:'smooth',block:'center'});return true}if(a==='complete-initial-setup'&&s){s.settings=s.settings||{};s.settings.profileSetupComplete=true;s.settings.onboardingComplete=true;root.saveState?.();switchModule('dashboard');return true}if(a==='forecast-recalculate'){runScenario();return true}if(a==='tutorial'){openTutorials();return true}return false}
-doc.addEventListener('click',e=>{const n=e.target.closest('[data-nav-module]');if(n){e.preventDefault();switchModule(n.dataset.navModule);e.stopImmediatePropagation();return}const b=e.target.closest('[data-action]');if(b&&onAction(b.dataset.action,b)){e.preventDefault();e.stopImmediatePropagation()}},true);
-doc.addEventListener('input',e=>{if(e.target.id==='tutorialSearch')renderTutorials()});doc.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();closeTutorials()}});
+root.switchView=switchModule;root.PORQUINHO_NAV={switchView,isFreshProfile:fresh,initialRoute:()=>switchModule(fresh()?'settings':'dashboard'),groupForView:x=>groups[x]||'panel',mountLegacyModules:mount,refreshExpenseSummary:renderExpenseSummary,applyTheme};
+function onAction(a,b){
+ const s=getState();
+ if(a==='toggle-sidebar'){toggleSidebar();return true}
+ if(a==='close-sidebar'){closeDrawer();return true}
+ if(a==='open-tutorial-center'){openTutorials();return true}
+ if(a==='close-tutorial-center'){closeTutorials();return true}
+ if(a==='run-topic-tutorial'){runTopic(b.dataset.tutorialId);return true}
+ if(a==='setup-opening'){switchModule('settings');$('openingChecking')?.scrollIntoView({behavior:'smooth',block:'center'});$('openingChecking')?.focus({preventScroll:true});return true}
+ if(a==='setup-income'){switchModule('income');$('incomeSourceName')?.scrollIntoView({behavior:'smooth',block:'center'});$('incomeSourceName')?.focus({preventScroll:true});return true}
+ if(a==='setup-categories'){switchModule('settings');$('categoryManager')?.scrollIntoView({behavior:'smooth',block:'center'});return true}
+ if(a==='complete-initial-setup'&&s){s.settings=s.settings||{};s.settings.profileSetupComplete=true;s.settings.onboardingComplete=true;root.saveState?.();switchModule('dashboard');return true}
+ if(a==='forecast-recalculate'){runScenario();return true}
+ if(a==='tutorial'){openTutorials();return true}
+ return false
+}
+doc.addEventListener('click',e=>{
+ const theme=e.target.closest('[data-theme-choice]');if(theme){e.preventDefault();applyTheme(theme.dataset.themeChoice);renderThemeSelector();e.stopImmediatePropagation();return}
+ const nav=e.target.closest('[data-nav-module]');if(nav){e.preventDefault();switchModule(nav.dataset.navModule);e.stopImmediatePropagation();return}
+ const incomeTab=e.target.closest('[data-income-pane]');if(incomeTab){e.preventDefault();setIncomePane(incomeTab.dataset.incomePane);e.stopImmediatePropagation();return}
+ const legacy=e.target.closest('[data-view]');if(legacy&&['movements','occasional','planning','recurring'].includes(legacy.dataset.view)){e.preventDefault();switchModule(legacy.dataset.view);e.stopImmediatePropagation();return}
+ const b=e.target.closest('[data-action]');if(b&&onAction(b.dataset.action,b)){e.preventDefault();e.stopImmediatePropagation()}
+},true);
+doc.addEventListener('input',e=>{if(e.target.id==='tutorialSearch')renderTutorials()});
+doc.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();closeTutorials()}});
+$('sidebarScrim')?.addEventListener('click',closeDrawer);
 function installCenter(){if($('tutorialCenter'))return;const n=doc.createElement('div');n.id='tutorialCenter';n.className='tutorial-center';n.setAttribute('aria-hidden','true');n.innerHTML='<div class="tutorial-center-dialog" role="dialog" aria-modal="true" aria-labelledby="tutorialCenterTitle"><div class="tutorial-center-head"><div><span class="setup-overline">CENTRAL DE APRENDIZAGEM</span><h2 id="tutorialCenterTitle">Escolha o que deseja aprender.</h2><p>Guias independentes, organizados por tarefa. Não precisa seguir todos nem concluir um curso inteiro.</p></div><button type="button" class="tutorial-center-close" data-action="close-tutorial-center" aria-label="Fechar">×</button></div><label class="tutorial-search-wrap"><span>⌕</span><input id="tutorialSearch" type="search" placeholder="Pesquisar um tutorial..."></label><div id="tutorialCatalog" class="tutorial-catalog"></div></div>';doc.body.appendChild(n)}
-function init(){const mark=doc.createElement('span');mark.id='porqHubInstalled';mark.hidden=true;doc.body.appendChild(mark);installCenter();mount();root.pfxV11Render?.();mount();if(fresh()&&!getState()?.settings?.profileSetupComplete)switchModule('settings');renderSetup();renderVault()}
+function init(){
+ const mark=doc.createElement('span');mark.id='porqHubInstalled';mark.hidden=true;doc.body.appendChild(mark);
+ let theme='dark';try{theme=root.localStorage.getItem(THEME_KEY)||'dark'}catch(_){}
+ applyTheme(theme);installCenter();mountIncomeAreas();mountMovementWorkspace('movements');mount();
+ root.PORQUINHO_V16?.render?.();mountAnalysisAreas();root.pfxV11Render?.();mount();
+ if(fresh()&&!getState()?.settings?.profileSetupComplete)switchModule('settings');
+ renderSetup();renderVault();renderThemeSelector();renderExpenseSummary();
+ doc.querySelectorAll('#appSidebar [data-nav-module]').forEach(b=>b.setAttribute('aria-label',b.title||b.textContent.trim()));
+}
 if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window);

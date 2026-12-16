@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#08090d">
-<title>Porquinho · Sistema Financeiro Pessoal · V16.5</title>
-<meta name="porquinho-version" content="16.5">
+<meta name="theme-color" content="#080b0f" id="porquinhoThemeColor">
+<title>Porquinho · Sistema Financeiro Pessoal · V17.0</title>
+<meta name="porquinho-version" content="17.0">
 
 
 <!-- Porquinho V13.2: navegação móvel fixa, plano operacional e saldo doméstico por competência. -->
@@ -62,25 +62,25 @@
     </section>
 
     <section class="view" id="view-movements">
-      <div class="section-switcher" aria-label="Secções de movimentações"><button data-view="movements">Fluxo</button><button data-view="occasional">Entradas</button></div>
       <div class="welcome"><div><h2>Movimentações</h2><p>O livro financeiro universal. Receitas, despesas e transferências internas ficam registadas aqui. Transferir entre contas altera a distribuição do dinheiro, não o resultado operacional.</p></div><div class="welcome-actions"><button class="btn primary" data-action="new-transaction">＋ Nova movimentação</button><button class="btn" data-action="export-csv">Exportar CSV</button></div></div>
-      <div id="movementSummary" class="grid metric-grid movement-summary"></div>
+      <div id="movementsMount"></div><div id="movementWorkspace"><div id="movementSummary" class="grid metric-grid movement-summary"></div>
       <div class="panel">
         <div class="panel-head"><div><h3 class="panel-title">Registros do período</h3><p class="panel-subtitle" id="movementCount">Nenhuma movimentação</p></div><span class="tag" id="movementPeriodTag">Mês selecionado</span></div>
         <div class="toolbar" style="margin-bottom:13px"><input class="field search" id="movementSearch" placeholder="Pesquisar descrição ou categoria…"><select class="field filter" id="movementType"><option value="all">Todos os tipos</option><option value="income">Entradas</option><option value="expense">Despesas</option><option value="transfer">Transferências</option></select><select class="field filter" id="movementCategory"><option value="all">Todas as categorias</option></select></div>
         <div id="movementTable"></div>
       </div>
-    </section>
+    </div>
+      </section>
+    <section class="view" id="view-expenses"><div class="welcome"><div><h2>Despesas</h2><p>Veja exclusivamente o dinheiro que saiu. Compras em cartão entram como consumo; o pagamento da fatura liquida a dívida sem repetir a despesa.</p></div><span class="module-kicker">SAÍDAS CONFIRMADAS</span></div><div id="expenseSummaryMount" class="module-stat-grid"></div><div id="expensesMount"></div></section>
+
 
     <section class="view" id="view-planning">
-      <div class="section-switcher" aria-label="Secções de planeamento"><button data-view="planning">Plano</button><button data-view="recurring">Rotinas</button></div>
       <div class="welcome"><div><h2>Planejamento</h2><p>Defina limites flexíveis por categoria e acompanhe compromissos futuros sem misturá-los com despesas já pagas.</p></div><div class="welcome-actions"><button class="btn primary" data-action="new-bill">＋ Novo compromisso</button></div></div>
       <div class="grid panel-grid equal"><div class="panel"><div class="panel-head"><div><h3 class="panel-title">Orçamento por categoria</h3><p class="panel-subtitle">Os limites são opcionais. Categorias sem limite continuam a ser acompanhadas.</p></div><span class="tag">Por mês</span></div><div id="budgetList" class="budget-list"></div></div><div class="panel"><div class="panel-head"><div><h3 class="panel-title">Compromissos a vencer</h3><p class="panel-subtitle">Pagamentos previstos. Eles só viram despesa real quando você os marca como pagos.</p></div><span class="tag" id="billCount">0 ativos</span></div><div id="billList" class="inline-list"></div></div></div>
       <div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3 class="panel-title">Criar ou ajustar limites</h3><p class="panel-subtitle">Preencha apenas as categorias em que deseja estabelecer um teto mensal.</p></div></div><div id="budgetEditor"></div></div>
 <div class="panel market-panel" style="margin-top:14px"><div class="panel-head"><div><h3 class="panel-title">Produtos em massa · feira e abastecimento</h3><p class="panel-subtitle">Monte uma lista por quantidade e preço médio para estimar o custo antes de sair. Comida, limpeza, higiene e outros produtos ficam no mesmo carrinho.</p></div><span class="tag">Estimativa, não despesa</span></div><div id="marketContent"></div></div>
     </section>
 <section class="view" id="view-recurring">
-      <div class="section-switcher" aria-label="Secções de planeamento"><button data-view="planning">Plano</button><button data-view="recurring">Rotinas</button></div>
       <div class="welcome"><div><h2>Recorrências e calendário</h2><p>Cadastre cobranças mensais, rotinas que se repetem em dias específicos e uma previsão mensal do dinheiro que precisa ficar reservado.</p></div><div class="welcome-actions"><button class="btn" data-action="new-subscription">＋ Assinatura</button><button class="btn primary" data-action="new-routine">＋ Rotina de gasto</button></div></div>
       <div class="grid metric-grid" id="recurringMetrics"></div>
       <div class="grid panel-grid equal">
@@ -92,10 +92,10 @@
     </section>
 
     <section class="view" id="view-income">
-      <div class="welcome"><div><h2>Renda & trabalho</h2><p>Administre emprego fixo, contratos, trabalho autónomo, fontes recorrentes e rendimentos irregulares. Uma fonte pode mudar de valor, ficar suspensa ou terminar sem apagar o histórico.</p></div><div class="welcome-actions"><button class="btn primary" data-action="income-focus-form">＋ Nova fonte de renda</button></div></div>
+      <div class="welcome"><div><h2>Entradas</h2><p>Organize rendimentos recorrentes e entradas avulsas num único lugar. As previsões ficam separadas do saldo até o recebimento ser confirmado.</p></div><div class="welcome-actions"><button class="btn primary" data-action="income-focus-form">＋ Nova fonte de renda</button></div></div>
       <div class="grid metric-grid" id="incomeMetrics"></div>
       <div class="grid panel-grid equal">
-        <div class="panel"><div class="panel-head"><div><h3 class="panel-title">Cadastrar fonte de renda</h3><p class="panel-subtitle">Cada emprego ou actividade tem o seu próprio perfil. Cadastre mais de uma fonte, se necessário.</p></div><span class="tag">Fontes independentes</span></div>
+        <div class="panel"><div id="incomeSourceFormMount"></div><div class="panel-head"><div><h3 class="panel-title">Cadastrar fonte de renda</h3><p class="panel-subtitle">Cada emprego ou actividade tem o seu próprio perfil. Cadastre mais de uma fonte, se necessário.</p></div><span class="tag">Fontes independentes</span></div>
           <form id="incomeSourceForm" class="form-grid">
             <input type="hidden" id="incomeSourceId">
             <div class="form-field full"><label for="incomeSourceName">Nome da fonte *</label><input class="field" id="incomeSourceName" maxlength="70" required placeholder="Ex.: Emprego na empresa, aulas particulares"></div>
@@ -122,7 +122,7 @@
           <p class="intel-note">A estimativa usa os valores que você informar. Não presume seguro-desemprego, rescisão, FGTS, aviso prévio ou qualquer benefício automaticamente.</p>
         </div>
       </div>
-      <div class="section-heading"><div><h3>Fontes cadastradas</h3><p>Empregos activos, rendas variáveis, contratos e fontes interrompidas permanecem visíveis para preservar o histórico.</p></div><span class="tag" id="incomeSourceCount">0 fontes</span></div>
+      <div id="incomeSourceListMount"></div><div class="section-heading"><div><h3>Fontes cadastradas</h3><p>Empregos activos, rendas variáveis, contratos e fontes interrompidas permanecem visíveis para preservar o histórico.</p></div><span class="tag" id="incomeSourceCount">0 fontes</span></div>
       <div id="incomeSourceList" class="income-source-grid"></div>
       <div class="grid panel-grid equal" style="margin-top:14px">
         <div class="panel"><div class="panel-head"><div><h3 class="panel-title">Como confirmar um recebimento</h3><p class="panel-subtitle">A confirmação fica junto da fonte correspondente, sem procurar um formulário separado.</p></div></div><div class="empty"><strong>Acesse Renda → Fontes de renda</strong>Em cada fonte activa, use “Confirmar recebimento”. Informe o valor realmente recebido, a data efectiva e a conta de destino. Só então a entrada passa a integrar o livro e o saldo.</div></div>
@@ -132,7 +132,6 @@
     </section>
 
     <section class="view" id="view-occasional">
-      <div class="section-switcher" aria-label="Secções de movimentações"><button data-view="movements">Fluxo</button><button data-view="occasional">Entradas</button></div>
       <div class="welcome"><div><h2>Entradas avulsas</h2><p>Registre dinheiro recebido fora do salário. A entrada fica pendente até confirmar quanto ainda está disponível e quanto já foi gasto.</p></div></div>
       <div class="panel" style="margin-bottom:14px"><div class="panel-head"><div><h3 class="panel-title">Registrar uma entrada</h3><p class="panel-subtitle">Bicos, presentes, reembolsos, vendas, pagamentos ocasionais e outras fontes.</p></div><span class="tag">Sem presumir disponibilidade</span></div><form id="occasionalForm" class="form-grid"><div class="form-field"><label for="ocAmount">Valor recebido <span class="required">*</span></label><input class="field" id="ocAmount" type="number" min="0.01" step="0.01" required placeholder="0,00"></div><div class="form-field"><label for="ocDate">Data em que recebeu <span class="required">*</span></label><input class="field" id="ocDate" type="date" required></div><div class="form-field"><label for="ocSource">Origem <span class="required">*</span></label><input class="field" id="ocSource" maxlength="70" required placeholder="Ex.: venda, presente, trabalho extra"></div><div class="form-field"><label for="ocKind">Natureza do recebimento</label><select class="field" id="ocKind"><option value="extra">Trabalho extra / bico</option><option value="gift">Presente</option><option value="investment">Rendimento de investimento</option><option value="interest">Juros recebidos</option><option value="sale">Venda</option><option value="refund">Reembolso</option><option value="benefit">Benefício / ajuda</option><option value="other">Outra origem</option></select></div><div class="form-field"><label for="ocNote">Observação (opcional)</label><input class="field" id="ocNote" maxlength="160" placeholder="Detalhe que ajude a identificar"></div><div class="form-field full"><button class="btn primary" type="submit">Guardar entrada para conferência</button></div></form></div>
       <div class="section-heading"><div><h3>Aguardando conferência</h3><p>Não entram no saldo disponível até serem confirmadas.</p></div><span class="tag" id="pendingTotal">R$ 0,00 pendentes</span></div><div id="pendingIncomeList" class="event-grid"></div>
@@ -148,8 +147,7 @@
 
     <section class="view" id="view-settings">
       <div class="welcome"><div><h2>Configurações</h2><p>Personalize a base do sistema, as categorias e a forma como os seus dados são guardados.</p></div></div>
-      <div id="initialSetupPanel" class="initial-setup-panel"></div><div class="grid settings-grid">
-        <div class="panel" id="incomeSettingsSourcePanel" style="grid-column:1/-1"><div class="panel-head"><div><h3 class="panel-title">Fontes de renda e calendário de recebimentos</h3><p class="panel-subtitle">Cadastre cada origem de dinheiro, defina a frequência e a data em que o pagamento costuma acontecer. A previsão fica separada do saldo real até cada recebimento ser confirmado.</p></div><span class="tag">Cadastro central</span></div><div id="incomeSettingsFormMount"></div><div class="divider"></div><div id="incomeSettingsListMount"></div></div>
+      <div id="appearancePanel" class="appearance-panel"><div class="appearance-copy"><span class="appearance-overline">APARÊNCIA</span><h3>Tema do ambiente</h3><p>Escolha entre o ambiente escuro e o claro. A preferência fica guardada neste dispositivo.</p></div><div class="theme-options" role="group" aria-label="Escolher tema"><button type="button" class="theme-option" data-theme-choice="dark" aria-pressed="true"><span class="theme-preview theme-preview-dark"><i></i><i></i><i></i></span><span><strong>Escuro</strong><small>Preto e grafite</small></span><span class="theme-selected">✓</span></button><button type="button" class="theme-option" data-theme-choice="light" aria-pressed="false"><span class="theme-preview theme-preview-light"><i></i><i></i><i></i></span><span><strong>Claro</strong><small>Marfim e sálvia</small></span><span class="theme-selected">✓</span></button></div></div><div id="initialSetupPanel" class="initial-setup-panel"></div><div class="grid settings-grid">
         <div class="panel"><div class="panel-head"><div><h3 class="panel-title">Saldos de abertura</h3><p class="panel-subtitle">Ponto de partida para o livro de movimentações. Não é uma movimentação mensal.</p></div></div><form id="openingForm" class="form-grid"><div class="form-field"><label for="openingChecking">Conta principal</label><input class="field" id="openingChecking" type="number" step="0.01" min="0"></div><div class="form-field"><label for="openingSavings">Cofrinho / reserva</label><input class="field" id="openingSavings" type="number" step="0.01" min="0"></div><div class="form-field full"><button class="btn" type="submit">Atualizar saldos de abertura</button></div></form><div class="modal-note">Altere estes valores apenas quando estiver a definir o ponto inicial do acompanhamento ou corrigindo um saldo inicial. Alterá-los afeta os saldos atuais e históricos calculados.</div></div>
       </div>
       <div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3 class="panel-title">Categorias e subcategorias</h3><p class="panel-subtitle">A estrutura inicial é detalhada, mas pode ser ampliada sem criar uma lista interminável.</p></div></div><div id="categoryManager" class="category-manager"></div><div class="divider"></div><form id="categoryForm" class="form-grid"><div class="form-field"><label for="newCategoryName">Nova categoria principal</label><input class="field" id="newCategoryName" maxlength="40" placeholder="Ex.: Animais de estimação"></div><div class="form-field"><label for="newCategoryIcon">Ícone (opcional)</label><input class="field" id="newCategoryIcon" maxlength="4" placeholder="🐾"></div><div class="form-field full"><button class="btn" type="submit">＋ Adicionar categoria</button></div></form><form id="subcategoryForm" class="form-grid" style="margin-top:12px"><div class="form-field"><label for="subcategoryParent">Categoria principal</label><select class="field" id="subcategoryParent"></select></div><div class="form-field"><label for="newSubcategoryName">Nova subcategoria</label><input class="field" id="newSubcategoryName" maxlength="45" placeholder="Ex.: Banho e tosa"></div><div class="form-field full"><button class="btn" type="submit">＋ Adicionar subcategoria</button></div></form></div>
@@ -162,8 +160,8 @@
 <section class="view" id="view-cards"><div class="welcome"><div><h2>Cartões</h2><p>Limites, compras parceladas, faturas e compromissos. O pagamento liquida a dívida sem registrar a despesa duas vezes.</p></div><span class="module-kicker">CRÉDITO E FATURAS</span></div><div id="cardsMount"></div></section>
 <section class="view" id="view-goals"><div class="welcome"><div><h2>Metas</h2><p>Transforme objectivos em valores, prazos e aportes. O progresso precisa ter cobertura no saldo do Cofre.</p></div><span class="module-kicker">OBJECTIVOS E PRIORIDADES</span></div><div id="goalsMount"></div></section>
 <section class="view" id="view-budget"><div class="welcome"><div><h2>Orçamento</h2><p>Defina limites por categoria, compare planeado com realizado e detecte desvios antes que consumam a margem do mês.</p></div><span class="module-kicker">LIMITES E DISTRIBUIÇÃO</span></div><div id="budgetMount" class="grid panel-grid equal"></div></section>
-<section class="view" id="view-forecast"><div class="welcome"><div><h2>Previsões</h2><p>Leitura prospectiva do caixa, faixas de incerteza e cenários ajustáveis. Simulações não alteram os registos.</p></div><span class="module-kicker">HORIZONTE DE 12 MESES</span></div><div id="forecastMount"></div></section>
-<section class="view" id="view-intelligence"><div class="welcome"><div><h2>Inteligência financeira</h2><p>Diagnóstico de consistência, comportamento, riscos e evolução do resultado. Factos e estimativas permanecem separados.</p></div><span class="module-kicker">DIAGNÓSTICO E EVOLUÇÃO</span></div><div id="intelligenceMount"></div></section>  </main>
+<section class="view" id="view-forecast"><div class="welcome"><div><h2>Previsões</h2><p>Projecções de caixa, cenários e faixas de incerteza. Uma hipótese simulada nunca altera os registos reais.</p></div><span class="module-kicker">HORIZONTE DE 12 MESES</span></div><div id="forecastMount"></div></section>
+<section class="view" id="view-intelligence"><div class="welcome"><div><h2>Inteligência financeira</h2><p>Diagnóstico de consistência, comportamento, riscos e evolução do resultado. Factos e estimativas permanecem separados.</p></div><span class="module-kicker">DIAGNÓSTICO E EVOLUÇÃO</span></div><div id="intelligenceQualityMount"></div><div id="intelligenceMount"></div></section>  </main>
 </div>
 
 <div class="tutorial-backdrop" id="tutorialBackdrop" aria-hidden="true"><div class="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle"><div id="tutorialContent"></div><div class="tutorial-progress" id="tutorialProgress"></div><div class="tutorial-controls"><button type="button" class="tutorial-skip" data-action="tutorial-skip">Sair do guia</button><div><button type="button" class="btn" data-action="tutorial-back">Voltar</button><button type="button" class="btn primary" data-action="tutorial-next">Próximo passo →</button></div></div></div></div>

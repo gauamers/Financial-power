@@ -118,7 +118,7 @@ function fmtRatio(part,total){return total>0?`${Math.round(part/total*100)}%`:'�
 function budgetFor(categoryId){return Number(state.budgets[selectedMonth]?.[categoryId]||0)}
 function monthlySpent(categoryId){return expensesByCategory(selectedMonth).find(x=>x.id===categoryId)?.amount||0}
 function updateNavCount(){const count=state.pendingIncome.filter(x=>x.status==='pending').length;const el=document.getElementById('pendingNavCount');el.hidden=!count;el.textContent=count>99?'99+':count}
-function renderCoreAll(){renderDashboard();renderMovements();renderPlanning();renderOccasional();renderVault();renderSettings();updateNavCount();updateSaveState();document.getElementById('monthPicker').value=selectedMonth;window.refreshPorquinhoCalendars?.();}
+function renderCoreAll(){renderDashboard();renderMovements();renderPlanning();renderOccasional();renderVault();renderSettings();updateNavCount();updateSaveState();document.getElementById('monthPicker').value=selectedMonth;window.refreshPorquinhoCalendars?.();window.PORQUINHO_NAV?.refreshExpenseSummary?.();}
 function switchView(view){if(view==='intelligence')view='dashboard';currentView=view;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===`view-${view}`));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const labels={dashboard:['Visão geral','RESUMO'],income:['Renda & trabalho','RENDA'],movements:['Movimentações','LIVRO'],planning:['Planejamento','PLANEJAMENTO'],recurring:['Recorrências','CALENDÁRIO'],occasional:['Entradas avulsas','CONFERÊNCIA'],vault:['Cofre','RESERVA'],settings:['Configurações','SISTEMA']};document.getElementById('pageTitle').textContent=labels[view]?.[0]||'Porquinho';document.getElementById('viewCode').textContent=labels[view]?.[1]||'SISTEMA';if(view==='intelligence')window.PORQUINHO_V10?.render?.();}
 function renderDashboard(){
  const host=document.getElementById('dashboardContent');const t=monthTotals();const checking=calculateAccountBalance('checking'),savings=calculateAccountBalance('savings');const checkingCalc=accountBreakdown('checking'),savingsCalc=accountBreakdown('savings');const cardDebt=(state.advancedFinance?.creditCards||[]).reduce((n,c)=>n+pfxV11Outstanding(c),0);const asset=checking+savings-cardDebt;const cats=expensesByCategory();const top=cats.slice(0,5);const totalExpense=t.expense;const budgets=state.categories.map(c=>({c,limit:budgetFor(c.id),spent:monthlySpent(c.id)})).filter(x=>x.limit>0);const pending=pendingForMonth();const pTotal=pending.reduce((n,x)=>n+x.amountCents,0);const bills=monthBills();const salary=state.settings.salary;const salaryDue=porqSalaryExpected(selectedMonth);const saveRate=t.income>0?t.net/t.income:0;
@@ -1678,12 +1678,11 @@ function saveSourceIncomeReceipt(sourceId){
  source.lastReceivedDate=date;source.lastReceivedCents=amountCents;saveState();closeModal();renderAll();toast('Recebimento confirmado. O livro, o saldo e as previsões foram actualizados.');
 }
 function renderIncomeSettingsMounts(){
- const form=document.getElementById('incomeSourceForm'),list=document.getElementById('incomeSourceList'),panel=form?.closest('.panel'),formMount=document.getElementById('incomeSettingsFormMount'),listMount=document.getElementById('incomeSettingsListMount');
+ const form=document.getElementById('incomeSourceForm'),list=document.getElementById('incomeSourceList'),formMount=document.getElementById('incomeSourceFormMount'),listMount=document.getElementById('incomeSourceListMount');
  const trackingStart=document.getElementById('incomeSourceTrackingStart');if(trackingStart&&!trackingStart.value)trackingStart.value=`${currentMonth()}-01`;window.refreshPorquinhoCalendars?.();
  if(!form||!list||!formMount||!listMount)return;
  const head=form.previousElementSibling;if(head&&head.classList.contains('panel-head'))formMount.appendChild(head);
  formMount.appendChild(form);const listHead=list.previousElementSibling;if(listHead&&listHead.classList.contains('section-heading'))listMount.appendChild(listHead);listMount.appendChild(list);
- if(panel)panel.style.display='none';
 }
 // Upgrade older single-salary installations into one ordinary income source without altering past money.
 function ensureLegacySalarySourceMigration(){

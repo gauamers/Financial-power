@@ -34,6 +34,8 @@ test('a visão de inteligência foi integrada à nova arquitetura modular', () =
   assert.match(index, /id="intelligenceMount"/);
 });
 
+test('V17 inclui uma vista específica para Despesas', () => { assert.match(index, /id="view-expenses"/); });
+
 test('OUTEXT declara viewport seguro e carrega a camada responsiva por último', () => {
   assert.match(index, /name="viewport" content="width=device-width, initial-scale=1\.0, viewport-fit=cover"/);
   assert.match(index, /href="css\/responsive\.css"/);
