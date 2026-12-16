@@ -64,6 +64,7 @@ test("utility bill paid by an active credit card becomes one card purchase", () 
   });
   assert.equal(state.transactions.length, 1);
   assert.equal(state.transactions[0].cardId, cardId);
+  assert.equal(state.transactions[0].utilityBillId, "water-dec");
   assert.equal(state.transactions[0].type, "expense");
   assert.equal(state.financialWorkspace.utilityBills[0].status, "paid");
 });
