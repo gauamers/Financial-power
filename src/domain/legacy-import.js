@@ -77,7 +77,7 @@ function mapLegacyMeterReadings(rows) {
       ...item,id:stableId(item,"legacy-meter-reading-"+index),
       utility:["water","electricity","gas"].includes(item.utility)?item.utility:"water",
       meterId:String(item.meterId??item.meter??"legacy-main"),
-      readingValue:Number.isFinite(readingValue)?readingValue:0,
+      readingValue:Number.isFinite(readingValue)&&readingValue>=0?readingValue:null,
       previousReadingValue:Number.isFinite(previousReadingValue)?previousReadingValue:null,
       readingDate:readingDate??item.readingDate??item.readAt??item.date??null,
       consumption:consumption!==null&&consumption>=0?consumption:null,
