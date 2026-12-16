@@ -385,6 +385,7 @@ function renderDebtAmortizationTool(state) {
 function renderStockOperationsTool(state) {
  const grouped = new Map();
  for (const row of state.financialWorkspace.productStock ?? []) {
+  if(row.status==="reversed")continue;
   const current = grouped.get(row.productId) ?? {name:row.productName,quantity:0,minimum:row.minimumQuantity??0,unit:row.unit??""};
   current.quantity += Number(row.quantityDelta??0);
   current.minimum = Number(row.minimumQuantity??current.minimum);
