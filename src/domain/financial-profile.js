@@ -22,7 +22,7 @@ export function readFinancialProfile(state) {
   };
 }
 export function updateFinancialProfile(state, values) {
-  const referenceNetIncomeCents = values.referenceNetIncome === "" ? null : Math.round(Number(values.referenceNetIncome) * 100);
+  const referenceNetIncomeCents = values.referenceNetIncome === "" || values.referenceNetIncome === undefined || values.referenceNetIncome === null ? null : Math.round(Number(values.referenceNetIncome) * 100);
   if (referenceNetIncomeCents !== null && (!Number.isSafeInteger(referenceNetIncomeCents) || referenceNetIncomeCents < 0)) {
     throw new RangeError("O rendimento de referência deve ser um valor não negativo válido.");
   }
