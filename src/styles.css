@@ -263,3 +263,13 @@ input[type="checkbox"]:checked,input[type="radio"]:checked{transform:scale(1.12)
 .workspace-group-count{display:grid;place-items:center;min-width:32px;height:32px;padding:0 9px;border:1px solid var(--line);border-radius:10px;color:var(--accent);font-size:.78rem;font-weight:750;background:var(--surface)}
 .workspace-group .workspace-panel-grid{margin:0}
 @media(max-width:640px){.workspace-group-heading{gap:9px}.workspace-group-heading p:not(.eyebrow){font-size:.82rem}}
+
+/* Accessible multi-select checklists for the 30-option life-admin catalog. */
+.workspace-multiselect{border:0;padding:0;margin:0;min-width:0}
+.workspace-multiselect legend{font-size:12px;color:var(--muted);margin-bottom:9px}
+.workspace-choice-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:7px;max-height:260px;overflow:auto;padding:3px}
+.workspace-choice{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;font-size:12px;transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.workspace-choice:hover{border-color:var(--accent);background:var(--surface2);transform:translateY(-1px)}
+.workspace-choice input{width:16px;height:16px;min-width:16px;accent-color:var(--accent);padding:0}
+.workspace-choice span{line-height:1.35}
+@media(max-width:560px){.workspace-choice-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.workspace-choice{padding:8px;font-size:11px}}
