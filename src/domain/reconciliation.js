@@ -305,7 +305,7 @@ export function editTransactionWithAudit(state,transactionId,input,reason) {
   let financialWorkspace=state.financialWorkspace;
   if(tx.utilityBillId){
     let found=false;
-    const bills=(financialWorkspace?.utilityBills??[]).map(bill=>{
+    let bills=(financialWorkspace?.utilityBills??[]).map(bill=>{
       if(bill.id!==tx.utilityBillId)return bill;
       const payments=(bill.payments??[]);
       const originalPayment=payments.find(payment=>payment.transactionId===transactionId);
