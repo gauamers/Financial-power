@@ -1,4 +1,4 @@
-import { createEmptyFinancialWorkspace } from "./financial-workspace.js";
+import { createEmptyFinancialWorkspace } from "../operations/financial-workspace.js";
 
 export const CURRENT_SCHEMA_VERSION = 4;
 const stamp = () => new Date().toISOString();
