@@ -149,7 +149,7 @@ export function recordMeterReading(state,{utility,meterId="main",readingValue,re
   if(!isISODate(readingDate))throw new TypeError("Data da leitura inválida.");
   if(!validCents(fixedChargesCents))throw new RangeError("Encargos fixos inválidos.");
   if(unitPriceCents!==null&&(!Number.isSafeInteger(unitPriceCents)||unitPriceCents<0))throw new RangeError("Preço unitário inválido.");
-  const rows=(state.financialWorkspace?.meterReadings??[]).filter(row=>row.utility===utility&&String(row.meterId??"main")===String(meterId)&&isISODate(row.readingDate)&&Number.isFinite(Number(row.readingValue))).sort((a,b)=>a.readingDate.localeCompare(b.readingDate));
+  const rows=(state.financialWorkspace?.meterReadings??[]).filter(row=>row.utility===utility&&String(row.meterId??"main")===String(meterId)&&isISODate(row.readingDate)&&row.readingValue!==null&&row.readingValue!==undefined&&row.readingValue!==""&&Number.isFinite(Number(row.readingValue))).sort((a,b)=>a.readingDate.localeCompare(b.readingDate));
   if(rows.some(row=>row.readingDate===readingDate))throw new Error("Já existe uma leitura para este contador nesta data.");
   const previous=rows.filter(row=>row.readingDate<readingDate).at(-1)??null;
   if(previous&&readingValue<Number(previous.readingValue))throw new RangeError("A leitura actual não pode ser inferior à anterior sem registar uma troca ou reinício do contador.");
