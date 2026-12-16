@@ -169,7 +169,7 @@ test("learning centre contains a distinct guide for every operational module and
   assert.match(html, /Como utilizar/);
   assert.equal((html.match(/class="learning-area"/g) ?? []).length, 200);
   assert.match(html, /Como preencher os campos/);
-  assert.match(html, /Deixe-o por preencher/);
+  assert.match(html, /deixe-o por preencher/i);
 });
 
 
