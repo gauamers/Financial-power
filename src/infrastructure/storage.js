@@ -33,6 +33,7 @@ export function migrateState(data) {
 export function validateState(data) {
   if (!data || data.schemaVersion !== CURRENT_SCHEMA_VERSION || !Array.isArray(data.accounts) || !Array.isArray(data.transactions) || !data.settings) throw new Error("Estrutura financeira incompatível. Os dados originais foram preservados.");
   validateAccounts(data.accounts);
+  if (data.accounts.length === 0) throw new Error("É necessário manter pelo menos uma conta financeira.");
   const accountIds = new Set(data.accounts.map(a=>a.id));
   const txIds = new Set();
   for (const tx of data.transactions) {
