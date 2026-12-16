@@ -10,14 +10,14 @@ const debts = () => [
 test("avalanche directs the extra payment to the highest annual interest rate", () => {
   const result = simulateDebtAmortization(debts(), { extraMonthlyCents:5000, strategy:"avalanche" });
   assert.equal(result.timeline[0].remainingCents, 128500);
-  assert.equal(result.debts.find(item=>item.id==="high-rate").balanceCents, 88000);
-  assert.equal(result.debts.find(item=>item.id==="small-balance").balanceCents, 40500);
+  assert.equal(result.debts.find(item=>item.id==="high-rate").firstMonthBalanceCents, 88000);
+  assert.equal(result.debts.find(item=>item.id==="small-balance").firstMonthBalanceCents, 40500);
 });
 
 test("snowball directs the extra payment to the smallest outstanding balance", () => {
   const result = simulateDebtAmortization(debts(), { extraMonthlyCents:5000, strategy:"snowball" });
-  assert.equal(result.debts.find(item=>item.id==="small-balance").balanceCents, 35500);
-  assert.equal(result.debts.find(item=>item.id==="high-rate").balanceCents, 93000);
+  assert.equal(result.debts.find(item=>item.id==="small-balance").firstMonthBalanceCents, 35500);
+  assert.equal(result.debts.find(item=>item.id==="high-rate").firstMonthBalanceCents, 93000);
 });
 
 test("debt simulation never mutates source records and reports payoff", () => {
