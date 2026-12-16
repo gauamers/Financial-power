@@ -43,6 +43,13 @@ export function createTransaction(input) {
     installmentCount: input.installmentCount ?? null,
     stockProductId: input.stockProductId ?? null,
     utilityBillId: input.utilityBillId ?? null,
+    statementCycleId: input.statementCycleId ?? null,
+    cardFinanceCharge: input.cardFinanceCharge === true,
+    reversesTransactionId: input.reversesTransactionId ?? null,
+    replacesTransactionId: input.replacesTransactionId ?? null,
+    editReason: input.editReason ?? null,
+    batchId: input.batchId ?? null,
+    batchAllocations: Array.isArray(input.batchAllocations) ? input.batchAllocations : [],
     createdAt: input.createdAt ?? new Date().toISOString()
   });
 }
