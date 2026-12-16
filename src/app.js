@@ -110,15 +110,16 @@ function openQuickAction(kind,id){
 function closeModuleMenu(){const drawer=$("#module-drawer");drawer.open=false;$("#menu-toggle").setAttribute("aria-expanded","false");$("#menu-toggle").setAttribute("aria-label","Abrir menu de módulos");}
 
 function workspaceField(field,record={}){
- const value=record[field.key]??"";
+ const value=record[field.key]??(field.type==="multiselect"?[]:"");
  const required=field.required?" required":"";
  const id="workspace-field-"+field.key;
  let control="";
  if(field.type==="select")control='<select id="'+id+'" name="'+field.key+'"'+required+'><option value="">Seleccionar</option>'+(field.options??[]).map(o=>'<option value="'+esc(o[0])+'"'+(String(value)===String(o[0])?" selected":"")+'>'+esc(o[1])+'</option>').join("")+'</select>';
+ else if(field.type==="multiselect"){const selected=new Set(Array.isArray(value)?value:[]);control='<div class="workspace-choice-list" role="group" aria-label="'+esc(field.label)+'">'+(field.options??[]).map((o,index)=>'<label class="workspace-choice" for="'+id+'-'+index+'"><input id="'+id+'-'+index+'" type="checkbox" name="'+field.key+'" value="'+esc(o[0])+'"'+(selected.has(o[0])?" checked":"")+'><span>'+esc(o[1])+'</span></label>').join("")+'</div>';}
  else if(field.type==="checkbox")control='<input id="'+id+'" name="'+field.key+'" type="checkbox" value="true"'+(value?" checked":"")+'>';
  else if(field.type==="textarea")control='<textarea id="'+id+'" name="'+field.key+'" rows="3"'+required+'>'+esc(value)+'</textarea>';
  else {const type=field.type==="money"?"number":(["date","month","number"].includes(field.type)?field.type:"text");const shown=field.type==="money"?(value===""?"":(Number(value)/100).toFixed(2)):value;control='<input id="'+id+'" name="'+field.key+'" type="'+type+'" value="'+esc(shown)+'"'+(field.type==="money"?' min="0" step="0.01" inputmode="decimal"':"")+(field.type==="number"?' step="any"':"")+required+'>';}
- return '<label class="workspace-field" for="'+id+'">'+esc(field.label)+control+'</label>';
+ return field.type==="multiselect"?'<fieldset class="workspace-field workspace-multiselect"><legend>'+esc(field.label)+'</legend>'+control+'</fieldset>':'<label class="workspace-field" for="'+id+'">'+esc(field.label)+control+'</label>';
 }
 function openWorkspaceForm(collection,recordId=null){
  const spec=getWorkspacePanel(collection);if(!spec)throw new Error("Formulário operacional não encontrado.");
@@ -130,11 +131,12 @@ function openWorkspaceForm(collection,recordId=null){
  $("#workspace-form").onsubmit=e=>{e.preventDefault();try{
   const form=e.currentTarget;const data={};
   for(const field of spec.fields){const input=form.elements.namedItem(field.key);if(!input)continue;let value;
-   if(field.type==="checkbox")value=input.checked;
+   if(field.type==="multiselect")value=[...form.querySelectorAll('input[name="'+CSS.escape(field.key)+'"]:checked')].map(option=>option.value);
+   else if(field.type==="checkbox")value=input.checked;
    else if(field.type==="money")value=String(input.value).trim()===""?0:toCents(input.value);
    else if(field.type==="number")value=input.value===""?null:Number(input.value);
    else value=String(input.value??"").trim();
-   if(field.required&&(value===null||value===""||(field.type==="money"&&value<=0)))throw new Error("Preencha correctamente o campo "+field.label+".");
+   if(field.required&&(value===null||value===""||(field.type==="money"&&value<=0)||(field.type==="multiselect"&&value.length===0)))throw new Error("Preencha correctamente o campo "+field.label+".");
    data[field.key]=value;
   }
   const id=record?.id??crypto.randomUUID();const nextRecord={...(record??{}),...data,id,createdAt:record?.createdAt??new Date().toISOString(),updatedAt:new Date().toISOString()};
