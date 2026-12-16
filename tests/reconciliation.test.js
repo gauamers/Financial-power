@@ -62,6 +62,15 @@ test("revolving interest compounds monthly and late fee is applied once",()=>{
   assert.equal(state.transactions.filter(tx=>tx.cardFinanceCharge).length,3);
 });
 
+test("credit card finance charges are not applied to statements paid before the due date",()=>{
+  let state=cardState({rate:1,fee:500});
+  state=addCardPurchase(state,"paid-in-full","2026-10-05",10000);
+  state=payCreditCard(state,"card-a",{fromAccountId:"cash",amountCents:10000,date:"2026-10-19"});
+  state=applyCardFinanceCharges(state,"card-a","2026-12-01");
+  assert.equal(state.result.created,0);
+  assert.equal(state.transactions.filter(tx=>tx.cardFinanceCharge).length,0);
+});
+
 test("overdue utility bill rollover carries only unpaid balance and is idempotent",()=>{
   const base=createEmptyState();
   const state={...base,financialWorkspace:{...base.financialWorkspace,utilityBills:[{
