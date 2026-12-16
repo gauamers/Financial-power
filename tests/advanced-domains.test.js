@@ -206,7 +206,8 @@ test("V16/V17 nested credit, meter and inventory records migrate without losing 
    v17:{
     creditCards:[{id:"legacy-card-v17",name:"Cartão legado",limitCents:500000,closingDay:10,dueDay:20,revolvingMonthlyPercent:2.5,lateFeeCents:1500}],
     meterReadings:[{id:"legacy-meter-v17",utility:"water",meterId:"water-main",previousReading:80,currentReading:95,readAt:"2026-12-01",unit:"m³"}],
-    inventoryBatches:[{id:"legacy-batch-v17",productId:"rice",productName:"Arroz",batchCode:"A17",quantityRemaining:4,expiryDate:"2027-06-01"}],
+    inventoryBatches:[{id:"legacy-batch-v17",productId:"rice",productName:"Arroz",batchCode:"A17",quantity:5,remaining:4,expirationDate:"2027-06-01"}],
+    utilityBills:[{id:"legacy-bill-v17",provider:"Água",utility:"water",amountCents:3000,dueDate:"2026-12-10",payments:[{id:"payment-v17",amountCents:500,date:"2026-12-05"}]}],
     assets:[{id:"legacy-asset-v17",name:"Equipamento",currentValueCents:12000}]
    }
   }
@@ -219,6 +220,11 @@ test("V16/V17 nested credit, meter and inventory records migrate without losing 
  assert.equal(state.financialWorkspace.meterReadings[0].previousReadingValue,80);
  assert.equal(state.financialWorkspace.meterReadings[0].consumption,15);
  assert.equal(state.financialWorkspace.inventoryBatches[0].batchCode,"A17");
+ assert.equal(state.financialWorkspace.inventoryBatches[0].quantityReceived,5);
+ assert.equal(state.financialWorkspace.inventoryBatches[0].quantityRemaining,4);
+ assert.equal(state.financialWorkspace.inventoryBatches[0].expiryDate,"2027-06-01");
+ assert.equal(state.financialWorkspace.utilityBills[0].remainingCents,2500);
+ assert.equal(state.financialWorkspace.utilityBills[0].payments[0].amountCents,500);
  assert.equal(state.financialWorkspace.sourceMetadata.preservedRaw,true);
  assert.deepEqual(state.financialWorkspace.legacySource,legacy);
 });
