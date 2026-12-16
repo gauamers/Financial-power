@@ -87,3 +87,15 @@ A importação V16.3 também converte o perfil salarial legado em fonte de renda
 - O saldo em aberto e o estado da conta doméstica são recalculados após cada pagamento; pagamentos acima do saldo e identificadores duplicados são recusados.
 - Foram acrescentados testes para pagamentos parciais, liquidação total, prevenção de duplicidade e pagamento com cartão.
 - Ainda falta transportar automaticamente saldos domésticos vencidos para ciclos seguintes e reconciliar leituras de contador com valores facturados.
+
+## Reconciliação operacional e lacunas fechadas (16/12/2026)
+
+- Cartões: facturas agrupadas por data real de fecho, pagamentos associados a ciclo específico ou FIFO para registos antigos; juros rotativos mensais compostos e multa por atraso calculados a partir do saldo histórico em aberto. Facturas liquidadas até ao vencimento não recebem encargos.
+- Contas domésticas: transporte em cadeia dos saldos não pagos mês a mês, sem replicar pagamentos anteriores; pagamentos feitos a partir de uma referência antiga são encaminhados para o ciclo actualmente activo. O transporte é executado na abertura da aplicação e pode também ser solicitado manualmente.
+- Contadores: leituras sucessivas por contador calculam consumo; reconciliação compara consumo e valor estimado com a factura, guardando diferenças e estado.
+- Inventário: entrada de lotes com custo e validade, despesa ligada ao livro, consumo FEFO (primeiro a expirar, primeiro a sair), bloqueio de lotes expirados e relatório de validade.
+- Livro universal: edição substitui o registo anterior sem apagar a linhagem; reversão cancela a movimentação no saldo e guarda motivo e snapshot no histórico de auditoria.
+- Inteligência: médias sazonais por mês do calendário, desvio-padrão e intervalo descritivo aproximado de 95%; o sistema assinala quando a amostra é insuficiente.
+- Migração: perfis de cartão e leituras de contador V16/V17 normalizados; cópia integral da origem legada continua preservada para reconciliação posterior.
+- Interface: ferramentas operacionais ligadas nos módulos Compromissos, Compras, Fluxo, Inteligência e Crédito; configuração de juros e multa no cadastro de cartão; pagamento por ciclo no formulário de liquidação.
+- Verificação: testes unitários/regressão e verificação sintáctica executados com sucesso no commit 6d5c3d5ef29bcf19b25143c820148b7bf5da9015. Testes E2E e viewport móvel estão em execução no workflow correspondente; não declarar validação visual final até à conclusão.
