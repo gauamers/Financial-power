@@ -275,6 +275,7 @@ export function simulateDebtAmortization(liabilities, {
   });
   if (!debts.length) return { strategy, months:0, totalInterestCents:0, totalPaidCents:0, paidOff:true, debts:[], timeline:[] };
   const timeline=[];
+  const firstMonthBalances={};
   let totalInterestCents=0,totalPaidCents=0,paidOff=false;
   for(let month=1;month<=maxMonths;month++){
     let monthInterest=0,monthPaid=0;
@@ -300,11 +301,12 @@ export function simulateDebtAmortization(liabilities, {
       debt.balanceCents-=payment;extra-=payment;monthPaid+=payment;
       if(debt.balanceCents===0&&debt.paidOffMonth===null) debt.paidOffMonth=month;
     }
+    if(month===1) for(const debt of debts) firstMonthBalances[debt.id]=debt.balanceCents;
     totalInterestCents+=monthInterest;totalPaidCents+=monthPaid;
     timeline.push({month,interestCents:monthInterest,paidCents:monthPaid,remainingCents:debts.reduce((sum,debt)=>sum+debt.balanceCents,0)});
     if(debts.every(debt=>debt.balanceCents===0)){paidOff=true;break;}
     if(monthPaid<=monthInterest){break;}
   }
   return {strategy,months:timeline.length,totalInterestCents,totalPaidCents,paidOff,
-    debts:debts.map(({monthlyRate,...debt})=>debt),timeline};
+    debts:debts.map(({monthlyRate,...debt})=>({...debt,firstMonthBalanceCents:firstMonthBalances[debt.id]??debt.balanceCents,finalBalanceCents:debt.balanceCents})),timeline};
 }
