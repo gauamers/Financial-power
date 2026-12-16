@@ -22,7 +22,7 @@ test("mobile navigation, meter reading and inventory batch workflows fit the vie
   await meterDialog.locator('[name="readingValue"]').fill("125");
   await meterDialog.locator('[name="readingDate"]').fill("2026-12-16");
   await meterDialog.locator('[name="unit"]').fill("m³");
-  await meterDialog.locator('button[type="submit"]').click();
+  await meterDialog.locator("button.primary-button").click();
   await expect(page.locator("#view")).toContainText("Leituras e reconciliação de consumo");
 
   await page.locator("#menu-toggle").click();
