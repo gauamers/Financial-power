@@ -66,7 +66,7 @@ export function payCreditCard(state,cardId,{fromAccountId,amountCents,date,state
     : statements.reduce((total,item)=>total+item.remainingCents,0);
   if (amountCents>outstanding) throw new Error("O pagamento excede o saldo em aberto da factura seleccionada.");
   if (!state.accounts.some(a=>a.id===fromAccountId&&a.type!=="credit")) throw new Error("Conta de pagamento inexistente.");
-  if(typeof date!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))throw new TypeError("Data de pagamento inválida.");
+  if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new TypeError("Data de pagamento inválida.");
   const paymentId="card-payment-"+card.id+"-"+(statementCycleId??"oldest")+"-"+date+"-"+amountCents;
   if (state.transactions.some(t=>t.id===paymentId)) throw new Error("Este pagamento já foi registado.");
   const tx=createTransaction({id:paymentId,type:"transfer",status:"confirmed",amountCents,date,accountId:fromAccountId,destinationAccountId:card.accountId,description:"Pagamento da fatura: "+card.name,cardId,cardPayment:true,statementCycleId});
