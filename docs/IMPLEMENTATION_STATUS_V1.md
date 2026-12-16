@@ -17,6 +17,25 @@
 - Importação: conversor de compatibilidade para a estrutura V10 conhecida e campos legados comuns; movimentações não convertíveis são reportadas e não inventadas.
 - Interface: navegação com os 15 módulos da taxonomia oficial, formulários de criação e painéis de leitura ligados ao estado canónico; no telemóvel a navegação é fixa, com ícones e sem deslocamento horizontal.
 
+## Navegação actualizada
+
+- Os 15 módulos são apresentados numa gaveta lateral vertical, aberta pelo botão de menu no canto superior esquerdo.
+- A gaveta sobrepõe o conteúdo, possui rolagem independente e fecha ao seleccionar um módulo, tocar fora dela ou pressionar Escape.
+- No telemóvel, deixa de existir a grelha permanente de ícones no rodapé; o conteúdo recupera o espaço vertical anteriormente ocupado pela navegação.
+
+## Escopo pendente oficial
+
+Os seguintes oito pontos permanecem abertos e não devem ser considerados concluídos sem implementação e validação explícitas:
+
+1. Edição e exclusão controladas de registos, com histórico de auditoria.
+2. Exposição na interface de operações de domínio ainda não acessíveis, incluindo despesas de projectos e reavaliação de activos.
+3. Gestão avançada de facturas, parcelamentos, juros e ciclos de cartões.
+4. Gestão de stock, histórico de preços e abastecimento mais completo.
+5. Recorrências com geração automática de todos os períodos devidos.
+6. Inteligência financeira avançada, simulações, testes de stress e previsões completas.
+7. Reconciliação integral dos dados antigos V16/V17, incluindo estruturas cujo formato ainda não foi mapeado.
+8. Testes ponta a ponta em navegador e validação manual da experiência móvel.
+
 ## Limitações ainda abertas
 
 - O conversor legado não substitui uma reconciliação integral campo a campo da aplicação V16/V17. Dados antigos com esquemas ou formatos não reconhecidos exigem revisão antes de serem considerados importados.

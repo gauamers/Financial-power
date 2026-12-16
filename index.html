@@ -11,9 +11,10 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#resumo" aria-label="FINANCIAL Power início"><span class="brand-mark">F</span><span>FINANCIAL <b>Power</b></span></a>
+      <div class="brand-group"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Abrir menu de módulos" aria-controls="module-nav" aria-expanded="false"><span></span><span></span><span></span></button><a class="brand" href="#resumo" aria-label="FINANCIAL Power início"><span>FINANCIAL <b>Power</b></span></a></div>
       <div class="topbar-meta"><span class="status-dot"></span><span id="storage-status">Dados locais</span><time id="today"></time></div>
     </header>
+    <div class="nav-scrim" id="nav-scrim" aria-hidden="true"></div>
     <nav class="module-nav" aria-label="Módulos principais" id="module-nav">
       <button class="nav-item active" data-module="resumo">Resumo</button>
       <button class="nav-item" data-module="inteligencia">Inteligência</button>
