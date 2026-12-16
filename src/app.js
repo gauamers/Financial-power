@@ -414,7 +414,7 @@ function readModuleUsage(){try{const value=JSON.parse(localStorage.getItem(MODUL
 function rankModuleNavigation(){const usage=readModuleUsage();const buttons=[...$("#module-nav").querySelectorAll("[data-module]")];buttons.forEach(button=>{button.dataset.usage=Number(usage[button.dataset.module]||0)>=3?"frequent":"";});buttons.sort((a,b)=>Number(usage[b.dataset.module]||0)-Number(usage[a.dataset.module]||0)||MODULES.findIndex(m=>m.id===a.dataset.module)-MODULES.findIndex(m=>m.id===b.dataset.module));buttons.forEach(button=>$("#module-nav").append(button));}
 function registerModuleVisit(id){try{const usage=readModuleUsage();usage[id]=Math.min(1000000,Number(usage[id]||0)+1);localStorage.setItem(MODULE_USAGE_KEY,JSON.stringify(usage));}catch{}}
 $("#module-nav").innerHTML=MODULES.map((m,i)=>'<button class="nav-item" data-module="'+m.id+'" title="'+m.label+'" aria-label="'+m.label+'"><span class="nav-icon">'+navIcons[i]+'</span><span class="nav-label">'+m.label+'</span><span class="nav-usage" aria-hidden="true"></span></button>').join("");
-$("#module-nav").addEventListener("click",e=>{const b=e.target.closest("[data-module]");if(b){learningOpen=false;active=b.dataset.module;registerModuleVisit(active);rankModuleNavigation();closeModuleMenu();render();}});
+$("#module-nav").addEventListener("click",e=>{const b=e.target.closest("[data-module]");if(b){learningOpen=false;active=b.dataset.module;registerModuleVisit(active);rankModuleNavigation();closeModuleMenu(true);render();}});
 $("#menu-toggle").addEventListener("click",openModuleMenu);
 $("#menu-close").addEventListener("click",()=>closeModuleMenu(true));
 $("#nav-scrim").addEventListener("click",()=>closeModuleMenu(true));
