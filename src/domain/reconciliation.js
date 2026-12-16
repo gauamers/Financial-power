@@ -132,7 +132,7 @@ export function rolloverOverdueUtilityBills(state,asOfDate) {
     const nextDue=shiftMonth(bill.dueDate,1);
     const id="bill-rollover-"+bill.id+"-"+monthOf(nextDue);
     if(bills.some(item=>item.id===id)||additions.some(item=>item.id===id))continue;
-    const child={...bill,id,cycleMonth:monthOf(nextDue),referenceMonth:monthOf(nextDue),dueDate:nextDue,amountCents:remaining,actualAmountCents:remaining,paidCents:0,remainingCents:remaining,payments:[],status:"carried-forward",carriedFromBillId:bill.id,rolledOverFrom:bill.id,rolledOverTo:null,createdAt:new Date().toISOString()};
+    const child={...bill,id,cycleMonth:monthOf(nextDue),referenceMonth:monthOf(nextDue),dueDate:nextDue,amountCents:remaining,actualAmountCents:remaining,paidCents:0,remainingCents:remaining,payments:[],status:"open",carriedForward:true,carriedFromBillId:bill.id,rolledOverFrom:bill.id,rolledOverTo:null,createdAt:new Date().toISOString()};
     additions.push(child);bills.push(child);queue.push(child);
     updates.set(bill.id,{...bill,status:"rolled-over",rolledOverTo:id,rolledOverCents:remaining,remainingCents:remaining});
   }
