@@ -1,9 +1,11 @@
 import { formatMoney, toCents } from "./domain/money.js";
 import { createTransaction, calculateBalances, summarize } from "./domain/ledger.js";
 import { loadState, saveState, exportBackup } from "./infrastructure/storage.js";
+import { createEmptyState } from "./domain/financial-state.js";
 
 const loaded = loadState();
-let state = loaded.state ?? loaded;
+let recoveryBlocked = loaded.status === "recovery-required";
+let state = loaded.state ?? createEmptyState();
 let activeModule = "resumo";
 let month = new Date().toISOString().slice(0, 7);
 const $ = (s, root = document) => root.querySelector(s);
@@ -18,10 +20,16 @@ const titles = {
 };
 const money = n => formatMoney(n);
 const balances = () => calculateBalances(state.accounts, state.transactions);
-const save = () => { try { saveState(state); $("#storage-status").textContent = "Salvo neste dispositivo"; } catch (e) { alert(e.message); } };
+const save = () => { if (recoveryBlocked) throw new Error("Gravação bloqueada enquanto a recuperação não for concluída."); try { saveState(state); $("#storage-status").textContent = "Salvo neste dispositivo"; } catch (e) { alert(e.message); } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 function card(label, value, note = "") { return `<article class="metric-card"><span>${label}</span><strong>${value}</strong><small>${note}</small></article>`; }
 function render() {
+  if (recoveryBlocked) {
+    $("#page-title").textContent = "Recuperação necessária";
+    $("#page-subtitle").textContent = "Os dados guardados não passaram na validação. O original foi preservado.";
+    view.innerHTML = `<section class="panel"><h2>Não foi possível carregar os dados</h2><p class="muted">${esc(loaded.warning ?? "Falha de integridade.")}</p><p>O sistema bloqueou gravações para evitar substituir o conteúdo original. A recuperação e a importação validada serão disponibilizadas pela Administração.</p></section>`;
+    return;
+  }
   const [title, subtitle] = titles[activeModule];
   $("#page-title").textContent = title; $("#page-subtitle").textContent = subtitle;
   document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.module === activeModule));

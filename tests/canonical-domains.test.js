@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAccount } from "../src/domain/accounts.js";
+import { createIncomeSource, createIncomeOccurrence, pendingIncomeTotal } from "../src/domain/income.js";
+import { createCommitment, deferCommitment } from "../src/domain/commitments.js";
+import { recordIncomeOccurrence, confirmIncomeOccurrence, recordCommitment, payCommitment } from "../src/application/commands/financial-commands.js";
+import { createEmptyState } from "../src/domain/financial-state.js";
+import { loadState, saveState, restoreBackup, readRecoveryBackup } from "../src/infrastructure/storage.js";
+
+const memoryStorage = () => {
+  const values = new Map();
+  return { getItem: key => values.has(key) ? values.get(key) : null, setItem: (key,value) => values.set(key,String(value)), removeItem: key => values.delete(key) };
+};
+
+test("income forecasts remain separate from the universal confirmed ledger", () => {
+  const state = createEmptyState();
+  const source = createIncomeSource({ id:"job", name:"Trabalho", frequency:"monthly", expectedAmountCents:150000 });
+  state.incomeSources.push(source);
+  const withOccurrence = recordIncomeOccurrence(state, { id:"salary-dec", sourceId:"job", expectedDate:"2026-12-20", amountCents:150000 });
+  assert.equal(withOccurrence.transactions.length, 0);
+  assert.equal(pendingIncomeTotal(withOccurrence.incomeOccurrences), 150000);
+  const received = confirmIncomeOccurrence(withOccurrence, "salary-dec", { accountId:"cash", date:"2026-12-20" });
+  assert.equal(received.transactions.length, 1);
+  assert.equal(received.incomeOccurrences[0].status, "received");
+  assert.throws(() => confirmIncomeOccurrence(received, "salary-dec", { accountId:"cash", date:"2026-12-20" }), /já foi confirmada/);
+});
+
+test("commitment payment creates exactly one expense and marks the obligation paid", () => {
+  const state = createEmptyState();
+  const withCommitment = recordCommitment(state, { id:"rent", name:"Aluguel", amountCents:80000, dueDate:"2026-12-10" });
+  const paid = payCommitment(withCommitment, "rent", { accountId:"cash", date:"2026-12-10" });
+  assert.equal(paid.transactions.length, 1);
+  assert.equal(paid.commitments[0].status, "paid");
+  assert.equal(paid.transactions[0].type, "expense");
+  assert.throws(() => payCommitment(paid, "rent", { accountId:"cash", date:"2026-12-10" }), /já foi pago/);
+});
+
+test("commitment deferral preserves the original obligation and links the deferred copy", () => {
+  const original = createCommitment({ id:"water", name:"Água", amountCents:5000, dueDate:"2026-12-10" });
+  const deferred = deferCommitment(original, "2027-01-10");
+  assert.equal(original.dueDate, "2026-12-10");
+  assert.equal(deferred.deferredFrom, "2026-12-10");
+  assert.equal(deferred.parentId, "water");
+});
+
+test("storage distinguishes a genuinely new installation from corrupt data", () => {
+  const storage = memoryStorage();
+  assert.equal(loadState(storage).status, "new");
+  storage.setItem("financial-power.v1", "{broken");
+  const result = loadState(storage);
+  assert.equal(result.status, "recovery-required");
+  assert.equal(result.state, null);
+  assert.equal(storage.getItem("financial-power.v1"), "{broken");
+});
+
+test("storage migrates schema v1 only after retaining a raw recovery copy", () => {
+  const storage = memoryStorage();
+  const old = { schemaVersion:1, accounts:[{id:"cash",name:"Carteira",type:"cash",openingBalanceCents:0}], transactions:[], settings:{discipline:"balanced"} };
+  storage.setItem("financial-power.v1", JSON.stringify(old));
+  const result = loadState(storage);
+  assert.equal(result.status, "migrated");
+  assert.equal(result.state.schemaVersion, 2);
+  assert.equal(JSON.parse(readRecoveryBackup(storage)).schemaVersion, 1);
+});
+
+test("save rejects malformed states and restore validates before replacing existing data", () => {
+  const storage = memoryStorage();
+  const state = createEmptyState();
+  saveState(state, storage);
+  assert.throws(() => saveState({ schemaVersion:2, accounts:[], transactions:[] }, storage));
+  assert.throws(() => restoreBackup({ schemaVersion:99 }, storage));
+  assert.equal(JSON.parse(storage.getItem("financial-power.v1")).schemaVersion, 2);
+  assert.equal(createAccount({id:"bank",name:"Banco",type:"bank"}).openingBalanceCents, 0);
+});

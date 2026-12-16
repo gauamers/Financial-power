@@ -28,6 +28,9 @@ export function createTransaction(input) {
     accountId: input.accountId,
     destinationAccountId: input.destinationAccountId ?? null,
     description: String(input.description ?? "").trim().slice(0, 180),
+    categoryId: input.categoryId ?? null,
+    sourceId: input.sourceId ?? null,
+    commitmentId: input.commitmentId ?? null,
     createdAt: input.createdAt ?? new Date().toISOString()
   });
 }
