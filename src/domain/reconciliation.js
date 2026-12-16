@@ -107,23 +107,33 @@ export function applyCardFinanceCharges(state,cardId,throughDate) {
 
 export function rolloverOverdueUtilityBills(state,asOfDate) {
   if(!isISODate(asOfDate))throw new TypeError("Data de referência inválida.");
-  const bills=state.financialWorkspace?.utilityBills??[];
+  const original=state.financialWorkspace?.utilityBills??[];
+  const bills=[...original];
   const additions=[];
   const updates=new Map();
-  for(const bill of bills){
-    if(!isISODate(bill.dueDate)||bill.dueDate>=asOfDate||bill.rolledOverTo)continue;
+  const queue=[...original];
+  const processed=new Set();
+  for(let index=0;index<queue.length&&index<5000;index++){
+    const bill=queue[index];
+    if(!bill?.id||processed.has(bill.id))continue;
+    processed.add(bill.id);
+    if(!isISODate(bill.dueDate)||bill.dueDate>=asOfDate||bill.status==="paid")continue;
+    const existingChild=bills.find(item=>item.carriedFromBillId===bill.id||item.rolledOverFrom===bill.id);
+    if(existingChild){queue.push(existingChild);continue;}
     const payments=Array.isArray(bill.payments)?bill.payments:[];
     const total=Number(bill.actualAmountCents??bill.amountCents??0);
-    const remaining=total-sum(payments);
+    const paid=sum(payments);
+    const remaining=Number.isSafeInteger(bill.remainingCents)?bill.remainingCents:total-paid;
     if(!Number.isSafeInteger(total)||remaining<=0)continue;
     const nextDue=shiftMonth(bill.dueDate,1);
     const id="bill-rollover-"+bill.id+"-"+monthOf(nextDue);
     if(bills.some(item=>item.id===id)||additions.some(item=>item.id===id))continue;
-    additions.push({...bill,id,cycleMonth:monthOf(nextDue),dueDate:nextDue,amountCents:remaining,actualAmountCents:remaining,paidCents:0,remainingCents:remaining,payments:[],status:"carried-forward",carriedFromBillId:bill.id,rolledOverFrom:bill.id,rolledOverTo:null,createdAt:new Date().toISOString()});
-    updates.set(bill.id,{...bill,status:"rolled-over",rolledOverTo:id,rolledOverCents:remaining});
+    const child={...bill,id,cycleMonth:monthOf(nextDue),referenceMonth:monthOf(nextDue),dueDate:nextDue,amountCents:remaining,actualAmountCents:remaining,paidCents:0,remainingCents:remaining,payments:[],status:"carried-forward",carriedFromBillId:bill.id,rolledOverFrom:bill.id,rolledOverTo:null,createdAt:new Date().toISOString()};
+    additions.push(child);bills.push(child);queue.push(child);
+    updates.set(bill.id,{...bill,status:"rolled-over",rolledOverTo:id,rolledOverCents:remaining,remainingCents:remaining});
   }
   if(!additions.length)return {...state,result:{created:0}};
-  const nextBills=bills.map(bill=>updates.get(bill.id)??bill).concat(additions);
+  const nextBills=original.map(bill=>updates.get(bill.id)??bill).concat(additions);
   const next=appendAudit({...state,financialWorkspace:{...state.financialWorkspace,utilityBills:nextBills}},"utility-bills-rolled-over","utilityBills",null,{created:additions.length,asOfDate,ids:additions.map(item=>item.id)});
   return {...next,result:{created:additions.length}};
 }
