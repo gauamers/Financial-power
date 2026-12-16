@@ -39,5 +39,12 @@ export function calculate(state, asOf = new Date().toISOString().slice(0,10)) {
 }
 export function monthSummary(state, month) {
   const rows = (state.transactions||[]).filter(tx => tx.date.startsWith(month));
-  return rows.reduce((sum,tx) => { if(tx.type==="income")sum.income+=tx.amountCents; if(tx.type==="expense")sum.expense+=tx.amountCents; if(tx.type==="transfer")sum.transfers+=tx.amountCents; return sum; },{income:0,expense:0,transfers:0,net:0,rows}).withNet();
+  const summary = rows.reduce((sum,tx) => {
+    if(tx.type==="income")sum.income+=tx.amountCents;
+    if(tx.type==="expense")sum.expense+=tx.amountCents;
+    if(tx.type==="transfer")sum.transfers+=tx.amountCents;
+    return sum;
+  },{income:0,expense:0,transfers:0,net:0,rows});
+  summary.net = summary.income - summary.expense;
+  return summary;
 }
