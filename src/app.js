@@ -144,7 +144,7 @@ function enhanceDateInputs(root=document){
   const display=document.createElement("input");
   const wasRequired=input.required;
   display.type="text";display.className="custom-date-display";
-  display.placeholder="Seleccionar data";display.setAttribute("aria-label","Data seleccionada");
+  display.placeholder="Selecionar data";display.setAttribute("aria-label","Data seleccionada");
   display.required=wasRequired;display.autocomplete="off";
   const trigger=document.createElement("button");
   trigger.type="button";trigger.className="custom-date-trigger";trigger.setAttribute("aria-label","Abrir calendário");trigger.innerHTML='<span aria-hidden="true">▦</span>';
@@ -182,9 +182,31 @@ function enhanceDateInputs(root=document){
   if(form)form.addEventListener("submit",event=>{sync();if(wasRequired&&!input.value){event.preventDefault();display.focus();display.reportValidity();}},true);
  });
 }
-const dateObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1){if(node.matches?.('input[type="date"]'))enhanceDateInputs(node.parentNode);enhanceDateInputs(node);}})));
+
+function enhanceMonthInputs(root=document){
+ root.querySelectorAll('input[type="month"]:not([data-month-ready])').forEach(input=>{
+  input.dataset.monthReady="true";
+  const wrapper=document.createElement("div");wrapper.className="custom-month-field";
+  input.parentNode.insertBefore(wrapper,input);wrapper.append(input);
+  const display=document.createElement("button");display.type="button";display.className="custom-month-display";
+  display.setAttribute("aria-label","Escolher mês de referência");
+  const popup=document.createElement("div");popup.className="custom-calendar custom-month-calendar";popup.hidden=true;
+  input.type="hidden";input.tabIndex=-1;input.setAttribute("aria-hidden","true");
+  wrapper.append(display,popup);
+  let year=Number((input.value||new Date().toISOString().slice(0,7)).slice(0,4));
+  const names=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+  const sync=()=>{const parts=input.value.split("-");display.textContent=parts.length===2?names[Number(parts[1])-1]+" de "+parts[0]:"Escolher período";};
+  const paint=()=>{const selected=input.value;popup.innerHTML='<div class="calendar-head"><button type="button" data-year="-1" aria-label="Ano anterior">‹</button><strong>'+year+'</strong><button type="button" data-year="1" aria-label="Próximo ano">›</button></div><div class="month-grid">'+names.map((name,index)=>{const value=year+"-"+String(index+1).padStart(2,"0");return '<button type="button" class="calendar-month '+(value===selected?"is-selected":"")+'" data-month="'+value+'">'+name.slice(0,3)+'</button>';}).join("")+'</div><div class="calendar-foot"><button type="button" data-current-month>Mês actual</button></div>';};
+  display.addEventListener("click",()=>{year=Number((input.value||new Date().toISOString().slice(0,7)).slice(0,4));paint();popup.hidden=!popup.hidden;});
+  popup.addEventListener("click",event=>{const step=event.target.closest("[data-year]");if(step){year+=Number(step.dataset.year);paint();return;}const month=event.target.closest("[data-month]");if(month){input.value=month.dataset.month;sync();input.dispatchEvent(new Event("change",{bubbles:true}));popup.hidden=true;return;}if(event.target.closest("[data-current-month]")){input.value=new Date().toISOString().slice(0,7);sync();input.dispatchEvent(new Event("change",{bubbles:true}));popup.hidden=true;}});
+  sync();
+ });
+}
+
+const dateObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1){if(node.matches?.('input[type="date"]'))enhanceDateInputs(node.parentNode);if(node.matches?.('input[type="month"]'))enhanceMonthInputs(node.parentNode);enhanceDateInputs(node);enhanceMonthInputs(node);}})));
 dateObserver.observe(document.body,{childList:true,subtree:true});
 enhanceDateInputs(document);
+enhanceMonthInputs(document);
 
 function closeModuleMenu(){const drawer=$("#module-drawer");if(!drawer.open||drawer.dataset.closing==="true")return;drawer.dataset.closing="true";drawer.classList.add("is-closing");$("#menu-toggle").setAttribute("aria-expanded","false");$("#menu-toggle").setAttribute("aria-label","Abrir menu de módulos");window.setTimeout(()=>{drawer.open=false;drawer.classList.remove("is-closing");delete drawer.dataset.closing;},1000);}
 
