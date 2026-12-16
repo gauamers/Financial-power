@@ -40,3 +40,25 @@ body:has(.module-drawer[open]){overflow:hidden}
 @media(max-width:560px){
  .module-nav{inset:0 auto 0 0}
 }
+
+/* Secções de conteúdo distribuído da V16.3 */
+.distribution-panel{margin-top:18px;background:linear-gradient(145deg,#1a2822,#151f1a);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(16px,2vw,24px)}
+.distribution-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.distribution-panel-head h2{margin:0 0 6px;font-size:17px}
+.distribution-panel-head p:not(.eyebrow){margin:0;color:var(--muted);font-size:12px;line-height:1.55;max-width:760px}
+.distribution-origin{border:1px solid var(--line);background:#101a15;color:var(--muted);font-size:10px;padding:7px 10px;border-radius:999px;white-space:nowrap}
+.distribution-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.distribution-section{min-width:0;border:1px solid #2b3a32;background:#142019;border-radius:13px;padding:14px}
+.distribution-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.distribution-section h3{font-size:13px;margin:0 0 6px}
+.distribution-section p{color:var(--muted);font-size:11px;line-height:1.5;margin:0}
+.distribution-count{display:grid;place-items:center;min-width:28px;height:28px;border-radius:9px;background:var(--surface2);color:var(--accent);font-size:11px;font-variant-numeric:tabular-nums}
+.distribution-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:11px}
+.distribution-chip{border:1px solid #34463a;border-radius:6px;color:#9db0a2;background:#111a15;padding:4px 6px;font-size:9px}
+.distribution-preview{display:grid;gap:6px;margin-top:11px}
+.distribution-preview>div{display:grid;gap:3px;padding-top:7px;border-top:1px solid #29382f;min-width:0}
+.distribution-preview b{font-size:11px;overflow-wrap:anywhere}
+.distribution-preview small{font-size:9px;color:var(--muted);overflow-wrap:anywhere}
+.distribution-empty{padding-top:9px!important;margin-top:8px!important;border-top:1px solid #29382f}
+.distribution-preservation{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:10px;color:var(--muted);line-height:1.55}
+@media(max-width:650px){.distribution-grid{grid-template-columns:1fr}.distribution-panel-head{display:grid}.distribution-origin{justify-self:start;white-space:normal}}

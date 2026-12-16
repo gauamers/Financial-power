@@ -51,6 +51,8 @@ test("opens the 15-module drawer and selects a module", async ({ page }) => {
   await nav.locator('[data-module="intelligence"]').click();
   await expect(drawer).toHaveJSProperty("open", false);
   await expect(page.locator("#page-title")).toHaveText("Inteligência financeira");
+  await expect(page.locator("#view .distribution-panel")).toBeVisible();
+  await expect(page.locator("#view .distribution-section")).toHaveCount(6);
   expect(pageErrors).toEqual([]);
 });
 
