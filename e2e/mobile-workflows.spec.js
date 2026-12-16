@@ -1,0 +1,54 @@
+import { test, expect } from "@playwright/test";
+
+test("mobile navigation, meter reading and inventory batch workflows fit the viewport", async ({ page }) => {
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await expect(page.locator("#menu-toggle")).toBeVisible();
+
+  const overflow=()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth&&document.body.scrollWidth<=window.innerWidth);
+  expect(await overflow()).toBeTruthy();
+
+  await page.locator("#menu-toggle").click();
+  await page.locator('#module-nav [data-module="commitments"]').click();
+  await page.locator("[data-record-meter]").click();
+  const meterDialog=page.locator("#meter-form");
+  await expect(meterDialog).toBeVisible();
+  const meterBounds=await meterDialog.boundingBox();
+  expect(meterBounds.width).toBeLessThanOrEqual(390);
+  await meterDialog.locator('[name="utility"]').selectOption("water");
+  await meterDialog.locator('[name="meterId"]').fill("contador-casa");
+  await meterDialog.locator('[name="readingValue"]').fill("125");
+  await meterDialog.locator('[name="readingDate"]').fill("2026-12-16");
+  await meterDialog.locator('[name="unit"]').fill("m³");
+  await meterDialog.locator('button[type="submit"]').click();
+  await expect(page.locator("#view")).toContainText("Leituras e reconciliação de consumo");
+
+  await page.locator("#menu-toggle").click();
+  await page.locator('#module-nav [data-module="shopping"]').click();
+  await page.locator('[data-workspace-add="workspace.marketProducts"]').click();
+  await page.locator('#workspace-form [name="name"]').fill("Arroz mobile");
+  await page.locator('#workspace-form [name="unit"]').selectOption("kg");
+  await page.locator('#workspace-form button[type="submit"]').click();
+
+  await page.locator("[data-receive-batch]").click();
+  const batchDialog=page.locator("#batch-form");
+  await expect(batchDialog).toBeVisible();
+  const batchBounds=await batchDialog.boundingBox();
+  expect(batchBounds.width).toBeLessThanOrEqual(390);
+  await batchDialog.locator('[name="batchCode"]').fill("LOTE-MOBILE-01");
+  await batchDialog.locator('[name="quantity"]').fill("3");
+  await batchDialog.locator('[name="receivedDate"]').fill("2026-12-16");
+  await batchDialog.locator('[name="expiryDate"]').fill("2027-12-31");
+  await batchDialog.locator('[name="unitCost"]').fill("4.50");
+  await batchDialog.locator('[name="accountId"]').selectOption("cash");
+  await batchDialog.locator('button[type="submit"]').click();
+
+  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem("financial-power.v1")));
+  expect(stored.financialWorkspace.meterReadings).toHaveLength(1);
+  expect(stored.financialWorkspace.inventoryBatches).toHaveLength(1);
+  expect(stored.financialWorkspace.inventoryBatches[0].quantityRemaining).toBe(3);
+  expect(await overflow()).toBeTruthy();
+  expect(errors).toEqual([]);
+});
