@@ -176,3 +176,11 @@ test("operational category fields are classified as controlled catalogue values"
   assert.ok(categoryFields.length >= 20, "expected category selectors across operational modules");
   for (const field of categoryFields) assert.ok(field.type === "category" || field.type === "text" || field.type === undefined);
 });
+
+
+test("intelligence forecast scenario control has explicit preset assumptions", () => {
+  const html = renderWorkspace(createEmptyState(), "intelligence", "2026-12");
+  assert.match(html, /forecast-scenario/);
+  assert.match(html, /forecast-income/);
+  assert.match(html, /forecast-expense/);
+});
