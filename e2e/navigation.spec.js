@@ -200,7 +200,7 @@ test("shopping stock purchase writes a ledger expense and price history", async 
  await page.locator('#stock-form [name="quantity"]').fill("2");
  await page.locator('#stock-form [name="price"]').fill("5.50");
  await page.locator('#stock-form [name="date"]').fill("2026-12-16");
- await page.locator("#stock-form button[type=submit]").click();
+ await page.locator("#stock-form .primary-button").click();
  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("financial-power.v1")));
  expect(stored.transactions.some(tx => tx.stockProductId && tx.amountCents === 1100)).toBeTruthy();
  expect(stored.financialWorkspace.priceHistory).toHaveLength(1);
