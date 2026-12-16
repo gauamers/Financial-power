@@ -65,6 +65,28 @@ function mapLegacyAccounts(source, state, advanced) {
   };
 }
 
+function mapLegacyMeterReadings(rows) {
+  return rows.map((item,index)=>{
+    const readingValue=Number(item.readingValue??item.currentReading??item.current??item.value);
+    const previousRaw=item.previousReadingValue??item.previousReading??item.previous;
+    const previousReadingValue=previousRaw===null||previousRaw===undefined||previousRaw===""?null:Number(previousRaw);
+    const readingDate=validISODate(item.readingDate??item.readAt??item.date);
+    const consumption=Number.isFinite(Number(item.consumption))?Number(item.consumption):
+      previousReadingValue!==null&&Number.isFinite(readingValue)?readingValue-previousReadingValue:null;
+    return {
+      ...item,id:stableId(item,"legacy-meter-reading-"+index),
+      utility:["water","electricity","gas"].includes(item.utility)?item.utility:"water",
+      meterId:String(item.meterId??item.meter??"legacy-main"),
+      readingValue:Number.isFinite(readingValue)?readingValue:0,
+      previousReadingValue:Number.isFinite(previousReadingValue)?previousReadingValue:null,
+      readingDate:readingDate??item.readingDate??item.readAt??item.date??null,
+      consumption:consumption!==null&&consumption>=0?consumption:null,
+      unit:String(item.unit??(item.utility==="electricity"?"kWh":"m³")),
+      legacySource:item
+    };
+  });
+}
+
 function mapLegacyTransactions(source, accountIdFor) {
   const rows = firstArray(source.transactions, source.movimentacoes, source.transacoes, source.ledger);
   const transactions = [];
@@ -268,7 +290,7 @@ export function previewLegacyImport(legacy) {
     preferences: objectOrEmpty(advanced.preferences), alertRules: objectOrEmpty(advanced.alertRules),
     customReminders: firstArray(advanced.customReminders), creditCards: state.creditCards,
     utilityBills: firstArray(advanced.utilityBills, advanced.v11?.utilityBills),
-    meterReadings: firstArray(advanced.v12?.meterReadings, advanced.meterReadings),
+    meterReadings: mapLegacyMeterReadings(firstArray(advanced.v17?.meterReadings, advanced.v16?.meterReadings, advanced.v12?.meterReadings, advanced.meterReadings, source.meterReadings)),
     liabilities: firstArray(advanced.v12?.liabilities, advanced.liabilities),
     monthClosures: firstArray(advanced.v12?.monthClosures, advanced.monthClosures),
     priceHistory: firstArray(advanced.v14?.priceHistory, advanced.priceHistory),
