@@ -61,3 +61,10 @@ O núcleo `js/app.js` continua extenso e contém responsabilidades históricas e
 4. Só depois avaliar ES Modules e importações explícitas.
 
 Não preencher módulos reservados com duplicações da lógica existente. A fonte de verdade deve permanecer única.
+
+
+## 6. Motor financeiro transversal V16.5
+
+`js/financial-engine.js` passa a ser carregado depois das camadas V13/V15 e antes da análise V16. Produz uma fotografia única a partir do livro, fontes de renda, agenda de compromissos, contas domésticas, cartões, metas, orçamentos e parâmetros de Ajustes. A camada V16 consome a previsão desse motor; os seis módulos analíticos exibem indicadores ligados à mesma fotografia. A API disponibiliza também contextos e subscrição para futuras interfaces sem dependências circulares.
+
+A validação não corrige nem apaga automaticamente registos. Os problemas são classificados e apresentados como alertas de qualidade; o estado original e as chaves de armazenamento são preservados. Consulte `docs/FINANCIAL_ENGINE.md` e execute a suite em `tests/financial-engine.test.js`.

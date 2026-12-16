@@ -330,6 +330,8 @@
   const commitmentsByMonth={};eventsAll.filter(e=>e.kind==='expense').forEach(e=>{const m=monthKey(e.date);commitmentsByMonth[m]=(commitmentsByMonth[m]||0)+e.amountCents;});
   data.forEach(row=>{row.commitmentCents=commitmentsByMonth[row.month]||0;});
   const v=v14(),reserveValue=safeApi(v.reserveFloor),reserve=reserveValue===null?0:cents(reserveValue);
+  const sharedEngine=window.PORQUINHO_FINANCIAL_ENGINE;
+  const shared=sharedEngine?.getSnapshot?.()||null;
   const goals=(rootData().goals||[]).filter(g=>g.active!==false);
   const protectedGoals=goals.reduce((n,g)=>n+cents(g.savedCents),0);
   let checking=null,savings=null;
@@ -338,11 +340,12 @@
   const unbackedGoals=Math.max(0,protectedGoals-backedGoals);
   const reserved=backedGoals+reserve;
   // Reuse the app's canonical liquidity and forecast engines to preserve its global reserve semantics.
-  const available=safeApi(v.availableCash);
-  const forecast=buildEnhancedForecast(safeApi(v.dangerousMonths)||[]);
+  const available=shared?.liquidity?.availableCents??safeApi(v.availableCash);
+  const forecast=shared?.forecast?.months?.length?shared.forecast.months:buildEnhancedForecast(safeApi(v.dangerousMonths)||[]);
   const cards=safeApi(v.cardUtilization)||[];
   const cardOutstanding=cards.reduce((n,x)=>n+cents(x.used),0);
   const insight=buildInsights(ledger,forecast,events);
+  (shared?.riskSignals||[]).slice(0,8).forEach(signal=>insight.push({level:signal.level==='critical'?'bad':signal.level==='warning'?'warn':'info',title:signal.title,detail:signal.detail,value:null,source:'Motor financeiro partilhado'}));
   const selectedCommitments=selected>=thisMonth()?commitments.total:0;
   const futureBalance=forecast.at(-1)?.balance??null;
   const sourceCount=(rootData().incomeSources||[]).filter(x=>x.status==='active').length;
@@ -352,7 +355,7 @@
   const budgetTotal=budgetRows.reduce((n,x)=>n+x.limit,0),budgetActual=budgetRows.reduce((n,x)=>n+x.spent,0);
   const goalRows=goals.map(g=>({...g,progress:cents(g.targetCents)>0?Math.min(100,cents(g.savedCents)/cents(g.targetCents)*100):null,gap:Math.max(0,cents(g.targetCents)-cents(g.savedCents))})).sort((a,b)=>(Number(a.priority)||5)-(Number(b.priority)||5));
   const unallocatedSavings=savings===null?null:safeNum(savings)-protectedGoals;
-  return {ledger,months,data,selected,selectedRow,forecast,events,eventsAll,patterns,commitments,selectedCommitments,available,reserve,reserved,protectedGoals,backedGoals,unbackedGoals,goalsCount:goals.length,goalRows,checking,savings,unallocatedSavings,cards,cardOutstanding,insight,futureBalance,sourceCount,historicalCount,budgetRows,budgetTotal,budgetActual};
+  return {ledger,months,data,selected,selectedRow,forecast,events,eventsAll,patterns,commitments,selectedCommitments,available,reserve,reserved,protectedGoals,backedGoals,unbackedGoals,goalsCount:goals.length,goalRows,checking,savings,unallocatedSavings,cards,cardOutstanding,insight,futureBalance,sourceCount,historicalCount,budgetRows,budgetTotal,budgetActual,shared};
  }
 
 
@@ -376,7 +379,23 @@
  function panelTitle(panel){return panel.querySelector('h3')?.textContent?.trim()||'';}
  function panelFor(panels,title){return panels.find(p=>panelTitle(p)===title)||null;}
  function panelGrid(items){return `<div class="fig-section-grid">${items.filter(Boolean).map(x=>x.outerHTML).join('')}</div>`;}
- function renderDistributed(model){
+ 
+ function sharedModuleMarkup(model,key){
+  const ctx=model.shared?.modules?.[key];if(!ctx)return '';
+  const signals=(ctx.signals||[]).slice(0,3);
+  const related=(ctx.relatedModules||[]).map(x=>({dashboard:'Painel',movements:'Movimentações',planning:'Planejamento',routines:'Rotinas',income:'Renda',vault:'Cofre',settings:'Ajustes'}[x]||x));
+  const rows={
+   dashboard:[['Liquidez disponível',money(ctx.liquidity?.availableCents||0)],['Renda mensal de referência',money(ctx.income?.monthlyExpectedCents||0)],['Compromissos próximos',money(ctx.routines?.dueSoonCents||0)]],
+   movements:[['Resultado realizado',money(ctx.actual?.net||0)],['Consumo em cartão (histórico)',money(ctx.cardConsumptionHistoryCents||0)],['Liquidez ligada aos movimentos',money(ctx.liquidity?.availableCents||0)]],
+   planning:[['Compromissos conhecidos',money(ctx.commitments?.totalCents||0)],['Limites de orçamento',money((ctx.budgets||[]).reduce((n,x)=>n+x.limit,0))],['Renda de referência',money(ctx.income?.monthlyExpectedCents||0)]],
+   routines:[['Eventos em aberto',String((ctx.calendar||[]).length)],['Vencimentos próximos',money(ctx.totalCents||0)],['Liquidez relacionada',money(ctx.liquidity?.availableCents||0)]],
+   income:[['Renda mensal esperada',money(ctx.expectedMonthlyCents||0)],['Fontes activas',String((ctx.sources||[]).length)],['Compromissos conhecidos',money(ctx.commitments?.totalCents||0)]],
+   vault:[['Liquidez disponível',money(ctx.liquidity?.availableCents||0)],['Reserva protegida',money(ctx.liquidity?.reserveFloorCents||0)],['Metas cobertas',money(ctx.goals?.backedCents||0)]]
+  };
+  const summary=rows[key]||[];
+  return '<section class="panel porq-shared-engine-panel" style="margin-top:14px"><div class="panel-head"><div><h3 class="panel-title">Leituras conectadas</h3><p class="panel-subtitle">Este módulo utiliza a mesma base de renda, movimentos, compromissos, liquidez e metas.</p></div><span class="tag">Motor partilhado</span></div><div class="grid metric-grid">'+summary.map(x=>'<div class="metric"><div class="metric-label">'+esc(x[0])+'</div><div class="metric-value">'+esc(x[1])+'</div></div>').join('')+'</div>'+(signals.length?'<div class="fig-insight-list">'+signals.map(x=>'<div class="fig-insight '+(x.level==='critical'?'bad':x.level==='warning'?'warn':'')+'"><strong>'+esc(x.title)+'</strong><p>'+esc(x.detail)+'</p></div>').join('')+'</div>':'<p class="panel-subtitle" style="margin-top:10px">Sem alertas transversais relevantes neste momento.</p>')+'<p class="panel-subtitle" style="margin-top:10px">Também ligado a: '+esc(related.join(' · '))+'.</p></section>';
+ }
+function renderDistributed(model){
   setGraphMount();
   const dashboard=[renderTrajectory(model),forecastMethodMarkup(model)];
   const flowPanels=panelsFrom(renderFlow(model));
@@ -408,12 +427,12 @@
    panelFor(intelligencePanels,'Camadas de inteligência'),
    panelFor(intelligencePanels,'Memória financeira e acontecimentos')
   ];
-  setHostMarkup('porqAnalysisDashboard',dashboard.join('')+panelGrid(dashboardPanels));
-  setHostMarkup('porqAnalysisMovements',panelGrid(movementPanels));
-  setHostMarkup('porqAnalysisPlanning',panelGrid(planningPanels)+renderSimulation(model));
-  setHostMarkup('porqAnalysisRecurring',panelGrid(recurringPanels));
-  setHostMarkup('porqAnalysisIncome',panelGrid(incomePanels));
-  setHostMarkup('porqAnalysisVault',panelGrid(vaultPanels));
+  setHostMarkup('porqAnalysisDashboard',dashboard.join('')+panelGrid(dashboardPanels)+sharedModuleMarkup(model,'dashboard'));
+  setHostMarkup('porqAnalysisMovements',panelGrid(movementPanels)+sharedModuleMarkup(model,'movements'));
+  setHostMarkup('porqAnalysisPlanning',panelGrid(planningPanels)+renderSimulation(model)+sharedModuleMarkup(model,'planning'));
+  setHostMarkup('porqAnalysisRecurring',panelGrid(recurringPanels)+sharedModuleMarkup(model,'routines'));
+  setHostMarkup('porqAnalysisIncome',panelGrid(incomePanels)+sharedModuleMarkup(model,'income'));
+  setHostMarkup('porqAnalysisVault',panelGrid(vaultPanels)+sharedModuleMarkup(model,'vault'));
  }
  const fmtTick=v=>{const n=v/100;if(Math.abs(n)>=1000000)return (n/1000000).toFixed(1).replace('.',',')+' mi';if(Math.abs(n)>=1000)return (n/1000).toFixed(0)+' mil';return n.toFixed(0).replace('.',',');};
 function drawWaterfallSvg(row,opening,closing){

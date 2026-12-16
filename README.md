@@ -1,6 +1,6 @@
 # Porquinho · Financial Power
 
-**Porquinho V16.4** é uma aplicação financeira pessoal com registo local, planeamento, acompanhamento de compromissos e análise de liquidez.
+**Porquinho V16.5** é uma aplicação financeira pessoal com registo local, planeamento, acompanhamento de compromissos e análise de liquidez.
 
 ## Executar
 Abra `index.html` num navegador moderno ou sirva esta pasta por HTTP local. Não há dependências externas obrigatórias nem etapa de compilação.
@@ -43,3 +43,11 @@ Os dados financeiros são armazenados localmente no navegador/dispositivo. Esta 
 
 ## Verificação técnica
 Os quatro ficheiros JavaScript passaram por `node --check`. Isso confirma sintaxe, mas não substitui testes funcionais de ponta a ponta nem a conferência dos dados com extractos bancários.
+
+
+## Motor financeiro transversal V16.5
+
+Todos os módulos analíticos consomem o mesmo motor de dados. A fotografia partilhada relaciona liquidez, renda, movimentos, orçamentos, compromissos, cartões, metas e qualidade dos dados. A previsão usa estimadores robustos, tendência Theil–Sen, sazonalidade suavizada, análise de concentração e cenários de sensibilidade. Veja [docs/FINANCIAL_ENGINE.md](docs/FINANCIAL_ENGINE.md).
+
+## Testes
+Execute `node --test tests/financial-engine.test.js`. O GitHub Actions verifica a sintaxe dos scripts, a ordem de carregamento e a suite de cálculos.
