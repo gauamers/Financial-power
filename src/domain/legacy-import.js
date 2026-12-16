@@ -180,7 +180,10 @@ export function previewLegacyImport(legacy) {
       closingDay: Math.min(31, Math.max(1, Number(card.closingDay ?? card.diaFechamento ?? 1))),
       dueDay: Math.min(31, Math.max(1, Number(card.dueDay ?? card.diaVencimento ?? 10))),
       active: card.active !== false, issuer: card.issuer ?? null,
-      purpose: card.purpose ?? "mixed", primary: card.primary === true, legacySource: card
+      purpose: card.purpose ?? "mixed", primary: card.primary === true,
+      revolvingMonthlyPercent: Number(card.revolvingMonthlyPercent ?? card.rotatingMonthlyPercent ?? card.interestMonthlyPercent ?? 0),
+      lateFeeCents: centsFrom(card, ["lateFeeCents","latePenaltyCents"], ["lateFee","latePenalty"]),
+      legacySource: card
     };
   });
   state.assets = firstArray(advanced.assets, advanced.v12?.assets, source.assets, source.patrimony).map((item, index) => ({
@@ -271,6 +274,7 @@ export function previewLegacyImport(legacy) {
     priceHistory: firstArray(advanced.v14?.priceHistory, advanced.priceHistory),
     priceCorrections: firstArray(advanced.v14?.priceCorrections, advanced.priceCorrections),
     productStock: firstArray(advanced.v14?.productStock, advanced.productStock),
+    inventoryBatches: firstArray(advanced.v17?.inventoryBatches, advanced.v16?.inventoryBatches, advanced.inventoryBatches, source.inventoryBatches),
     shoppingQueue: firstArray(advanced.v14?.shoppingQueue, advanced.shoppingQueue),
     impulseQueue: firstArray(advanced.v14?.impulseQueue, advanced.impulseQueue),
     budgetModes: { ...objectOrEmpty(advanced.modes), ...objectOrEmpty(advanced.budgetModes), ...objectOrEmpty(advanced.v15?.budgetModes) },
@@ -287,7 +291,7 @@ export function previewLegacyImport(legacy) {
         "recoverySteps","jobOffers","incomeDelays","serviceRecords","goalLayers","reserveTargets",
         "incomeProfiles","budgetScenarioAssumptions","preferences","alertRules","customReminders",
         "creditCards","utilityBills","meterReadings","assets","liabilities","monthClosures",
-        "v11","v12","v14","v15","modes"
+        "v11","v12","v14","v15","v16","v17","modes","inventoryBatches"
       ].includes(key)), ...Object.keys(source).filter(key => ![
         "schemaVersion","version","createdAt","updatedAt","settings","incomeSources","categories",
         "transactions","pendingIncome","incomeOccurrences","budgets","plannedPayments","commitments",
