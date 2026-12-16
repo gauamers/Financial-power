@@ -78,3 +78,7 @@ A importação V16.3 também converte o perfil salarial legado em fonte de renda
 - A simulação de amortização usa pagamentos mínimos e taxa anual/mensal informada; não é um calendário contratual de credor e não executa pagamentos.
 - A edição completa do perfil do cartão e a remoção segura de cartões ainda não estão expostas na interface.
 - A bateria de testes adicionada ainda precisa de execução no ambiente de CI; os resultados não foram presumidos.
+
+- Módulo 02: painel analítico operacional com ticket médio, pequenos gastos dos últimos 30 dias, variação mensal, ranking de categorias, resumo em blocos semanais e evolução de seis meses. Apenas despesas confirmadas entram nos cálculos; transferências e pendências são excluídas.
+- Foram acrescentados testes de renderização analítica que verificam a exclusão de movimentos pendentes e transferências.
+- A verificação automática foi configurada em GitHub Actions para executar os testes e verificações sintácticas em pushes e pull requests. Ainda não foi possível confirmar uma execução do workflow nesta sessão.
