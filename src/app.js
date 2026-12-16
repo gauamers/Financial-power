@@ -183,6 +183,31 @@ function enhanceDateInputs(root=document){
  });
 }
 
+
+function enhanceSelectInputs(root=document){
+ root.querySelectorAll('select:not([data-select-ready])').forEach(select=>{
+  select.dataset.selectReady="true";
+  const wrapper=document.createElement("div");wrapper.className="custom-select-field";
+  select.parentNode.insertBefore(wrapper,select);wrapper.append(select);
+  const trigger=document.createElement("button");trigger.type="button";trigger.className="custom-select-trigger";trigger.setAttribute("aria-haspopup","listbox");trigger.setAttribute("aria-expanded","false");
+  const popup=document.createElement("div");popup.className="custom-select-menu";popup.setAttribute("role","listbox");popup.hidden=true;
+  if(select.id)trigger.setAttribute("aria-controls",select.id+"-options");
+  popup.id=(select.id||("select-"+Math.random().toString(36).slice(2)))+"-options";
+  const sync=()=>{const option=select.selectedOptions[0];trigger.innerHTML='<span>'+((option?.textContent||"Seleccionar").trim())+'</span><span class="custom-select-chevron" aria-hidden="true">⌄</span>';popup.querySelectorAll("[role=option]").forEach(item=>{const active=item.dataset.value===select.value;item.classList.toggle("is-selected",active);item.setAttribute("aria-selected",String(active));});};
+  select.classList.add("native-select-source");select.tabIndex=-1;select.setAttribute("aria-hidden","true");
+  wrapper.append(trigger,popup);
+  const paint=()=>{popup.innerHTML=[...select.options].map((option,index)=>'<button type="button" role="option" aria-selected="'+(option.selected?"true":"false")+'" class="custom-select-option '+(option.selected?"is-selected":"")+'" data-value="'+esc(option.value)+'" '+(option.disabled?"disabled":"")+'><span>'+esc(option.textContent.trim())+'</span>'+(option.selected?'<span class="custom-option-check" aria-hidden="true">✓</span>':"")+'</button>').join("");};
+  const open=()=>{paint();popup.hidden=false;trigger.setAttribute("aria-expanded","true");};
+  const close=()=>{popup.hidden=true;trigger.setAttribute("aria-expanded","false");};
+  trigger.addEventListener("click",()=>popup.hidden?open():close());
+  popup.addEventListener("click",event=>{const option=event.target.closest("[data-value]");if(!option)return;select.value=option.dataset.value;select.dispatchEvent(new Event("input",{bubbles:true}));select.dispatchEvent(new Event("change",{bubbles:true}));sync();close();trigger.focus();});
+  trigger.addEventListener("keydown",event=>{if(event.key==="Escape"){close();return;}if(event.key==="ArrowDown"||event.key==="Enter"||event.key===" "){event.preventDefault();if(popup.hidden)open();popup.querySelector('[role="option"]:not(:disabled)')?.focus();}});
+  popup.addEventListener("keydown",event=>{const items=[...popup.querySelectorAll('[role="option"]:not(:disabled)')],index=items.indexOf(document.activeElement);if(event.key==="Escape"){close();trigger.focus();}else if(event.key==="ArrowDown"){event.preventDefault();items[Math.min(items.length-1,index+1)]?.focus();}else if(event.key==="ArrowUp"){event.preventDefault();(items[Math.max(0,index-1)]||trigger).focus();}else if(event.key==="Enter"||event.key===" "){event.preventDefault();document.activeElement?.click();}});
+  select.addEventListener("change",()=>{sync();if(!popup.hidden)paint();});
+  sync();
+ });
+}
+
 function enhanceMonthInputs(root=document){
  root.querySelectorAll('input[type="month"]:not([data-month-ready])').forEach(input=>{
   input.dataset.monthReady="true";
@@ -203,8 +228,9 @@ function enhanceMonthInputs(root=document){
  });
 }
 
-const dateObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1){if(node.matches?.('input[type="date"]'))enhanceDateInputs(node.parentNode);if(node.matches?.('input[type="month"]'))enhanceMonthInputs(node.parentNode);enhanceDateInputs(node);enhanceMonthInputs(node);}})));
+const dateObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1){if(node.matches?.("select"))enhanceSelectInputs(node.parentNode);if(node.matches?.('input[type="date"]'))enhanceDateInputs(node.parentNode);if(node.matches?.('input[type="month"]'))enhanceMonthInputs(node.parentNode);enhanceSelectInputs(node);enhanceDateInputs(node);enhanceMonthInputs(node);}})));
 dateObserver.observe(document.body,{childList:true,subtree:true});
+enhanceSelectInputs(document);
 enhanceDateInputs(document);
 enhanceMonthInputs(document);
 
