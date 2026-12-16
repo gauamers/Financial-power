@@ -300,7 +300,8 @@ test("overview displays responsive financial charts and progress gauges", async 
   await page.goto("/");
   const dashboard=page.locator("#view [data-financial-dashboard]");
   await expect(dashboard).toBeVisible();
-  await expect(dashboard.locator("svg.visual-chart")).toBeVisible();
+  await expect(dashboard.locator("svg.visual-chart")).toHaveCount(2);
+  await expect(dashboard.locator("svg.visual-chart").first()).toBeVisible();
   await expect(dashboard.locator(".visual-gauge")).toHaveCount(2);
   await expect(dashboard).toContainText("Fluxo de dinheiro");
   await expect(dashboard).toContainText("Onde o dinheiro foi gasto");
