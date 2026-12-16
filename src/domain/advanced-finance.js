@@ -9,7 +9,21 @@ const date = (v) => { if (!isISODate(v)) throw new TypeError("Data inválida.");
 export function createCreditCard(input) {
   const limitCents = cents(input.limitCents);
   if (!Number.isInteger(input.closingDay) || input.closingDay < 1 || input.closingDay > 31 || !Number.isInteger(input.dueDay) || input.dueDay < 1 || input.dueDay > 31) throw new RangeError("Fechamento e vencimento devem estar entre 1 e 31.");
-  return { id: input.id ?? id(), name: text(input.name,"Nome do cartão"), accountId: text(input.accountId,"Conta de liquidação"), limitCents, closingDay: input.closingDay, dueDay: input.dueDay, active: input.active !== false, createdAt: input.createdAt ?? new Date().toISOString() };
+  const purpose = input.purpose ?? "general";
+  if (!["general","online","in-person","reserve"].includes(purpose)) throw new TypeError("Finalidade do cartão inválida.");
+  return {
+    id: input.id ?? id(),
+    name: text(input.name,"Nome do cartão"),
+    issuer: String(input.issuer ?? "").trim().slice(0,100),
+    purpose,
+    isPrimary: input.isPrimary === true,
+    accountId: text(input.accountId,"Conta de liquidação"),
+    limitCents,
+    closingDay: input.closingDay,
+    dueDay: input.dueDay,
+    active: input.active !== false,
+    createdAt: input.createdAt ?? new Date().toISOString()
+  };
 }
 export function cardAvailableLimit(card, transactions) {
   const used = transactions.filter(t => t.cardId === card.id && t.status === "confirmed" && t.type === "expense").reduce((n,t)=>n+t.amountCents,0);
