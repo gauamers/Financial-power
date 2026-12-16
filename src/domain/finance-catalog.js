@@ -24,3 +24,5 @@ export const EMPLOYMENT_TYPES = Object.freeze([
 export const DISCIPLINE_MODES = Object.freeze([
 ["flexible","Flexível"],["balanced","Equilibrado"],["strict","Rigoroso"],["austerity","Austeridade"],["emergency","Contenção de emergência"]
 ]);
+
+export const TRANSACTION_CATEGORIES = Object.freeze([...EXPENSE_CATEGORIES.slice(0,-1), ...INCOME_CATEGORIES, EXPENSE_CATEGORIES.at(-1)]);
