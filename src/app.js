@@ -4,7 +4,7 @@ import { loadState, saveState, exportBackup, restoreBackup, diagnoseState } from
 import { createEmptyState, appendAudit } from "./domain/financial-state.js";
 import { MODULES, assertModuleRegistry } from "./app/module-registry.js";
 import { renderWorkspace, getWorkspacePanel, getWorkspaceItems } from "./app/workspace-ui.js";
-import { addCreditCard, addAsset, addRecurrence, addShoppingList, addGoal, addProject, addProtectionPlan, addBudget, addIncomeSource, addIncomeForecast, addCommitment, addTransaction, acquireAsset, purchaseOnCreditCard, payCreditCard, contributeToGoal, budgetUsage, projectUsage, assetNetWorth, recordProjectExpense, revalueAsset, setCreditCardActive } from "./application/advanced-commands.js";
+import { addCreditCard, addAsset, addRecurrence, addShoppingList, addGoal, addProject, addProtectionPlan, addBudget, addIncomeSource, addIncomeForecast, addCommitment, addTransaction, acquireAsset, purchaseOnCreditCard, payCreditCard, contributeToGoal, budgetUsage, projectUsage, assetNetWorth, recordProjectExpense, revalueAsset, setCreditCardActive, recordUtilityBillPayment } from "./application/advanced-commands.js";
 import { createAccount } from "./domain/accounts.js";
 import { createIncomeOccurrence } from "./domain/income.js";
 import { createCommitment } from "./domain/commitments.js";
@@ -156,6 +156,22 @@ function openAssetRevaluationForm(assetId){
  $("#asset-revalue-close").onclick=()=>$("#asset-revalue-modal").remove();$("#asset-revalue-form").onsubmit=e=>{e.preventDefault();try{const v=Object.fromEntries(new FormData(e.currentTarget).entries());state=revalueAsset(state,assetId,toCents(v.value),v.date);save();render();}catch(error){$("#asset-revalue-error").textContent=error.message;}};
 }
 
+function openUtilityPaymentForm(billId){
+ const bill=(state.financialWorkspace?.utilityBills??[]).find(item=>item.id===billId);if(!bill)return;
+ const paid=(bill.payments??[]).reduce((sum,item)=>sum+Number(item.amountCents||0),0);
+ const total=Number(bill.actualAmountCents??bill.amountCents??0);
+ const remaining=Math.max(0,total-paid);
+ if(!remaining){alert("Esta conta já está integralmente paga.");return;}
+ const sources=[
+  ...state.accounts.filter(account=>account.type!=="credit").map(account=>({value:"account:"+account.id,label:"Conta · "+account.name})),
+  ...state.creditCards.filter(card=>card.active!==false).map(card=>({value:"card:"+card.id,label:"Cartão · "+card.name}))
+ ];
+ const options=sources.map(item=>'<option value="'+esc(item.value)+'">'+esc(item.label)+'</option>').join("");
+ view.insertAdjacentHTML("afterbegin",'<div class="modal-backdrop" id="utility-payment-modal"><form class="dialog" id="utility-payment-form"><div class="panel-head"><h2>Pagamento da conta doméstica</h2><button type="button" class="icon-button" id="utility-payment-close">×</button></div><p class="muted">'+esc(bill.provider??bill.name??bill.utility??"Conta")+' · Total '+money(total)+' · Já pago '+money(paid)+' · Em aberto '+money(remaining)+'</p><label>Valor a pagar (R$)<input name="amount" type="number" min="0.01" max="'+(remaining/100).toFixed(2)+'" step="0.01" value="'+(remaining/100).toFixed(2)+'" required></label><label>Forma de pagamento<select name="source" required>'+options+'</select></label><label>Data do pagamento<input name="date" type="date" value="'+new Date().toISOString().slice(0,10)+'" required></label><p class="form-error" id="utility-payment-error"></p><button class="primary-button block">Confirmar pagamento</button></form></div>');
+ $("#utility-payment-close").onclick=()=>$("#utility-payment-modal").remove();
+ $("#utility-payment-form").onsubmit=e=>{e.preventDefault();try{const v=Object.fromEntries(new FormData(e.currentTarget).entries());const [kind,id]=v.source.split(":");state=recordUtilityBillPayment(state,billId,{amountCents:toCents(v.amount),date:v.date,accountId:kind==="account"?id:null,cardId:kind==="card"?id:null});save();render();}catch(error){$("#utility-payment-error").textContent=error.message;}};
+}
+
 function openStockMovementForm(movement){
  const products=state.financialWorkspace.marketProducts??[];const accounts=state.accounts.filter(account=>account.type!=="credit");
  if(!products.length){alert("Cadastre primeiro um produto no Catálogo de produtos.");return;}
@@ -181,6 +197,7 @@ function wireWorkspaceActions(){
  view.querySelectorAll("[data-workspace-add]").forEach(button=>button.addEventListener("click",()=>openWorkspaceForm(button.dataset.workspaceAdd)));
  view.querySelectorAll("[data-workspace-edit]").forEach(button=>button.addEventListener("click",()=>openWorkspaceForm(button.dataset.workspaceEdit,button.dataset.recordId)));
  view.querySelectorAll("[data-workspace-delete]").forEach(button=>button.addEventListener("click",()=>openWorkspaceDelete(button.dataset.workspaceDelete,button.dataset.recordId)));
+ view.querySelectorAll("[data-utility-pay]").forEach(button=>button.addEventListener("click",()=>openUtilityPaymentForm(button.dataset.utilityPay)));
  view.querySelector("[data-calculate-forecast]")?.addEventListener("click",()=>{try{runForecast();}catch(error){$("#forecast-result").textContent=error.message;}});
  view.querySelectorAll("[data-project-expense]").forEach(button=>button.addEventListener("click",()=>openProjectExpenseForm(button.dataset.projectExpense)));
  view.querySelectorAll("[data-revalue-asset]").forEach(button=>button.addEventListener("click",()=>openAssetRevaluationForm(button.dataset.revalueAsset)));
