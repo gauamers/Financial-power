@@ -3,6 +3,8 @@
 
 Última actualização: 16/12/2026.
 
+**Estado vigente:** as pendências descritas nas secções históricas abaixo foram trabalhadas nas actualizações posteriores. Para o estado actual e a evidência de validação, prevalece a secção final “Fecho da validação”.
+
 ## Implementado nesta fase
 
 - Estado canónico Schema V4 com `financialWorkspace` para os domínios V10/PFX/V11/V12/V14/V15.
