@@ -292,3 +292,22 @@ test("invalid backup feedback uses a non-blocking accessible notice", async ({ p
   await expect(page.locator("#app-notice")).toContainText("Importação recusada");
   expect(dialogs).toEqual([]);
 });
+
+
+test("overview displays responsive financial charts and progress gauges", async ({ page }) => {
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.goto("/");
+  const dashboard=page.locator("#view [data-financial-dashboard]");
+  await expect(dashboard).toBeVisible();
+  await expect(dashboard.locator("svg.visual-chart")).toBeVisible();
+  await expect(dashboard.locator(".visual-gauge")).toHaveCount(2);
+  await expect(dashboard).toContainText("Fluxo de dinheiro");
+  await expect(dashboard).toContainText("Onde o dinheiro foi gasto");
+  const dimensions=await page.evaluate(()=>({
+    viewport:document.documentElement.clientWidth,
+    page:document.documentElement.scrollWidth
+  }));
+  expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
+  expect(errors).toEqual([]);
+});
