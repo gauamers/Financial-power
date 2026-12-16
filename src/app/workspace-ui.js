@@ -296,7 +296,7 @@ function renderPanel(state, spec) {
     const details = spec.fields.filter(field => field.key !== mainField.key)
       .map(field => displayValue(record, field) ? '<span><b>' + esc(field.label) + ':</b> ' + esc(displayValue(record, field)) + "</span>" : "")
       .filter(Boolean).slice(0,4).join("");
-    const utilityPaymentAction = spec.collection === "utilityBills"
+    const utilityPaymentAction = spec.collection === "utilityBills" && record.status !== "rolled-over"
       ? '<button type="button" class="secondary-button" data-utility-pay="' + esc(recordId) + '">Registar pagamento</button>' : "";
     const controls = recordId
       ? '<div class="workspace-record-actions">' + utilityPaymentAction + '<button type="button" class="secondary-button" data-workspace-edit="' + collection + '" data-record-id="' + esc(recordId) + '">Editar</button><button type="button" class="danger-button" data-workspace-delete="' + collection + '" data-record-id="' + esc(recordId) + '">Excluir</button></div>'
