@@ -32,8 +32,8 @@
 .module-drawer>summary::-webkit-details-marker{display:none}
 .module-drawer>summary::marker{content:""}
 .module-drawer[open] .module-nav{transform:translateX(0)}
-.module-drawer[open] .nav-scrim{opacity:1;visibility:visible;pointer-events:auto}
-.module-drawer:not([open]) .nav-scrim{pointer-events:none}
+body:has(.module-drawer[open]) #nav-scrim{opacity:1;visibility:visible;pointer-events:auto}
+#nav-scrim{pointer-events:none}
 body:has(.module-drawer[open]){overflow:hidden}
 .menu-toggle{position:relative;z-index:22;cursor:pointer;user-select:none}
 .nav-scrim{appearance:none;border:0;padding:0;cursor:default;pointer-events:none}
@@ -188,7 +188,7 @@ a:not(.brand):hover{color:var(--accent)}
 .menu-toggle:active{transform:scale(.94)}
 .module-nav{transition:transform 300ms var(--motion-ease),background-color var(--motion-base) var(--motion-ease)}
 .nav-scrim{transition:opacity 260ms ease,visibility 260ms ease,backdrop-filter 260ms ease}
-.module-drawer[open] .nav-scrim{backdrop-filter:blur(3px)}
+body:has(.module-drawer[open]) #nav-scrim{backdrop-filter:blur(3px)}
 .metric-card,.panel,.workspace-card,.workspace-record,.distribution-section,
 .distribution-panel,.distribution-source-headings{
   animation:surface-arrive 480ms var(--motion-ease) both;
@@ -289,7 +289,7 @@ body:has(.module-drawer[open]) .app-shell{pointer-events:none}
 body:has(.module-drawer[open]) .module-drawer,
 body:has(.module-drawer[open]) .menu-toggle,
 body:has(.module-drawer[open]) .module-nav,
-body:has(.module-drawer[open]) .nav-scrim{pointer-events:auto}
+body:has(.module-drawer[open]) #nav-scrim{pointer-events:auto}
 .nav-scrim{z-index:21}
 .module-nav{z-index:22}
 .menu-toggle{z-index:23}
