@@ -251,3 +251,57 @@ function awaitlessBalances(state) {
   }
   return balances;
 }
+
+export function simulateDebtAmortization(liabilities, {
+  extraMonthlyCents = 0, strategy = "avalanche", maxMonths = 600
+} = {}) {
+  if (!Array.isArray(liabilities)) throw new TypeError("A lista de dívidas é inválida.");
+  if (!Number.isSafeInteger(extraMonthlyCents) || extraMonthlyCents < 0) throw new RangeError("O pagamento extra deve ser um valor não negativo em centavos.");
+  if (!["avalanche","snowball"].includes(strategy)) throw new TypeError("Estratégia de amortização inválida.");
+  if (!Number.isInteger(maxMonths) || maxMonths < 1 || maxMonths > 1200) throw new RangeError("Horizonte de simulação inválido.");
+  const debts = liabilities.filter(item => Number(item.balanceCents) > 0).map(item => {
+    if (!Number.isSafeInteger(item.balanceCents) || item.balanceCents < 0) throw new RangeError("Saldo de dívida inválido.");
+    const annualRate = Number.isFinite(Number(item.annualInterestPercent))
+      ? Number(item.annualInterestPercent)
+      : Number(item.interestPercent ?? 0) * 12;
+    const minimum = Number(item.minimumPaymentCents ?? 0);
+    if (!Number.isFinite(annualRate) || annualRate < 0 || annualRate > 1200 ||
+        !Number.isSafeInteger(minimum) || minimum < 0) throw new RangeError("Taxa ou pagamento mínimo inválido.");
+    return { id:item.id, name:String(item.name ?? "Dívida"), balanceCents:item.balanceCents,
+      annualRate, monthlyRate:annualRate / 1200, minimumPaymentCents:minimum, interestPaidCents:0, paidOffMonth:null };
+  });
+  if (!debts.length) return { strategy, months:0, totalInterestCents:0, totalPaidCents:0, paidOff:true, debts:[], timeline:[] };
+  const timeline=[];
+  let totalInterestCents=0,totalPaidCents=0,paidOff=false;
+  for(let month=1;month<=maxMonths;month++){
+    let monthInterest=0,monthPaid=0;
+    for(const debt of debts){
+      if(debt.balanceCents<=0) continue;
+      const interest=Math.round(debt.balanceCents*debt.monthlyRate);
+      debt.balanceCents+=interest;debt.interestPaidCents+=interest;
+      monthInterest+=interest;
+    }
+    for(const debt of debts){
+      if(debt.balanceCents<=0||!debt.minimumPaymentCents) continue;
+      const payment=Math.min(debt.balanceCents,debt.minimumPaymentCents);
+      debt.balanceCents-=payment;monthPaid+=payment;
+      if(debt.balanceCents===0&&debt.paidOffMonth===null) debt.paidOffMonth=month;
+    }
+    const priority=[...debts].filter(debt=>debt.balanceCents>0).sort((a,b)=>
+      strategy==="avalanche" ? (b.annualRate-a.annualRate || a.balanceCents-b.balanceCents) :
+        (a.balanceCents-b.balanceCents || b.annualRate-a.annualRate));
+    let extra=extraMonthlyCents;
+    for(const debt of priority){
+      if(extra<=0) break;
+      const payment=Math.min(extra,debt.balanceCents);
+      debt.balanceCents-=payment;extra-=payment;monthPaid+=payment;
+      if(debt.balanceCents===0&&debt.paidOffMonth===null) debt.paidOffMonth=month;
+    }
+    totalInterestCents+=monthInterest;totalPaidCents+=monthPaid;
+    timeline.push({month,interestCents:monthInterest,paidCents:monthPaid,remainingCents:debts.reduce((sum,debt)=>sum+debt.balanceCents,0)});
+    if(debts.every(debt=>debt.balanceCents===0)){paidOff=true;break;}
+    if(monthPaid<=monthInterest){break;}
+  }
+  return {strategy,months:timeline.length,totalInterestCents,totalPaidCents,paidOff,
+    debts:debts.map(({monthlyRate,...debt})=>debt),timeline};
+}
