@@ -17,7 +17,7 @@ function cardStatements(card,transactions) {
   const grouped=new Map();
   for(const tx of transactions.filter(item=>item.cardId===card.id&&item.type==="expense"&&item.status==="confirmed")){
     const cycle=tx.statementCycleId
-      ? {closingDate:tx.statementCycleId.split("|").at(-1),...cardCycleForDate(card,tx.date)}
+      ? {...cardCycleForDate(card,tx.date),closingDate:tx.statementCycleId.split("|").at(-1)}
       : cardCycleForDate(card,tx.date);
     const key=card.id+"|"+cycle.closingDate;
     if(!grouped.has(key))grouped.set(key,{id:key,cardId:card.id,...cycle,purchasesCents:0,chargesCents:0,paidCents:0,remainingCents:0,transactions:[]});
