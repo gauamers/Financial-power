@@ -17,3 +17,5 @@ test('a interface adapta cartões e diagnósticos para uma coluna em telemóveis
 test('a configuração de aparência não altera registos financeiros ou backups',()=>{assert.match(hub,/localStorage\.setItem\(THEME_KEY/);assert.doesNotMatch(hub,/state\.transactions\s*=|localStorage\.removeItem/);assert.ok(index.includes('Exportar cópia de segurança JSON'))});
 test('sidebar mantém estados de acessibilidade e encerramento por teclado',()=>{assert.match(hub,/aria-expanded/);assert.match(hub,/aria-current/);assert.match(hub,/Escape/);assert.ok(index.includes('aria-label="Abrir menu"'))});
 test('o módulo antigo de Entradas avulsas deixa de ser uma rota independente',()=>{assert.match(hub,/raw==='occasional'\?'income'/);assert.match(hub,/legacy\.remove\(\)/)});
+
+test('Rotinas utiliza a vista recorrente existente, não uma página vazia',()=>{assert.match(hub,/target==='routines'\?'recurring':target/);assert.ok(index.includes('id="view-recurring"'));assert.ok(index.includes('data-nav-module="routines"'))});

@@ -137,8 +137,9 @@ function switchModule(route){
  const raw=String(route||'dashboard');if(raw==='tutorials'){openTutorials();closeDrawer();return 'tutorials'}
  const target=raw==='occasional'?'income':raw==='recurring'?'routines':(titles[raw]?raw:'dashboard');
  if(typeof originalSwitch==='function')originalSwitch(base[target]||'dashboard');
- doc.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+target));
- try{currentView=target}catch(_){}
+ const activeView=target==='routines'?'recurring':target;
+ doc.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+activeView));
+ try{currentView=activeView}catch(_){}
  const title=$('pageTitle'),code=$('viewCode');if(title)title.textContent=titles[target][0];if(code)code.textContent=titles[target][1];
  doc.querySelectorAll('[data-nav-module]').forEach(b=>{const active=b.dataset.navModule===target;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  if(target==='income'){mountIncomeAreas();setIncomePane(raw==='occasional'?'occasional':'sources')}
