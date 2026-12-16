@@ -1,4 +1,4 @@
-# Motor de previsão V16.4
+# Motor de previsão · Porquinho V17.1
 
 ## O que a projecção representa
 

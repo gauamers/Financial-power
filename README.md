@@ -14,13 +14,21 @@ Abra `index.html` num navegador moderno ou sirva esta pasta por HTTP local. Não
 ## Navegação funcional
 | Módulo | Conteúdo principal |
 |---|---|
-| Painel | Situação actual, previsões, riscos, tendências e diagnóstico. |
-| Movimentações | Livro financeiro, fluxo, consumo por categoria, impacto dos registos e selector global de histórico (6/12/24/36 meses ou até 120 meses). |
-| Planeamento | Orçamentos, compromissos, compras, prestações e simulações. |
-| Rotinas | Recorrências, calendário, vencimentos e colisões de compromissos. |
-| Renda | Fontes de rendimento, regularidade, atrasos e dependência por fonte. |
-| Cofre | Metas, reservas, cobertura e liquidez protegida. |
-| Ajustes | Parâmetros, integridade, conciliação, backups e recuperação. |
+| Visão geral | Panorama de liquidez e actividade. |
+| Movimentações | Livro financeiro e histórico. |
+| Contas | Saldos por conta e distribuição. |
+| Entradas | Fontes recorrentes e entradas avulsas. |
+| Despesas | Saídas confirmadas e análise por categoria. |
+| Cartões | Compras, limites e facturas. |
+| Cofre | Reservas e liquidez protegida. |
+| Metas | Objectivos, prazos e cobertura. |
+| Orçamento | Limites e execução por categoria. |
+| Planejamento | Compromissos, compras e simulações. |
+| Rotinas | Recorrências, calendário e vencimentos. |
+| Previsões | Cenários e trajectórias futuras. |
+| Inteligência | Diagnóstico, consistência e riscos. |
+| Configuração | Parâmetros, integridade, backups e recuperação. |
+| Tutoriais | Guias contextuais por assunto e módulo. |
 
 O antigo destino independente **Financial Intelligence / FIG** foi retirado da navegação. As análises foram integradas nos módulos acima; não é necessário pesquisar para descobrir a área correcta. Cada bloco analítico é apresentado com título e descrição contextual.
 
@@ -35,7 +43,7 @@ O antigo destino independente **Financial Intelligence / FIG** foi retirado da n
 A aplicação preserva a ordem dos scripts clássicos para manter inicialização, migrações, armazenamento e integrações compatíveis. Os serviços financeiros permanecem centralizados em `js/financial-engine.js`; a extracção de responsabilidades do núcleo é incremental e protegida por testes de regressão.
 
 ## Previsões e limites
-O motor V16.4 combina compromissos e recebimentos calendarizados com histórico de despesas variáveis, ponderação por recência, controlo de valores extremos, tendência limitada e sazonalidade suavizada. Apresenta um cenário central e uma faixa conservadora/favorável de sensibilidade. A faixa não é um intervalo estatístico garantido e a projecção não é saldo bancário confirmado. Consulte `docs/FORECASTING.md`.
+O motor financeiro combina compromissos e recebimentos calendarizados com histórico de despesas variáveis, ponderação por recência, controlo de valores extremos, tendência limitada e sazonalidade suavizada. Apresenta um cenário central e uma faixa conservadora/favorável de sensibilidade. A faixa não é um intervalo estatístico garantido e a projecção não é saldo bancário confirmado. Consulte `docs/FORECASTING.md`.
 
 ## Dados e privacidade
 Os dados financeiros são armazenados localmente no navegador/dispositivo. Esta versão não sincroniza movimentos com um servidor ou conta. Limpar os dados do navegador pode apagar os registos locais. Exporte e guarde backups fora do dispositivo.

@@ -13,6 +13,8 @@
 | 4 | `css/layers/v12-3-period-order.css` | Correcção do selector global de período V12.3. |
 | 5 | `css/layers/v16-analysis-components.css` | Componentes analíticos V16. |
 | 6 | `css/layers/v16-3-controls.css` | Controlos e apresentação V16.3/V16.4. |
+| 7 | `css/responsive.css` | Regras de adaptação por viewport e dispositivo. |
+| 8 | `css/navigation-hub.css` | Sidebar, drawer, temas e apresentação dos módulos. |
 
 ### JavaScript
 | Ordem | Ficheiro | Responsabilidade |
@@ -29,7 +31,7 @@ O registo ES Modules experimental e os ficheiros vazios reservados para futuras 
 
 ## 2. Distribuição das análises
 
-O antigo `view-intelligence` e o ecrã separado foram removidos. O motor V16 continua a calcular os grupos de informação, mas cria blocos dentro das vistas funcionais existentes.
+A análise transversal deixou de depender de um centro FIG paralelo. O destino Inteligência e o destino Previsões são vistas funcionais próprias, alimentadas pela mesma fotografia do motor; os indicadores contextuais também são distribuídos pelas áreas operacionais.
 
 | Vista | Blocos integrados |
 |---|---|
