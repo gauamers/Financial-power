@@ -1,34 +1,31 @@
 const KEY = "financial-power.v1";
-const LEGACY = ["porquinho.financeiro.v4","porquinho.financeiro.v3"];
-const empty = () => ({schemaVersion:1,createdAt:new Date().toISOString(),settings:{opening:{checking:0,savings:0},discipline:"balanced"},transactions:[],pendingIncome:[],incomeSources:[],categories:[],budgets:{},plannedPayments:[],goals:[],subscriptions:[],routines:[],annualObligations:[],advancedFinance:{}});
-export function loadState(storage=localStorage) {
-  const current = storage.getItem(KEY);
-  if (current) {
-    const parsed = JSON.parse(current);
-    if (!parsed || parsed.schemaVersion !== 1 || !Array.isArray(parsed.transactions)) throw new Error("Os dados V1 estão corrompidos ou têm um formato desconhecido. Nenhum dado foi substituído.");
-    return parsed;
+const EMPTY = Object.freeze({ schemaVersion: 1, accounts: [{ id: "cash", name: "Carteira", type: "cash", openingBalanceCents: 0 }], transactions: [], settings: { discipline: "balanced" } });
+function validate(data) {
+  if (!data || data.schemaVersion !== 1 || !Array.isArray(data.accounts) || !Array.isArray(data.transactions) || !data.settings) throw new Error("Estrutura de dados incompatível. Os dados originais foram preservados.");
+  const ids = new Set();
+  for (const account of data.accounts) {
+    if (!account.id || ids.has(account.id) || typeof account.name !== "string" || !Number.isSafeInteger(account.openingBalanceCents) || account.openingBalanceCents < 0) throw new Error("Uma conta contém dados inválidos.");
+    ids.add(account.id);
   }
-  for (const key of LEGACY) {
-    const raw = storage.getItem(key);
-    if (!raw) continue;
-    const parsed = JSON.parse(raw);
-    const source = parsed?.data || parsed;
-    if (!source || !Array.isArray(source.transactions)) throw new Error("Backup legado não reconhecido. O original foi preservado.");
-    const migrated = {...empty(),...source,schemaVersion:1,settings:{...empty().settings,...source.settings,opening:{...empty().settings.opening,...source.settings?.opening}}};
-    return migrated;
+  for (const tx of data.transactions) {
+    if (!tx.id || !Number.isSafeInteger(tx.amountCents) || tx.amountCents <= 0 || !ids.has(tx.accountId)) throw new Error("Uma movimentação contém dados inválidos.");
+    if (tx.type === "transfer" && !ids.has(tx.destinationAccountId)) throw new Error("Transferência com conta de destino inexistente.");
   }
-  return empty();
+  return data;
 }
-export function saveState(state, storage=localStorage) {
-  const payload = JSON.stringify({...state,schemaVersion:1,updatedAt:new Date().toISOString()});
-  storage.setItem(KEY,payload);
+export function loadState() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? validate(JSON.parse(raw)) : structuredClone(EMPTY);
+  } catch (error) {
+    return { state: structuredClone(EMPTY), warning: error.message };
+  }
+}
+export function saveState(state) {
+  validate(state);
+  const serialized = JSON.stringify(state);
+  localStorage.setItem(KEY, serialized);
 }
 export function exportBackup(state) {
-  return JSON.stringify({app:"FINANCIAL Power",formatVersion:1,exportedAt:new Date().toISOString(),data:state},null,2);
-}
-export function importBackup(raw) {
-  const parsed = JSON.parse(raw);
-  const data = parsed?.data || parsed;
-  if (!data || !Array.isArray(data.transactions) || !data.settings || typeof data.settings !== "object") throw new Error("Estrutura de backup inválida.");
-  return {...empty(),...data,schemaVersion:1};
+  return new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), app: "FINANCIAL Power", ...state }, null, 2)], { type: "application/json" });
 }

@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createTransaction, calculateBalances, summarize } from "../src/domain/ledger.js";
+import { toCents, formatMoney } from "../src/domain/money.js";
+const accounts = [{id:"a",openingBalanceCents:10000},{id:"b",openingBalanceCents:0}];
+test("converts Brazilian currency input to integer cents",()=>assert.equal(toCents("1.234,56"),123456));
+test("formats cents without floating point drift",()=>assert.equal(formatMoney(199), "R$ 1,99"));
+test("pending income does not affect confirmed balance",()=>{const tx=createTransaction({id:"x",type:"income",status:"pending",amountCents:5000,date:"2026-01-02",accountId:"a"});assert.equal(calculateBalances(accounts,[tx]).a,10000);});
+test("internal transfer changes account distribution, not total wealth",()=>{const tx=createTransaction({id:"x",type:"transfer",amountCents:3000,date:"2026-01-02",accountId:"a",destinationAccountId:"b"});const result=calculateBalances(accounts,[tx]);assert.equal(result.a,7000);assert.equal(result.b,3000);assert.equal(result.a+result.b,10000);});
+test("expense is counted once in period summary",()=>{const tx=createTransaction({id:"x",type:"expense",amountCents:2500,date:"2026-03-02",accountId:"a"});assert.deepEqual(summarize([tx],"2026-03"),{income:0,expense:2500,net:0});});
+test("rejects transfer without a distinct destination",()=>assert.throws(()=>createTransaction({type:"transfer",amountCents:100,date:"2026-01-01",accountId:"a",destinationAccountId:"a"})));
