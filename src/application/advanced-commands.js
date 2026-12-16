@@ -1,9 +1,9 @@
-import { createTransaction } from "../domain/ledger.js";
-import { createCreditCard, createAsset, createRecurrenceRule, createShoppingList, createGoal, createProject, createProtectionPlan, createBudget, createShoppingPurchase, updateAssetValuation } from "../domain/advanced-finance.js";
-import { createCommitment } from "../domain/commitments.js";
-import { createIncomeSource, createIncomeOccurrence } from "../domain/income.js";
-import { appendAudit } from "../domain/financial-state.js";
-import { getCardCycleStatements } from "../domain/reconciliation.js";
+import { createTransaction } from "../domain/core/ledger.js";
+import { createCreditCard, createAsset, createRecurrenceRule, createShoppingList, createGoal, createProject, createProtectionPlan, createBudget, createShoppingPurchase, updateAssetValuation } from "../domain/credit/advanced-finance.js";
+import { createCommitment } from "../domain/planning/commitments.js";
+import { createIncomeSource, createIncomeOccurrence } from "../domain/planning/income.js";
+import { appendAudit } from "../domain/core/financial-state.js";
+import { getCardCycleStatements } from "../domain/operations/reconciliation.js";
 
 const uid=()=>crypto.randomUUID();
 const add=(state,key,value,action)=>appendAudit({...state,[key]:[...state[key],value]},action,key,value.id);
