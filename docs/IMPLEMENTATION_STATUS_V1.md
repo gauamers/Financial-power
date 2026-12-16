@@ -99,3 +99,11 @@ A importação V16.3 também converte o perfil salarial legado em fonte de renda
 - Migração: perfis de cartão e leituras de contador V16/V17 normalizados; cópia integral da origem legada continua preservada para reconciliação posterior.
 - Interface: ferramentas operacionais ligadas nos módulos Compromissos, Compras, Fluxo, Inteligência e Crédito; configuração de juros e multa no cadastro de cartão; pagamento por ciclo no formulário de liquidação.
 - Verificação: testes unitários/regressão e verificação sintáctica executados com sucesso no commit 6d5c3d5ef29bcf19b25143c820148b7bf5da9015. Testes E2E e viewport móvel estão em execução no workflow correspondente; não declarar validação visual final até à conclusão.
+
+## Fecho da validação
+
+- Edição e reversão de pagamentos domésticos também actualizam o ciclo de factura associado; se a conta já foi transportada, a alteração é propagada ao saldo do ciclo activo.
+- Reversão de compra de inventário encerra o lote e retira a entrada revertida do stock disponível; compras de lotes já consumidos ficam protegidas contra reversão destrutiva.
+- Migração V16/V17 normaliza também facturas, histórico de pagamentos, lotes, quantidades e datas de validade, mantendo a cópia bruta de origem.
+- A criação de cartão mantém o emissor opcional e inicia juros rotativos/multa em zero, sem exigir valores artificiais para concluir o cadastro.
+- **Validação concluída no commit 3871a6c42693d352bf3db6095ad9496bbc2154dd:** npm test, npm run check e npm run test:e2e passaram. A suite Playwright executou em Chromium desktop e mobile, incluindo os fluxos de leitura de contador e recebimento de lote em viewport móvel.
