@@ -1,6 +1,6 @@
 # Distribuição integral de conteúdo: V16.3 para os 15 módulos
 
-Fonte primária: `porquinho_financeiro_v16_3_centro_analitico_compacto.html`. O HTML contém um payload JavaScript gzip incorporado; a aplicação interna foi extraída e auditada, em vez de inferir o seu conteúdo pelo nome do ficheiro.
+Fonte de referência: `porquinho_financeiro_v16_3_centro_analitico_compacto.html`. Este documento e a matriz executável registam os destinos funcionais atribuídos aos conteúdos identificados durante a análise do projecto. A cobertura dos títulos não deve ser confundida com uma auditoria integral de cada comportamento interno nem com a migração campo a campo de todos os dados.
 
 ## O que existia na origem
 
@@ -214,7 +214,7 @@ As partes que atravessam mais de um domínio foram divididas e aparecem em `rela
 
 ## Inventário exacto de cabeçalhos e painéis
 
-Além das descrições de domínio, o código mantém uma lista dos **150 cabeçalhos e títulos de painel distintos** encontrados no HTML/JavaScript V16.3. Cada título está atribuído a um único módulo e aparece na secção “Conteúdos originais identificados” dentro do módulo correspondente. Os títulos que eram templates dinâmicos no código são apresentados com nomes descritivos, porque o texto final depende dos dados do dispositivo.
+Além das descrições de domínio, o código mantém uma lista dos **150 cabeçalhos e títulos de painel distintos** catalogados durante a análise. Cada título tem um destino único na matriz de auditoria. Esta lista permanece no código e nesta documentação apenas para rastreabilidade; não é renderizada como uma lista no produto. Os módulos mostram formulários, controlos, cálculos e gestores operacionais no lugar do inventário textual.
 
 O teste de distribuição verifica a contagem de 150 títulos, a unicidade e a presença de pelo menos um título em cada módulo.
 
