@@ -11,7 +11,8 @@ export function createCreditCard(input) {
   if (!Number.isInteger(input.closingDay) || input.closingDay < 1 || input.closingDay > 31 || !Number.isInteger(input.dueDay) || input.dueDay < 1 || input.dueDay > 31) throw new RangeError("Fechamento e vencimento devem estar entre 1 e 31.");
   const purpose = input.purpose ?? "general";
   const revolvingMonthlyPercent = Number(input.revolvingMonthlyPercent ?? 0);
-  const lateFeeCents = input.lateFeeCents === undefined || input.lateFeeCents === null ? 0 : cents(input.lateFeeCents);
+  const lateFeeCents = Number(input.lateFeeCents ?? 0);
+  if (!Number.isSafeInteger(lateFeeCents) || lateFeeCents < 0) throw new RangeError("A multa por atraso deve ser um valor inteiro não negativo em centavos.");
   if (!Number.isFinite(revolvingMonthlyPercent) || revolvingMonthlyPercent < 0 || revolvingMonthlyPercent > 100) throw new RangeError("A taxa rotativa mensal deve estar entre 0% e 100%.");
   if (!["general","online","in-person","reserve"].includes(purpose)) throw new TypeError("Finalidade do cartão inválida.");
   return {
