@@ -248,7 +248,7 @@ function workspaceField(field,record={}){
  const required=field.required?" required":"";
  const id="workspace-field-"+field.key;
  let control="";
- if(field.type==="category")control='<select id="'+id+'" name="'+field.key+'"'+required+'><option value="">Seleccionar categoria</option>'+TRANSACTION_CATEGORIES.map(option=>'<option value="'+esc(option[0])+'"'+(String(value)===String(option[0])?" selected":"")+' >'+esc(option[1])+'</option>').join("")+'</select>';
+ if(field.type==="category"||["category","categoryId","categoryName","expenseCategory"].includes(field.key))control='<select id="'+id+'" name="'+field.key+'"'+required+'><option value="">Seleccionar categoria</option>'+TRANSACTION_CATEGORIES.map(option=>'<option value="'+esc(option[0])+'"'+(String(value)===String(option[0])?" selected":"")+' >'+esc(option[1])+'</option>').join("")+'</select>';
  else if(field.type==="select")control='<select id="'+id+'" name="'+field.key+'"'+required+'><option value="">Seleccionar</option>'+(field.options??[]).map(o=>'<option value="'+esc(o[0])+'"'+(String(value)===String(o[0])?" selected":"")+'>'+esc(o[1])+'</option>').join("")+'</select>';
  else if(field.type==="multiselect"){const selected=new Set(Array.isArray(value)?value:[]);control='<div class="workspace-choice-list" role="group" aria-label="'+esc(field.label)+'">'+(field.options??[]).map((o,index)=>'<label class="workspace-choice" for="'+id+'-'+index+'"><input id="'+id+'-'+index+'" type="checkbox" name="'+field.key+'" value="'+esc(o[0])+'"'+(selected.has(o[0])?" checked":"")+'><span>'+esc(o[1])+'</span></label>').join("")+'</div>';}
  else if(field.type==="checkbox")control='<input id="'+id+'" name="'+field.key+'" type="checkbox" value="true"'+(value?" checked":"")+'>';
