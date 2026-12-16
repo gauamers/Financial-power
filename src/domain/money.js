@@ -1,7 +1,8 @@
 export function toCents(value) {
   if (typeof value === "number" && Number.isFinite(value)) return Math.round(value * 100);
   if (typeof value !== "string" || !value.trim()) throw new TypeError("Valor monetário inválido.");
-  const normalized = value.trim().replace(/R\$\s?/i, "").replace(/\./g, "").replace(",", ".");
+  const raw = value.trim().replace(/R\$\s?/i, "").replace(/\s/g, "");
+  const normalized = raw.includes(",") ? raw.replace(/\./g, "").replace(",", ".") : raw;
   const amount = Number(normalized);
   if (!Number.isFinite(amount)) throw new TypeError("Valor monetário inválido.");
   return Math.round(amount * 100);

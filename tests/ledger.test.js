@@ -37,3 +37,10 @@ test("rejects impossible calendar dates instead of normalising them",()=>{
   assert.equal(isISODate("2026-02-29"),false);
   assert.throws(()=>createTransaction({type:"expense",amountCents:100,date:"2026-02-31",accountId:"a"}));
 });
+
+test("parses HTML decimal-point inputs and Brazilian grouped currency", () => {
+  assert.equal(toCents("5.50"), 550);
+  assert.equal(toCents("1234.56"), 123456);
+  assert.equal(toCents("1.234,56"), 123456);
+  assert.equal(toCents("R$ 1.234,56"), 123456);
+});
