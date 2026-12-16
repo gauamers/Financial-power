@@ -24,7 +24,8 @@ jobs:
           node --check js/porquinho-v15.js
           node --check js/financial-engine.js
           node --check js/porquinho-v16.js
+          node --check js/navigation-hub.js
       - name: Verify site integration and script order
-        run: node --test tests/site-integration.test.js
+        run: node --test tests/site-integration.test.js tests/navigation-hub.test.js
       - name: Run financial engine tests
         run: node --test tests/financial-engine.test.js

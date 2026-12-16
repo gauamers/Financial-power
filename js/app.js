@@ -392,7 +392,13 @@ document.addEventListener('change',e=>{if(e.target.id==='subscriptionCategory'){
 document.addEventListener('input',e=>{if(e.target.id==='goalDistributeAmount')updateAllocationPreview();if(e.target.matches('.field,textarea')){e.target.classList.remove('typing-now');void e.target.offsetWidth;e.target.classList.add('typing-now');clearTimeout(e.target._typingTimer);e.target._typingTimer=setTimeout(()=>e.target.classList.remove('typing-now'),260)}});
 
 // First-use walkthrough: a single onboarding flag lives in the same local data store.
-if(!state.settings.onboardingComplete){setTimeout(()=>startTutorial(true),450)}
+if(!state.settings.profileSetupComplete){
+ setTimeout(()=>{
+  const hasRecords=(state.transactions||[]).length||(state.pendingIncome||[]).length||(state.incomeSources||[]).length||(state.goals||[]).length||(state.plannedPayments||[]).length||Number(state.settings?.opening?.checking)||Number(state.settings?.opening?.savings)||Number(state.settings?.salary?.amountCents)||(state.advancedFinance?.creditCards||[]).length;
+  if(!hasRecords&&window.PORQUINHO_NAV?.isFreshProfile())switchView('settings');
+  else if(!state.settings.onboardingComplete)startTutorial(true);
+ },450);
+}else if(!state.settings.onboardingComplete){setTimeout(()=>startTutorial(true),450)}
 
 
 

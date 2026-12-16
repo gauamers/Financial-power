@@ -20,26 +20,39 @@
   <link rel="stylesheet" href="css/layers/v16-analysis-components.css">
   <link rel="stylesheet" href="css/layers/v16-3-controls.css">
   <link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/navigation-hub.css">
 </head>
 <body>
 <div class="app">
-  <aside class="sidebar">
-    <div class="brand"><div class="brand-mark">🐷</div><div><strong>PORQUINHO</strong><small>Sistema financeiro pessoal</small></div></div>
-    <div class="nav-label">Painel pessoal</div>
-    <nav class="nav" aria-label="Navegação principal">
-      <button class="active" data-view="dashboard" data-nav-group="panel"><span class="nav-icon">◫</span><span>Painel</span></button>
-      <button data-view="movements" data-nav-group="movements"><span class="nav-icon">⇄</span><span>Movimentações</span><span class="nav-count" id="pendingNavCount" hidden>0</span></button>
-      <button data-view="planning" data-nav-group="planning"><span class="nav-icon">▤</span><span>Planejamento</span></button>      <button data-view="income" data-nav-group="income"><span class="nav-icon">↗</span><span>Renda</span></button>
-      <button data-view="vault" data-nav-group="vault"><span class="nav-icon">◇</span><span>Cofre</span></button>
-      <button data-view="settings" data-nav-group="settings"><span class="nav-icon">⚙</span><span>Ajustes</span></button>
-    </nav>
-    <div class="sidebar-bottom"><div class="storage-card"><div class="storage-row"><i class="storage-dot" id="storageDot"></i><strong id="storageLabel">Salvamento local ativo</strong></div><p>Os dados ficam neste navegador e neste dispositivo. Use o backup JSON para transferir ou proteger seus registros.</p></div></div>
-  </aside>
+  <aside class="sidebar" id="appSidebar" aria-label="Menu principal">
+<div class="brand"><div class="brand-mark" aria-hidden="true">P</div><div class="brand-copy"><strong>PORQUINHO</strong><small>FINANÇAS PESSOAIS</small></div><button class="sidebar-collapse" type="button" data-action="toggle-sidebar" aria-label="Recolher menu">‹</button></div>
+<div class="nav-scroll">
+<div class="nav-label">Início</div><nav class="nav" aria-label="Início"><button class="active" type="button" data-nav-module="dashboard" data-nav-group="panel" title="Visão geral"><span class="nav-icon">◫</span><span>Visão geral</span></button></nav>
+<div class="nav-label">Registros</div><nav class="nav" aria-label="Registros financeiros">
+<button type="button" data-nav-module="movements" data-nav-group="movements" title="Movimentações"><span class="nav-icon">⇄</span><span>Movimentações</span><span class="nav-count" id="pendingNavCount" hidden>0</span></button>
+<button type="button" data-nav-module="accounts" data-nav-group="accounts" title="Contas"><span class="nav-icon">▣</span><span>Contas</span></button>
+<button type="button" data-nav-module="income" data-nav-group="income" title="Entradas"><span class="nav-icon">↗</span><span>Entradas</span></button>
+<button type="button" data-nav-module="expenses" data-nav-group="expenses" title="Despesas"><span class="nav-icon">↘</span><span>Despesas</span></button>
+<button type="button" data-nav-module="cards" data-nav-group="cards" title="Cartões"><span class="nav-icon">▤</span><span>Cartões</span></button></nav>
+<div class="nav-label">Organização</div><nav class="nav" aria-label="Organização financeira">
+<button type="button" data-nav-module="vault" data-nav-group="vault" title="Cofre"><span class="nav-icon">◇</span><span>Cofre</span></button>
+<button type="button" data-nav-module="goals" data-nav-group="goals" title="Metas"><span class="nav-icon">◎</span><span>Metas</span></button>
+<button type="button" data-nav-module="budget" data-nav-group="budget" title="Orçamento"><span class="nav-icon">▥</span><span>Orçamento</span></button>
+<button type="button" data-nav-module="planning" data-nav-group="planning" title="Planejamento"><span class="nav-icon">▧</span><span>Planejamento</span></button>
+<button type="button" data-nav-module="routines" data-nav-group="planning" title="Rotinas"><span class="nav-icon">◷</span><span>Rotinas</span></button></nav>
+<div class="nav-label">Análise</div><nav class="nav" aria-label="Análise financeira">
+<button type="button" data-nav-module="forecast" data-nav-group="forecast" title="Previsões"><span class="nav-icon">⌁</span><span>Previsões</span></button>
+<button type="button" data-nav-module="intelligence" data-nav-group="intelligence" title="Inteligência"><span class="nav-icon">✧</span><span>Inteligência</span></button></nav></div>
+<div class="sidebar-bottom"><div class="sidebar-utility">
+<button type="button" data-nav-module="settings" data-nav-group="settings" title="Configuração"><span class="nav-icon">⚙</span><span>Configuração</span></button>
+<button type="button" data-nav-module="tutorials" data-action="open-tutorial-center" data-nav-group="tutorials" title="Tutoriais"><span class="nav-icon">▤</span><span>Tutoriais</span><span class="nav-trailing">⌄</span></button></div>
+<div class="storage-card compact-storage"><div class="storage-row"><i class="storage-dot" id="storageDot"></i><strong id="storageLabel">Salvamento local ativo</strong></div></div></div></aside>
+<div class="sidebar-scrim" id="sidebarScrim" data-action="close-sidebar" aria-hidden="true"></div>
 
   <main class="main">
     <header class="topbar">
-      <div class="topbar-left"><div><div class="eyebrow">FINANÇAS PESSOAIS / <span id="viewCode">RESUMO</span></div><h1 class="page-title" id="pageTitle">Visão geral</h1></div></div>
-      <div class="topbar-right"><div class="topbar-tools" role="group" aria-label="Ferramentas da página"><button type="button" class="btn small ghost" data-action="open-notifications" aria-label="Central de alertas"><span class="topbar-action-icon">♧</span><span class="topbar-action-label">Alertas</span><span id="notificationCount" class="nav-count">0</span></button><button type="button" class="btn small ghost" data-action="tutorial"><span class="topbar-action-icon">?</span><span class="topbar-action-label">Guia de uso</span></button></div><div class="save-state" id="saveState">Salvo neste dispositivo</div></div>
+      <div class="topbar-left"><button class="sidebar-toggle" type="button" data-action="toggle-sidebar" aria-label="Abrir menu" aria-expanded="false">☰</button><div><div class="eyebrow">FINANÇAS PESSOAIS / <span id="viewCode">RESUMO</span></div><h1 class="page-title" id="pageTitle">Visão geral</h1></div></div>
+      <div class="topbar-right"><div class="topbar-tools" role="group" aria-label="Ferramentas da página"><button type="button" class="btn small ghost" data-action="open-notifications" aria-label="Central de alertas"><span class="topbar-action-icon">♧</span><span class="topbar-action-label">Alertas</span><span id="notificationCount" class="nav-count">0</span></button></div><div class="save-state" id="saveState">Salvo neste dispositivo</div></div>
     </header>
 
     <div class="period-control global-period-control"><button type="button" id="prevMonth" aria-label="Mês anterior">‹</button><input type="month" id="monthPicker" aria-label="Mês de referência"><button type="button" id="nextMonth" aria-label="Próximo mês">›</button></div>
@@ -128,14 +141,14 @@
 
     <section class="view" id="view-vault">
       <div class="welcome"><div><h2>Cofre</h2><p>Gestão de reservas, cofrinhos e objectivos de poupança. Aportes e resgates feitos aqui geram um único registo correspondente no livro de movimentações.</p></div></div>
-      <div id="vaultAccounts" class="grid account-grid"></div>
+      <div id="vaultAccounts" class="grid account-grid"></div><div id="vaultOverviewMount"></div>
       <div class="section-heading"><div><h3>Objectivos de poupança</h3><p>Crie até 10 cofrinhos, defina prioridades e acompanhe quanto já foi protegido em cada finalidade.</p></div><button class="btn primary" data-action="new-goal">＋ Criar cofrinho</button></div><div id="goalList" class="goal-grid"></div><div id="pfxWishlistHost"></div><div class="panel" id="vaultAllocator" style="margin-top:14px"></div>
       <div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3 class="panel-title">Movimentos recentes do cofrinho</h3><p class="panel-subtitle">Aportes e resgates registados uma vez no livro financeiro.</p></div></div><div id="vaultHistory" class="inline-list"></div></div>
     </section>
 
     <section class="view" id="view-settings">
       <div class="welcome"><div><h2>Configurações</h2><p>Personalize a base do sistema, as categorias e a forma como os seus dados são guardados.</p></div></div>
-      <div class="grid settings-grid">
+      <div id="initialSetupPanel" class="initial-setup-panel"></div><div class="grid settings-grid">
         <div class="panel" id="incomeSettingsSourcePanel" style="grid-column:1/-1"><div class="panel-head"><div><h3 class="panel-title">Fontes de renda e calendário de recebimentos</h3><p class="panel-subtitle">Cadastre cada origem de dinheiro, defina a frequência e a data em que o pagamento costuma acontecer. A previsão fica separada do saldo real até cada recebimento ser confirmado.</p></div><span class="tag">Cadastro central</span></div><div id="incomeSettingsFormMount"></div><div class="divider"></div><div id="incomeSettingsListMount"></div></div>
         <div class="panel"><div class="panel-head"><div><h3 class="panel-title">Saldos de abertura</h3><p class="panel-subtitle">Ponto de partida para o livro de movimentações. Não é uma movimentação mensal.</p></div></div><form id="openingForm" class="form-grid"><div class="form-field"><label for="openingChecking">Conta principal</label><input class="field" id="openingChecking" type="number" step="0.01" min="0"></div><div class="form-field"><label for="openingSavings">Cofrinho / reserva</label><input class="field" id="openingSavings" type="number" step="0.01" min="0"></div><div class="form-field full"><button class="btn" type="submit">Atualizar saldos de abertura</button></div></form><div class="modal-note">Altere estes valores apenas quando estiver a definir o ponto inicial do acompanhamento ou corrigindo um saldo inicial. Alterá-los afeta os saldos atuais e históricos calculados.</div></div>
       </div>
@@ -144,7 +157,13 @@
       <div class="panel" style="margin-top:14px;border-color:rgba(255,133,140,.2)"><div class="panel-head"><div><h3 class="panel-title">Zona de risco</h3><p class="panel-subtitle">Apagar os dados é irreversível neste navegador. Exporte um backup antes.</p></div></div><button class="btn danger" data-action="reset-data">Apagar todos os dados locais</button></div>
       <p class="footer-note">Porquinho V15 · Sistema financeiro pessoal de organização. Não acede à sua conta bancária, não verifica transações automaticamente e não substitui um extrato bancário.</p>
     </section>
-  </main>
+  
+<section class="view" id="view-accounts"><div class="welcome"><div><h2>Contas</h2><p>Dinheiro acompanhado em cada conta. Transferências alteram a distribuição, mas não viram renda nem despesa.</p></div><span class="module-kicker">SALDOS E LIQUIDEZ</span></div><div id="accountsMount"></div><div class="panel module-explainer"><h3>Como interpretar os saldos</h3><p>O saldo deriva do valor de abertura e das movimentações confirmadas. Previsões, entradas pendentes e limites de cartão não são dinheiro disponível.</p></div></section>
+<section class="view" id="view-cards"><div class="welcome"><div><h2>Cartões</h2><p>Limites, compras parceladas, faturas e compromissos. O pagamento liquida a dívida sem registrar a despesa duas vezes.</p></div><span class="module-kicker">CRÉDITO E FATURAS</span></div><div id="cardsMount"></div></section>
+<section class="view" id="view-goals"><div class="welcome"><div><h2>Metas</h2><p>Transforme objectivos em valores, prazos e aportes. O progresso precisa ter cobertura no saldo do Cofre.</p></div><span class="module-kicker">OBJECTIVOS E PRIORIDADES</span></div><div id="goalsMount"></div></section>
+<section class="view" id="view-budget"><div class="welcome"><div><h2>Orçamento</h2><p>Defina limites por categoria, compare planeado com realizado e detecte desvios antes que consumam a margem do mês.</p></div><span class="module-kicker">LIMITES E DISTRIBUIÇÃO</span></div><div id="budgetMount" class="grid panel-grid equal"></div></section>
+<section class="view" id="view-forecast"><div class="welcome"><div><h2>Previsões</h2><p>Leitura prospectiva do caixa, faixas de incerteza e cenários ajustáveis. Simulações não alteram os registos.</p></div><span class="module-kicker">HORIZONTE DE 12 MESES</span></div><div id="forecastMount"></div></section>
+<section class="view" id="view-intelligence"><div class="welcome"><div><h2>Inteligência financeira</h2><p>Diagnóstico de consistência, comportamento, riscos e evolução do resultado. Factos e estimativas permanecem separados.</p></div><span class="module-kicker">DIAGNÓSTICO E EVOLUÇÃO</span></div><div id="intelligenceMount"></div></section>  </main>
 </div>
 
 <div class="tutorial-backdrop" id="tutorialBackdrop" aria-hidden="true"><div class="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle"><div id="tutorialContent"></div><div class="tutorial-progress" id="tutorialProgress"></div><div class="tutorial-controls"><button type="button" class="tutorial-skip" data-action="tutorial-skip">Sair do guia</button><div><button type="button" class="btn" data-action="tutorial-back">Voltar</button><button type="button" class="btn primary" data-action="tutorial-next">Próximo passo →</button></div></div></div></div>
@@ -172,6 +191,7 @@
 <script src="js/financial-engine.js"></script>
 <script src="js/porquinho-v16.js"></script>
 <script src="js/responsive.js"></script>
+<script src="js/navigation-hub.js"></script>
 </body>
 </html>
 

@@ -1,0 +1,8 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),index=fs.readFileSync(path.join(root,'index.html'),'utf8'),js=fs.readFileSync(path.join(root,'js/navigation-hub.js'),'utf8');
+test('sidebar contém quinze destinos distintos e não mostra perfil',()=>{const a=[...index.matchAll(/data-nav-module="([^"]+)"/g)].map(x=>x[1]);assert.equal(a.length,15);assert.equal(new Set(a).size,15);assert.ok(index.includes('data-action="open-tutorial-center"'));assert.doesNotMatch(index,/profile-avatar|profile-photo|avatar-profile|Perfil do utilizador/i)});
+test('seis novas áreas têm vistas e pontos de montagem próprios',()=>{['accounts','cards','goals','budget','forecast','intelligence'].forEach(x=>assert.ok(index.includes('id="view-'+x+'"')));['accountsMount','cardsMount','goalsMount','budgetMount','forecastMount','intelligenceMount'].forEach(x=>assert.ok(index.includes('id="'+x+'"')))});
+test('previsões e inteligência usam o motor financeiro partilhado',()=>{assert.match(js,/PORQUINHO_FINANCIAL_ENGINE/);assert.match(js,/simulateScenario/);assert.match(js,/riskSignals/);assert.match(js,/profileSetupComplete/)});
+test('biblioteca oferece dez tutoriais por assunto',()=>{['general','work','saving','critical','forecast','cards','gains','accounts','budget','goals'].forEach(x=>assert.ok(js.includes("id:'"+x+"'")));assert.match(js,/run-topic-tutorial/)});
+test('camada visual tem drawer móvel, paleta clara e sidebar recolhível',()=>{const css=fs.readFileSync(path.join(root,'css/navigation-hub.css'),'utf8');assert.match(css,/Pine & Ivory/);assert.match(css,/sidebar-collapsed/);assert.match(css,/sidebar-scrim/);assert.match(css,/translateX\(-105%\)/)});

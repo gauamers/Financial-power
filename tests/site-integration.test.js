@@ -9,7 +9,7 @@ const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 test('index.html carrega todas as folhas CSS locais', () => {
   const links = [...index.matchAll(/<link[^>]+href="([^"]+\.css)"/g)].map(x => x[1]);
-  assert.equal(links.length, 7);
+  assert.equal(links.length, 8);
   links.forEach(file => assert.ok(fs.existsSync(path.join(root, file)), 'CSS inexistente: ' + file));
 });
 
@@ -21,7 +21,8 @@ test('ordem de scripts preserva dependências e motor transversal', () => {
     'js/porquinho-v15.js',
     'js/financial-engine.js',
     'js/porquinho-v16.js',
-    'js/responsive.js'
+    'js/responsive.js',
+    'js/navigation-hub.js'
   ]);
   scripts.forEach(file => assert.ok(fs.existsSync(path.join(root, file)), 'JavaScript inexistente: ' + file));
 });
@@ -36,6 +37,7 @@ test('OUTEXT declara viewport seguro e carrega a camada responsiva por último',
   assert.match(index, /href="css\/responsive\.css"/);
   assert.match(index, /src="js\/responsive\.js"/);
   assert.ok(index.indexOf('js/responsive.js') > index.indexOf('js/porquinho-v16.js'));
+  assert.ok(index.indexOf('js/navigation-hub.js') > index.indexOf('js/responsive.js'));
 });
 
 test('OUTEXT cobre reflow móvel, horizontal, tablet, quadrado, desktop compacto e ultrawide', () => {
