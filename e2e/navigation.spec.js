@@ -1,3 +1,9 @@
+async function chooseCustomSelect(scope, sourceSelector, value) {
+  const field=scope.locator(sourceSelector).locator("xpath=..");
+  await field.locator(".custom-select-trigger").click();
+  await field.locator('.custom-select-option[data-value="'+value+'"]').click();
+}
+
 import { test, expect } from "@playwright/test";
 
 const EXPECTED_MODULES = [
@@ -161,11 +167,11 @@ test("project expenses and asset revaluations are available as domain operations
   await page.locator('#module-nav [data-module="credit-assets"]').click();
   await page.locator("[data-add-asset]").click();
   await page.locator('#record-form [name="name"]').fill("Computador");
-  await page.locator('#record-form [name="kind"]').selectOption("equipment");
+  await chooseCustomSelect(page.locator("#record-form"), '[name="kind"]', "equipment");
   await page.locator('#record-form [name="acquiredAt"]').fill("2026-11-01");
   await page.locator('#record-form [name="acquisitionValue"]').fill("2500");
   await page.locator('#record-form [name="currentValue"]').fill("2500");
-  await page.locator('#record-form [name="accountId"]').selectOption("cash");
+  await chooseCustomSelect(page.locator("#record-form"), '[name="accountId"]', "cash");
   await page.locator("#record-form .primary-button").click();
 
   await page.locator("[data-revalue-asset]").click();
@@ -194,7 +200,7 @@ test("shopping stock purchase writes a ledger expense and price history", async 
  await page.locator('#module-nav [data-module="shopping"]').click();
  await page.locator('[data-workspace-add="workspace.marketProducts"]').click();
  await page.locator('#workspace-form [name="name"]').fill("Arroz");
- await page.locator('#workspace-form [name="unit"]').selectOption("kg");
+ await chooseCustomSelect(page.locator("#workspace-form"), '[name="unit"]', "kg");
  await page.locator('#workspace-form button[type="submit"]').click();
  await page.locator("[data-stock-purchase]").click();
  await page.locator('#stock-form [name="quantity"]').fill("2");
@@ -238,7 +244,7 @@ test("30-option checklist supports selection, persistence, editing and deletion"
   await card.locator('[data-workspace-add="workspace.lifeAdminChecklist"]').click();
   const form=page.locator("#workspace-form");
   await form.locator('[name="title"]').fill("Revisão de teste visual");
-  await form.locator('[name="category"]').selectOption("housing");
+  await chooseCustomSelect(form, '[name="category"]', "housing");
   await expect(form.locator(".workspace-choice")).toHaveCount(30);
   await form.locator('[name="checklistTags"][value="essential"]').check();
   await form.locator('[name="checklistTags"][value="monthly"]').check();
