@@ -275,3 +275,20 @@ test("30-option checklists fit the mobile viewport and remain usable", async ({ 
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
   expect(errors).toEqual([]);
 });
+
+
+test("invalid backup feedback uses a non-blocking accessible notice", async ({ page }) => {
+  const dialogs=[];
+  page.on("dialog",dialog=>{dialogs.push(dialog.type());return dialog.dismiss();});
+  await page.goto("/");
+  await page.locator("#menu-toggle").click();
+  await page.locator('#module-nav [data-module="administration"]').click();
+  await page.locator("#import-file").setInputFiles({
+    name:"backup-invalido.json",
+    mimeType:"application/json",
+    buffer:Buffer.from("{ isto não é JSON }")
+  });
+  await expect(page.locator("#app-notice")).toBeVisible();
+  await expect(page.locator("#app-notice")).toContainText("Importação recusada");
+  expect(dialogs).toEqual([]);
+});
