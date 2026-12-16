@@ -273,3 +273,12 @@ test("transaction categories have unique stable identifiers and cover both sides
   assert.ok(TRANSACTION_CATEGORIES.some(([id])=>id==="other"));
   assert.ok(TRANSACTION_CATEGORIES.some(([id])=>id==="other-income"));
 });
+
+import { createTransaction } from "../src/domain/core/ledger.js";
+
+test("ledger transactions persist validated payment methods while keeping legacy transactions compatible", () => {
+  const base = { type:"expense", status:"confirmed", amountCents:1250, date:"2026-12-16", accountId:createEmptyState().accounts[0].id, description:"Compra" };
+  assert.equal(createTransaction({...base,paymentMethod:"pix"}).paymentMethod,"pix");
+  assert.equal(createTransaction(base).paymentMethod,null);
+  assert.throws(()=>createTransaction({...base,paymentMethod:"cryptocurrency"}),/Meio de pagamento inválido/);
+});
