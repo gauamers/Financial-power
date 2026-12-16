@@ -182,7 +182,7 @@ export function receiveInventoryBatch(state,{productId,productName,batchCode,qua
   if(!Number.isSafeInteger(totalCents)||totalCents<=0)throw new RangeError("Custo total inválido.");
   const batch={id:uid(),productId,productName,batchCode:String(batchCode).trim(),quantityReceived:quantity,quantityRemaining:quantity,unit,receivedDate,expiryDate,unitCostCents,store:String(store??""),minimumQuantity,createdAt:new Date().toISOString()};
   const transaction=createTransaction({id:"inventory-purchase-"+batch.id,type:"expense",status:"confirmed",amountCents:totalCents,date:receivedDate,accountId,description:"Entrada de stock · "+productName+" · Lote "+batch.batchCode,categoryId:"shopping",stockProductId:productId});
-  const movement={id:uid(),productId,productName,quantityDelta:quantity,movement:"purchase",batchId:batch.id,batchCode:batch.batchCode,minimumQuantity,unit,date:receivedDate,unitPriceCents,store,transactionId:transaction.id,createdAt:new Date().toISOString()};
+  const movement={id:uid(),productId,productName,quantityDelta:quantity,movement:"purchase",batchId:batch.id,batchCode:batch.batchCode,minimumQuantity,unit,date:receivedDate,unitPriceCents:unitCostCents,store,transactionId:transaction.id,createdAt:new Date().toISOString()};
   const next=appendAudit({...state,transactions:[...state.transactions,transaction],financialWorkspace:{...state.financialWorkspace,inventoryBatches:[...batches,batch],productStock:[...state.financialWorkspace.productStock,movement]}},"inventory-batch-received","inventoryBatches",batch.id,{productId,batchCode:batch.batchCode,quantity,expiryDate,transactionId:transaction.id});
   return {...next,result:{batch,transaction,movement}};
 }
