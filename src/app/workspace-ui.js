@@ -307,6 +307,34 @@ function renderPanel(state, spec) {
     '<div class="workspace-record-list">' + (rows || '<div class="workspace-empty"><strong>Esta área está pronta para uso.</strong><span>Adicione o primeiro registo para começar a acompanhar estes dados.</span></div>') + '</div></section>';
 }
 
+
+function renderIntelligenceAnalyticsTool(state, month) {
+  const all=(state.transactions??[]).filter(tx=>tx.status==="confirmed"&&tx.type==="expense"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(tx.date));
+  const reference=/^\\d{4}-\\d{2}$/.test(month)?month:new Date().toISOString().slice(0,7);
+  const monthExpenses=all.filter(tx=>tx.date.startsWith(reference));
+  const total=items=>items.reduce((sum,tx)=>sum+tx.amountCents,0);
+  const previousDate=new Date(reference+"-01T00:00:00.000Z");previousDate.setUTCMonth(previousDate.getUTCMonth()-1);
+  const previous=previousDate.toISOString().slice(0,7);
+  const previousTotal=total(all.filter(tx=>tx.date.startsWith(previous)));
+  const currentTotal=total(monthExpenses);
+  const variation=previousTotal>0?((currentTotal-previousTotal)/previousTotal)*100:null;
+  const threshold=Number(state.financialWorkspace?.alertRules?.smallExpenseCents??2500);
+  const cutoff=new Date();cutoff.setUTCDate(cutoff.getUTCDate()-30);
+  const cutoffKey=cutoff.toISOString().slice(0,10);
+  const small=all.filter(tx=>tx.date>=cutoffKey&&tx.amountCents<=threshold);
+  const categories=new Map();
+  for(const tx of monthExpenses){const key=tx.categoryId||"Sem categoria";categories.set(key,(categories.get(key)||0)+tx.amountCents);}
+  const ranking=[...categories.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const categoryRows=ranking.map(([name,value],index)=>'<tr><td>'+(index+1)+'. '+esc(name)+'</td><td class="right">'+money(value)+'</td><td class="right">'+(currentTotal?Math.round(value/currentTotal*100):0)+'%</td></tr>').join("");
+  const weeks=[];
+  for(let start=1;start<=31;start+=7){const end=Math.min(31,start+6);const rows=monthExpenses.filter(tx=>{const day=Number(tx.date.slice(8,10));return day>=start&&day<=end;});if(rows.length)weeks.push({label:String(start).padStart(2,"0")+"–"+String(end).padStart(2,"0"),count:rows.length,value:total(rows)});}
+  const weekRows=weeks.map(row=>'<tr><td>'+row.label+'</td><td class="right">'+row.count+'</td><td class="right">'+money(row.value)+'</td></tr>').join("");
+  const trend=[];
+  for(let offset=5;offset>=0;offset--){const date=new Date(reference+"-01T00:00:00.000Z");date.setUTCMonth(date.getUTCMonth()-offset);const key=date.toISOString().slice(0,7);trend.push({month:key,value:total(all.filter(tx=>tx.date.startsWith(key)))});}
+  const trendRows=trend.map(row=>'<tr><td>'+row.month+'</td><td class="right">'+money(row.value)+'</td></tr>').join("");
+  return '<section class="workspace-card workspace-calculator"><header class="workspace-card-head"><div><p class="eyebrow">LEITURA DOS GASTOS</p><h2>Indicadores e padrões de consumo</h2><p>Somente despesas confirmadas entram nesta análise. Transferências, previsões e compras ainda não confirmadas ficam de fora.</p></div></header><div class="workspace-result-metrics"><span>Despesas do mês <b>'+money(currentTotal)+'</b></span><span>Ticket médio <b>'+money(monthExpenses.length?Math.round(currentTotal/monthExpenses.length):0)+'</b></span><span>Pequenos gastos · 30 dias <b>'+money(total(small))+'</b></span><span>Quantidade de pequenos gastos <b>'+small.length+'</b></span></div><div class="workspace-form-grid"><section><h3>Variação do custo acompanhado</h3><p>'+ (variation===null?'Sem mês anterior comparável.':(variation>0?'+':'')+variation.toFixed(1).replace(".",",")+'% em relação a '+previous)+'</p><small>Referência seleccionada: '+esc(reference)+'</small></section><section><h3>Ranking de categorias</h3><div class="table-wrap"><table><thead><tr><th>Categoria</th><th class="right">Total</th><th class="right">Peso</th></tr></thead><tbody>'+(categoryRows||'<tr><td colspan="3">Sem despesas confirmadas.</td></tr>')+'</tbody></table></div></section><section><h3>Resumo semanal · blocos de 7 dias</h3><div class="table-wrap"><table><thead><tr><th>Dias</th><th class="right">Movimentos</th><th class="right">Total</th></tr></thead><tbody>'+(weekRows||'<tr><td colspan="3">Sem actividade neste mês.</td></tr>')+'</tbody></table></div></section><section><h3>Evolução das despesas · 6 meses</h3><div class="table-wrap"><table><thead><tr><th>Mês</th><th class="right">Despesas</th></tr></thead><tbody>'+trendRows+'</tbody></table></div></section></div></section>';
+}
+
 function renderForecastTool(state) {
   const tx = (state.transactions ?? []).filter(item => item.status === "confirmed" && item.type !== "transfer");
   const now = new Date();
@@ -365,7 +393,7 @@ function renderStockOperationsTool(state) {
 export function renderWorkspace(state, moduleId, month) {
   if (!MODULES.some(module => module.id === moduleId)) return "";
   const panels = (WORKSPACE_PANELS[moduleId] ?? []).map(spec => renderPanel(state, spec)).join("");
-  const extra = moduleId === "intelligence" ? renderForecastTool(state) :
+  const extra = moduleId === "intelligence" ? renderIntelligenceAnalyticsTool(state, month) + renderForecastTool(state) :
     moduleId === "budget" ? renderBudgetTool(state, month) :
     moduleId === "routines" ? renderRecurringBatchTool() :
     moduleId === "shopping" ? renderStockOperationsTool(state) :
