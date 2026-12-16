@@ -197,7 +197,7 @@ export function recordStockMovement(state, {
   });
 }
 
-export function forecastCashFlow(state, { months = 6, incomePercent = 0, expensePercent = 0 } = {}) {
+export function forecastCashFlow(state, { months = 6, incomePercent = 0, expensePercent = 0, referenceIncomeCents = null } = {}) {
   if (!Number.isInteger(months) || months < 1 || months > 36) throw new RangeError("Horizonte deve ter entre 1 e 36 meses.");
   if (![incomePercent, expensePercent].every(value => Number.isFinite(value) && value >= -100 && value <= 500)) {
     throw new RangeError("Variações devem estar entre -100% e 500%.");
@@ -218,7 +218,10 @@ export function forecastCashFlow(state, { months = 6, incomePercent = 0, expense
   const populated = history.filter(row => row.incomeCents > 0 || row.expenseCents > 0);
   const recent = history.slice(-6);
   const avg = key => recent.reduce((sum, row) => sum + row[key], 0) / recent.length;
-  const averageIncomeCents = avg("incomeCents");
+  if (referenceIncomeCents !== null && (!Number.isSafeInteger(referenceIncomeCents) || referenceIncomeCents < 0)) throw new RangeError("Rendimento de referência inválido.");
+  const historicalIncomeCents = avg("incomeCents");
+  const incomeBasis = populated.some(row => row.incomeCents > 0) ? "history" : referenceIncomeCents > 0 ? "profile" : "history";
+  const averageIncomeCents = incomeBasis === "profile" ? referenceIncomeCents : historicalIncomeCents;
   const averageExpenseCents = avg("expenseCents");
   const balances = Object.values((awaitlessBalances(state)));
   let projectedCents = balances.reduce((sum, value) => sum + value, 0);
@@ -231,7 +234,7 @@ export function forecastCashFlow(state, { months = 6, incomePercent = 0, expense
     projection.push({ month: iso(date).slice(0, 7), incomeCents: adjustedIncome, expenseCents: adjustedExpense, netCents: adjustedIncome - adjustedExpense, projectedBalanceCents: projectedCents });
   }
   return {
-    history, projection, averageIncomeCents: Math.round(averageIncomeCents),
+    history, projection, incomeBasis, averageIncomeCents: Math.round(averageIncomeCents),
     averageExpenseCents: Math.round(averageExpenseCents), sampleMonths: populated.length,
     confidence: populated.length >= 6 ? "moderate" : populated.length >= 3 ? "low" : "insufficient",
     finalBalanceCents: projectedCents
