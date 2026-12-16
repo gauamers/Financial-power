@@ -167,6 +167,9 @@ test("learning centre contains a distinct guide for every operational module and
   for (const topic of ["Compras semanais e mensais","Produtos de reposição automática","Comparar o melhor momento para comprar","Cartão de crédito do início ao fim","Empréstimos e financiamentos","Trabalho CLT, freelance e renda variável"]) assert.ok(html.includes(topic));
   assert.match(html, /learning-search/);
   assert.match(html, /Como utilizar/);
+  assert.equal((html.match(/class="learning-area"/g) ?? []).length, 200);
+  assert.match(html, /Como preencher os campos/);
+  assert.match(html, /Deixe-o por preencher/);
 });
 
 
