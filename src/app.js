@@ -44,6 +44,12 @@ const descriptors={
 };
 const titles=Object.fromEntries(MODULES.map(m=>[m.id,m.label]));
 function save(){if(recoveryBlocked)throw Error("Importe um backup válido antes de voltar a gravar.");saveState(state);$("#storage-status").textContent="Salvo neste dispositivo";}
+if(!recoveryBlocked){
+ try{
+  const rollover=rolloverOverdueUtilityBills(state,new Date().toISOString().slice(0,10));
+  if(rollover.auditLog.length>state.auditLog.length){state=rollover;delete state.result;saveState(state);}
+ }catch(error){console.warn("Não foi possível transportar automaticamente as contas vencidas:",error);}
+}
 function panel(title,body,action=""){return '<section class="panel"><div class="panel-head"><h2>'+title+'</h2>'+action+'</div>'+body+'</section>';}
 function rows(items,kind){if(!items?.length)return '<p class="empty-state">Ainda não há registos nesta área.</p>';return items.map(x=>'<div class="data-row"><div><b>'+esc(x.name??x.description??x.id)+'</b><small>'+esc(x.date??x.dueDate??x.expectedDate??x.frequency??x.kind??x.status??"Registo")+'</small></div><strong>'+((x.amountCents??x.targetCents??x.limitCents??x.currentValueCents)!=null?money(x.amountCents??x.targetCents??x.limitCents??x.currentValueCents):"")+'</strong></div>').join("");}
 function fieldHtml([key,label,type,opts]){let input="";if(type==="select"){input='<select name="'+key+'">'+opts.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join("")+'</select>';}else if(type==="account"){input='<select name="'+key+'">'+state.accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join("")+'</select>';}else if(type==="source"){input='<select name="'+key+'">'+state.incomeSources.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join("")+'</select>';}else input='<input name="'+key+'" type="'+(type==="money"?"text":type==="number"?"number":type)+'" '+(type==="money"?'inputmode="decimal" placeholder="0,00"':"")+' required>';
