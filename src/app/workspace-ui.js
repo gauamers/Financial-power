@@ -2,6 +2,7 @@ import { MODULES } from "./module-registry.js";
 import { getCardCycleStatements, analyseSeasonalSpending, inventoryExpiryReport } from "../domain/operations/reconciliation.js";
 
 import { WORKSPACE_PANELS } from "./workspace-panels.js";
+export { WORKSPACE_PANELS };
 
 function getCollection(state, key) {
   if (key.startsWith("workspace.")) return state.financialWorkspace?.[key.slice(10)] ?? [];
