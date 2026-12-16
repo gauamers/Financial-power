@@ -71,6 +71,29 @@ function renderMonthlyBarChart(series, label = "Receitas e despesas confirmadas"
     '</svg><div class="chart-legend"><span><i class="legend-income"></i>Receitas confirmadas</span><span><i class="legend-expense"></i>Despesas confirmadas</span><span class="chart-legend-note">Valores abaixo de cada mês: saldo do período</span></div></div>';
 }
 
+
+function renderNetTrendChart(series) {
+  const values = series.map(item => item.net);
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  const range = Math.max(1, max - min);
+  const x = index => 62 + index * 126;
+  const y = value => 160 - ((value - min) / range) * 112;
+  const points = series.map((item, index) => x(index) + "," + y(item.net)).join(" ");
+  const zeroY = y(0);
+  const dots = series.map((item, index) =>
+    '<circle class="chart-net-dot" cx="' + x(index) + '" cy="' + y(item.net) + '" r="5"><title>' + esc(item.month) + ': ' + money(item.net) + '</title></circle>' +
+    '<text class="chart-month-label" x="' + x(index) + '" y="194" text-anchor="middle">' + esc(item.label) + '</text>'
+  ).join("");
+  return '<div class="visual-chart-wrap"><svg class="visual-chart" viewBox="0 0 760 210" role="img" aria-label="Evolução do resultado líquido nos últimos seis meses">' +
+    '<title>Resultado líquido mensal</title>' +
+    '<line class="chart-gridline" x1="38" y1="48" x2="724" y2="48"></line>' +
+    '<line class="chart-gridline" x1="38" y1="104" x2="724" y2="104"></line>' +
+    '<line class="chart-zero-line" x1="38" y1="' + zeroY.toFixed(1) + '" x2="724" y2="' + zeroY.toFixed(1) + '"></line>' +
+    '<polyline class="chart-net-line" points="' + points + '"></polyline>' + dots + '</svg>' +
+    '<div class="chart-legend"><span><i class="legend-net"></i>Resultado líquido · entradas menos saídas confirmadas</span></div></div>';
+}
+
 function renderCategoryBars(transactions, month) {
   const totals = new Map();
   for (const item of transactions) {
@@ -123,6 +146,7 @@ function renderFinancialVisualDashboard(state, month) {
     '<div class="visual-dashboard-grid">' +
       '<section class="visual-panel visual-panel-wide"><header><h3>Fluxo de dinheiro · últimos 6 meses</h3><p>Comparação mensal entre entradas e saídas confirmadas.</p></header>' + renderMonthlyBarChart(series) + '</section>' +
       '<section class="visual-panel"><header><h3>Onde o dinheiro foi gasto</h3><p>Participação das principais categorias no período seleccionado.</p></header>' + renderCategoryBars(expenses, current.month) + '</section>' +
+      '<section class="visual-panel"><header><h3>Resultado líquido · 6 meses</h3><p>Mostra a diferença entre entradas e saídas em cada mês.</p></header>' + renderNetTrendChart(series) + '</section>' +
       '<section class="visual-panel"><header><h3>Indicadores de equilíbrio</h3><p>Medidores sem estimar valores ausentes.</p></header><div class="visual-gauge-grid">' +
         renderGauge("Taxa de poupança", savingsRate, savingsRate === null ? "" : savingsRate.toFixed(1).replace(".", ",") + "%", savingsRate === null ? "É necessário ter entradas confirmadas no período." : (savingsRate < 0 ? "As despesas superaram as entradas neste mês." : "Resultado líquido em relação às entradas confirmadas."), savingsRate !== null && savingsRate < 0 ? "red" : "green") +
         renderGauge("Meta de reservas", reserveProgress, reserveProgress === null ? "" : Math.round(reserveProgress) + "%", reserveTarget > 0 ? money(reserveBalance) + " acumulados de " + money(reserveTarget) + " definidos em metas de reserva." : "Defina uma meta de reserva para activar este medidor.", "blue") +
@@ -271,7 +295,11 @@ function renderBudgetTool(state, month) {
     const remaining = limit - spent;
     return '<article class="budget-meter"><div><strong>' + esc(budget.name || budget.categoryId || "Orçamento") + '</strong><b>' + money(spent) + ' / ' + money(limit) + '</b></div><div class="budget-track"><span style="width:' + ratio + '%" class="' + (remaining < 0 ? "over" : "") + '"></span></div><small>' + (remaining >= 0 ? "Restante: " + money(remaining) : "Excedido em " + money(Math.abs(remaining))) + '</small></article>';
   }).join("");
+  const totalLimit = budgets.reduce((sum, budget) => sum + Number(budget.limitCents || 0), 0);
+  const totalSpent = budgets.reduce((sum, budget) => sum + tx.filter(item => item.type === "expense" && item.status === "confirmed" && item.categoryId === budget.categoryId && String(item.date || "").startsWith(budget.month || month)).reduce((subtotal, item) => subtotal + Number(item.amountCents || 0), 0), 0);
+  const totalExecution = totalLimit > 0 ? totalSpent / totalLimit * 100 : null;
   return '<section class="workspace-card"><header class="workspace-card-head"><div><p class="eyebrow">CONTROLO DO MÊS</p><h2>Planeado versus realizado</h2><p>O consumo é calculado a partir das despesas confirmadas no livro universal.</p></div><span class="workspace-count">' + budgets.length + '</span></header>' +
+    renderGauge("Execução total do orçamento", totalExecution, totalExecution === null ? "" : Math.round(totalExecution) + "%", totalLimit > 0 ? money(totalSpent) + " utilizados de " + money(totalLimit) + " previstos nas categorias." : "Crie limites por categoria para activar este medidor.", totalExecution !== null && totalExecution > 100 ? "red" : "blue") +
     (rows ? '<div class="budget-meter-list">' + rows + '</div>' : '<div class="workspace-empty"><strong>Nenhum limite definido.</strong><span>Crie um orçamento por categoria para acompanhar o consumo.</span></div>') +
     '<button type="button" class="primary-button" data-add="budget">+ Criar orçamento</button></section>';
 }
