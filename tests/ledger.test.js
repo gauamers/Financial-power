@@ -1,11 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTransaction, calculateBalances, summarize } from "../src/domain/ledger.js";
+import { createTransaction, calculateBalances, summarize, isISODate } from "../src/domain/ledger.js";
 import { toCents, formatMoney } from "../src/domain/money.js";
+
 const accounts = [{id:"a",openingBalanceCents:10000},{id:"b",openingBalanceCents:0}];
+
 test("converts Brazilian currency input to integer cents",()=>assert.equal(toCents("1.234,56"),123456));
 test("formats cents without floating point drift",()=>assert.equal(formatMoney(199), "R$ 1,99"));
-test("pending income does not affect confirmed balance",()=>{const tx=createTransaction({id:"x",type:"income",status:"pending",amountCents:5000,date:"2026-01-02",accountId:"a"});assert.equal(calculateBalances(accounts,[tx]).a,10000);});
-test("internal transfer changes account distribution, not total wealth",()=>{const tx=createTransaction({id:"x",type:"transfer",amountCents:3000,date:"2026-01-02",accountId:"a",destinationAccountId:"b"});const result=calculateBalances(accounts,[tx]);assert.equal(result.a,7000);assert.equal(result.b,3000);assert.equal(result.a+result.b,10000);});
-test("expense is counted once in period summary",()=>{const tx=createTransaction({id:"x",type:"expense",amountCents:2500,date:"2026-03-02",accountId:"a"});assert.deepEqual(summarize([tx],"2026-03"),{income:0,expense:2500,net:0});});
+test("pending income does not affect confirmed balance",()=>{
+  const tx=createTransaction({id:"x",type:"income",status:"pending",amountCents:5000,date:"2026-01-02",accountId:"a"});
+  assert.equal(calculateBalances(accounts,[tx]).a,10000);
+});
+test("internal transfer changes account distribution, not total wealth",()=>{
+  const tx=createTransaction({id:"x",type:"transfer",amountCents:3000,date:"2026-01-02",accountId:"a",destinationAccountId:"b"});
+  const result=calculateBalances(accounts,[tx]);
+  assert.equal(result.a,7000); assert.equal(result.b,3000); assert.equal(result.a+result.b,10000);
+});
+test("monthly result is income minus expense and excludes transfers",()=>{
+  const rows=[
+    createTransaction({id:"i",type:"income",amountCents:10000,date:"2026-03-02",accountId:"a"}),
+    createTransaction({id:"e",type:"expense",amountCents:2500,date:"2026-03-03",accountId:"a"}),
+    createTransaction({id:"t",type:"transfer",amountCents:3000,date:"2026-03-04",accountId:"a",destinationAccountId:"b"})
+  ];
+  assert.deepEqual(summarize(rows,"2026-03"),{income:10000,expense:2500,net:7500});
+});
+test("monthly summary excludes pending and cancelled movements",()=>{
+  const rows=[
+    createTransaction({id:"p",type:"income",status:"pending",amountCents:9000,date:"2026-03-02",accountId:"a"}),
+    createTransaction({id:"c",type:"expense",status:"cancelled",amountCents:3000,date:"2026-03-03",accountId:"a"})
+  ];
+  assert.deepEqual(summarize(rows,"2026-03"),{income:0,expense:0,net:0});
+});
 test("rejects transfer without a distinct destination",()=>assert.throws(()=>createTransaction({type:"transfer",amountCents:100,date:"2026-01-01",accountId:"a",destinationAccountId:"a"})));
+test("rejects impossible calendar dates instead of normalising them",()=>{
+  assert.equal(isISODate("2026-02-28"),true);
+  assert.equal(isISODate("2026-02-29"),false);
+  assert.throws(()=>createTransaction({type:"expense",amountCents:100,date:"2026-02-31",accountId:"a"}));
+});
