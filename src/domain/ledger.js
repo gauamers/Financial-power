@@ -21,16 +21,22 @@ export function validateTransaction(tx) {
   if (!String(tx.description || "").trim()) throw new Error("A descrição é obrigatória.");
   if (tx.type === "transfer") {
     if (!ACCOUNTS.includes(tx.fromAccount) || !ACCOUNTS.includes(tx.toAccount) || tx.fromAccount === tx.toAccount) throw new Error("Transferência precisa ligar duas contas diferentes.");
-  } else if (!ACCOUNTS.includes(tx.account)) throw new Error("Conta inválida.");
+  } else if (tx.type === "expense" && !(ACCOUNTS.includes(tx.account) || /^credit:.+/.test(String(tx.account||"")))) {
+    throw new Error("Conta de despesa inválida.");
+  } else if (tx.type === "income" && !ACCOUNTS.includes(tx.account)) throw new Error("Conta de entrada inválida.");
   return tx;
 }
 export function calculate(state, asOf = new Date().toISOString().slice(0,10)) {
-  const result = {checking:Number(state.opening?.checking||0),savings:Number(state.opening?.savings||0),income:0,expense:0,transfersIn:0,transfersOut:0};
+  const result = {checking:Number(state.opening?.checking||0),savings:Number(state.opening?.savings||0),income:0,expense:0,transfersIn:0,transfersOut:0,cardConsumption:0};
   for (const tx of state.transactions || []) {
     validateTransaction(tx);
     if (tx.date > asOf) continue;
     if (tx.type === "income") { result[tx.account] += tx.amountCents; result.income += tx.amountCents; }
-    if (tx.type === "expense") { result[tx.account] -= tx.amountCents; result.expense += tx.amountCents; }
+    if (tx.type === "expense") {
+      result.expense += tx.amountCents;
+      if (String(tx.account).startsWith("credit:")) result.cardConsumption += tx.amountCents;
+      else result[tx.account] -= tx.amountCents;
+    }
     if (tx.type === "transfer") { result[tx.fromAccount] -= tx.amountCents; result[tx.toAccount] += tx.amountCents; result.transfersOut += tx.amountCents; result.transfersIn += tx.amountCents; }
   }
   result.total = result.checking + result.savings;
