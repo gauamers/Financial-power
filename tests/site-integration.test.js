@@ -28,7 +28,7 @@ test('ordem de scripts preserva dependências e motor transversal', () => {
 });
 
 test('a visão de inteligência foi integrada à nova arquitetura modular', () => {
-  assert.match(index, /name="porquinho-version" content="16\.5"/);
+  assert.match(index, /name="porquinho-version" content="17\.0"/);
   assert.match(index, /id="view-intelligence"/);
   assert.match(index, /id="view-forecast"/);
   assert.match(index, /id="intelligenceMount"/);
