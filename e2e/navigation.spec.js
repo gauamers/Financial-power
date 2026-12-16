@@ -154,7 +154,7 @@ test("project expenses and asset revaluations are available as domain operations
   await page.locator('#project-expense-form [name="amount"]').fill("75");
   await page.locator('#project-expense-form [name="date"]').fill("2026-12-16");
   await page.locator('#project-expense-form [name="description"]').fill("Materiais iniciais");
-  await page.locator("#project-expense-form button").click();
+  await page.locator("#project-expense-form .primary-button").click();
   await expect(page.locator("#view")).toContainText("Consumido: R$ 75,00");
 
   await page.locator("#menu-toggle").click();
@@ -171,7 +171,7 @@ test("project expenses and asset revaluations are available as domain operations
   await page.locator("[data-revalue-asset]").click();
   await page.locator('#asset-revalue-form [name="value"]').fill("2200");
   await page.locator('#asset-revalue-form [name="date"]').fill("2026-12-16");
-  await page.locator("#asset-revalue-form button").click();
+  await page.locator("#asset-revalue-form .primary-button").click();
 
   const audit = await page.evaluate(() => JSON.parse(localStorage.getItem("financial-power.v1")).auditLog.map(entry => entry.action));
   expect(audit).toContain("project-expense");
