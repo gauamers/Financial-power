@@ -179,7 +179,7 @@ function displayValue(record, field) {
   const value = record[field.key];
   if (value === undefined || value === null || value === "") return "";
   if (field.type === "money") return money(value);
-  if (field.type === "category" || ["category","categoryId","categoryName","expenseCategory"].includes(field.key)) return TRANSACTION_CATEGORIES.find(option => option[0] === value)?.[1] ?? String(value);
+  if (field.type === "category" || (["category","categoryId","categoryName","expenseCategory"].includes(field.key) && !(field.type === "select" && field.options?.length))) return TRANSACTION_CATEGORIES.find(option => option[0] === value)?.[1] ?? String(value);
   if (field.type === "checkbox") return value ? "Sim" : "Não";
   if (field.type === "multiselect" && field.options) {
     const selected = Array.isArray(value) ? value : [];
@@ -194,7 +194,7 @@ function renderEditorField(field, record = {}) {
   const required = field.required ? " required" : "";
   const id = "ws-" + field.key;
   let control = "";
-  if (field.type === "category" || ["category","categoryId","categoryName","expenseCategory"].includes(field.key)) {
+  if (field.type === "category" || (["category","categoryId","categoryName","expenseCategory"].includes(field.key) && !(field.type === "select" && field.options?.length))) {
     const known = TRANSACTION_CATEGORIES.some(option => String(option[0]) === String(value));
     control = '<select id="' + id + '" name="' + field.key + '"' + required + '>' +
       '<option value="">Seleccionar categoria</option>' +
