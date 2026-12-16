@@ -73,3 +73,20 @@ test("intelligence module renders actionable spending analysis from confirmed ex
   assert.match(html, /R\$\s?60,00|60,00/);
   assert.doesNotMatch(html, /99,00/);
 });
+
+test("each module includes two deeper work areas with 30-option multi-select checklists", () => {
+  const state = createEmptyState();
+  const expected = ["lifeAdminChecklist","decisionComparisons","cashPositionChecks","sideGigCatalogue","interviewPreparation","contingencyPlans","savingRules","householdProviders","annualRenewalTracker","schoolCalendarItems","productComparisons","reserveLayers","goalActionPlans","creditOfferComparisons","archiveIndex"];
+  for (const collection of expected) {
+    const panel = getWorkspacePanel("workspace." + collection);
+    assert.ok(panel, "missing panel " + collection);
+    const multi = panel.fields.find(field => field.type === "multiselect");
+    assert.ok(multi, "missing checklist on " + collection);
+    assert.equal(multi.options.length, 30);
+    assert.ok(Array.isArray(state.financialWorkspace[collection]));
+  }
+  for (const module of MODULES) {
+    const panels = WORKSPACE_PANELS[module.id];
+    assert.ok(panels.length >= 8, module.id + " should have at least eight work areas");
+  }
+});
