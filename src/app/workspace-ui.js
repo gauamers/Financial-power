@@ -1,6 +1,7 @@
 import { MODULES } from "./module-registry.js";
 import { MODULE_CONTENT } from "./module-content-map.js";
 import { getCardCycleStatements, analyseSeasonalSpending, inventoryExpiryReport } from "../domain/operations/reconciliation.js";
+import { calculateBalances } from "../domain/core/ledger.js";
 
 import { WORKSPACE_PANELS } from "./workspace-panels.js";
 export { WORKSPACE_PANELS };
@@ -13,6 +14,134 @@ function getCollection(state, key) {
 function money(cents) {
   return (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
+
+function getMonthlyFlowSeries(state, referenceMonth, count = 6) {
+  const reference = /^\\d{4}-\\d{2}$/.test(referenceMonth)
+    ? referenceMonth : new Date().toISOString().slice(0, 7);
+  const base = new Date(reference + "-01T00:00:00.000Z");
+  const transactions = (state.transactions ?? []).filter(item =>
+    item.status === "confirmed" &&
+    item.type !== "transfer" &&
+    /^\\d{4}-\\d{2}-\\d{2}$/.test(item.date)
+  );
+  return Array.from({ length: count }, (_, index) => {
+    const date = new Date(base);
+    date.setUTCMonth(date.getUTCMonth() - (count - index - 1));
+    const key = date.toISOString().slice(0, 7);
+    const rows = transactions.filter(item => item.date.startsWith(key));
+    const income = rows.filter(item => item.type === "income")
+      .reduce((sum, item) => sum + Number(item.amountCents || 0), 0);
+    const expense = rows.filter(item => item.type === "expense")
+      .reduce((sum, item) => sum + Number(item.amountCents || 0), 0);
+    return {
+      month: key,
+      label: date.toLocaleDateString("pt-BR", { month: "short", timeZone: "UTC" }).replace(".", ""),
+      income,
+      expense,
+      net: income - expense
+    };
+  });
+}
+
+function renderMonthlyBarChart(series, label = "Receitas e despesas confirmadas") {
+  const width = 760;
+  const baseline = 202;
+  const top = 28;
+  const max = Math.max(1, ...series.flatMap(item => [item.income, item.expense]));
+  const plotHeight = baseline - top;
+  const grid = [0, 1, 2, 3].map(step => {
+    const y = top + (plotHeight / 3) * step;
+    return '<line class="chart-gridline" x1="48" y1="' + y.toFixed(1) + '" x2="738" y2="' + y.toFixed(1) + '"></line>';
+  }).join("");
+  const bars = series.map((item, index) => {
+    const centre = 92 + index * 112;
+    const incomeHeight = item.income / max * plotHeight;
+    const expenseHeight = item.expense / max * plotHeight;
+    const incomeY = baseline - incomeHeight;
+    const expenseY = baseline - expenseHeight;
+    return '<g class="chart-month" data-month="' + esc(item.month) + '">' +
+      '<rect class="chart-bar-income" x="' + (centre - 26) + '" y="' + incomeY.toFixed(1) + '" width="24" height="' + incomeHeight.toFixed(1) + '" rx="5"><title>Receitas ' + esc(item.label) + ': ' + money(item.income) + '</title></rect>' +
+      '<rect class="chart-bar-expense" x="' + (centre + 2) + '" y="' + expenseY.toFixed(1) + '" width="24" height="' + expenseHeight.toFixed(1) + '" rx="5"><title>Despesas ' + esc(item.label) + ': ' + money(item.expense) + '</title></rect>' +
+      '<text class="chart-month-label" x="' + centre + '" y="232" text-anchor="middle">' + esc(item.label) + '</text>' +
+      '<text class="chart-net-label" x="' + centre + '" y="251" text-anchor="middle">' + (item.net < 0 ? "−" : "") + money(Math.abs(item.net)).replace("R$", "").trim() + '</text>' +
+      '</g>';
+  }).join("");
+  return '<div class="visual-chart-wrap"><svg class="visual-chart" viewBox="0 0 ' + width + ' 266" role="img" aria-label="' + esc(label) + '">' +
+    '<title>' + esc(label) + '</title>' + grid + '<line class="chart-baseline" x1="48" y1="' + baseline + '" x2="738" y2="' + baseline + '"></line>' + bars +
+    '</svg><div class="chart-legend"><span><i class="legend-income"></i>Receitas confirmadas</span><span><i class="legend-expense"></i>Despesas confirmadas</span><span class="chart-legend-note">Valores abaixo de cada mês: saldo do período</span></div></div>';
+}
+
+function renderCategoryBars(transactions, month) {
+  const totals = new Map();
+  for (const item of transactions) {
+    if (item.status !== "confirmed" || item.type !== "expense" || !String(item.date || "").startsWith(month)) continue;
+    const category = item.categoryId || "Sem categoria";
+    totals.set(category, (totals.get(category) || 0) + Number(item.amountCents || 0));
+  }
+  const rows = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7);
+  const total = rows.reduce((sum, item) => sum + item[1], 0);
+  if (!rows.length || !total) {
+    return '<div class="visual-empty">Ainda não há despesas confirmadas suficientes neste mês para desenhar a distribuição.</div>';
+  }
+  return '<div class="visual-category-list">' + rows.map(([name, value], index) => {
+    const share = Math.min(100, Math.max(0, value / total * 100));
+    return '<div class="visual-category-row"><div><strong>' + esc(name) + '</strong><span>' + money(value) + ' · ' + Math.round(share) + '%</span></div><div class="visual-category-track"><span class="visual-category-fill tone-' + (index % 6) + '" style="width:' + share.toFixed(2) + '%"></span></div></div>';
+  }).join("") + '</div>';
+}
+
+function renderGauge(title, value, valueLabel, detail, tone = "blue") {
+  const known = Number.isFinite(value);
+  const progress = known ? Math.max(0, Math.min(100, value)) : 0;
+  return '<article class="visual-gauge-card"><div class="visual-gauge tone-' + tone + '" style="--gauge-value:' + progress.toFixed(2) + '%" role="img" aria-label="' + esc(title + ": " + (known ? valueLabel : "sem dados suficientes")) + '">' +
+    '<div class="visual-gauge-centre"><strong>' + esc(known ? valueLabel : "—") + '</strong><span>' + (known ? "PROGRESSO" : "SEM BASE") + '</span></div></div>' +
+    '<div class="visual-gauge-copy"><strong>' + esc(title) + '</strong><p>' + esc(detail) + '</p></div></article>';
+}
+
+function renderFinancialVisualDashboard(state, month) {
+  const series = getMonthlyFlowSeries(state, month, 6);
+  const current = series[series.length - 1];
+  const expenses = (state.transactions ?? []).filter(item =>
+    item.status === "confirmed" && item.type === "expense" &&
+    /^\\d{4}-\\d{2}-\\d{2}$/.test(item.date)
+  );
+  const savingsRate = current.income > 0 ? current.net / current.income * 100 : null;
+  const balances = calculateBalances(state.accounts ?? [], state.transactions ?? []);
+  const reserveBalance = (state.accounts ?? [])
+    .filter(account => account.type === "reserve" || account.type === "savings")
+    .reduce((sum, account) => sum + Math.max(0, Number(balances[account.id] || 0)), 0);
+  const reserveTarget = (state.financialWorkspace?.reservePlans ?? [])
+    .reduce((sum, plan) => sum + Math.max(0, Number(plan.targetCents ?? plan.targetCents ?? 0)), 0);
+  const reserveProgress = reserveTarget > 0 ? reserveBalance / reserveTarget * 100 : null;
+  const netText = money(Math.abs(current.net));
+  return '<section class="visual-dashboard" data-financial-dashboard>' +
+    '<header class="visual-dashboard-heading"><div><p class="eyebrow">LEITURA VISUAL</p><h2>Panorama financeiro</h2><p>Gráficos calculados a partir de movimentações confirmadas. Pendências e transferências não são tratadas como receita ou despesa.</p></div><span class="visual-period">' + esc(current.month) + '</span></header>' +
+    '<div class="visual-kpi-strip">' +
+      '<div><span>Entradas do mês</span><strong class="positive-value">' + money(current.income) + '</strong></div>' +
+      '<div><span>Saídas do mês</span><strong class="negative-value">' + money(current.expense) + '</strong></div>' +
+      '<div><span>Resultado do mês</span><strong class="' + (current.net >= 0 ? "positive-value" : "negative-value") + '">' + (current.net < 0 ? "−" : "") + netText + '</strong></div>' +
+    '</div>' +
+    '<div class="visual-dashboard-grid">' +
+      '<section class="visual-panel visual-panel-wide"><header><h3>Fluxo de dinheiro · últimos 6 meses</h3><p>Comparação mensal entre entradas e saídas confirmadas.</p></header>' + renderMonthlyBarChart(series) + '</section>' +
+      '<section class="visual-panel"><header><h3>Onde o dinheiro foi gasto</h3><p>Participação das principais categorias no período seleccionado.</p></header>' + renderCategoryBars(expenses, current.month) + '</section>' +
+      '<section class="visual-panel"><header><h3>Indicadores de equilíbrio</h3><p>Medidores sem estimar valores ausentes.</p></header><div class="visual-gauge-grid">' +
+        renderGauge("Taxa de poupança", savingsRate, savingsRate === null ? "" : savingsRate.toFixed(1).replace(".", ",") + "%", savingsRate === null ? "É necessário ter entradas confirmadas no período." : (savingsRate < 0 ? "As despesas superaram as entradas neste mês." : "Resultado líquido em relação às entradas confirmadas."), savingsRate !== null && savingsRate < 0 ? "red" : "green") +
+        renderGauge("Meta de reservas", reserveProgress, reserveProgress === null ? "" : Math.round(reserveProgress) + "%", reserveTarget > 0 ? money(reserveBalance) + " acumulados de " + money(reserveTarget) + " definidos em metas de reserva." : "Defina uma meta de reserva para activar este medidor.", "blue") +
+      '</div></section>' +
+    '</div></section>';
+}
+
+function renderGoalProgressMeters(state) {
+  const goals = (state.financialWorkspace?.goalRoadmaps ?? []).filter(item => Number(item.targetCents) > 0);
+  const rows = goals.slice(0, 8).map(item => {
+    const target = Number(item.targetCents || 0);
+    const current = Number(item.currentCents || 0);
+    const ratio = target > 0 ? Math.min(100, Math.max(0, current / target * 100)) : 0;
+    return '<article class="budget-meter"><div><strong>' + esc(item.name || "Meta sem título") + '</strong><b>' + money(current) + ' / ' + money(target) + '</b></div><div class="budget-track"><span style="width:' + ratio.toFixed(2) + '%"></span></div><small>' + Math.round(ratio) + '% alcançado · prazo ' + esc(item.targetDate || "não definido") + '</small></article>';
+  }).join("");
+  if (!rows) return "";
+  return '<section class="workspace-card visual-progress-panel"><header class="workspace-card-head"><div><p class="eyebrow">EVOLUÇÃO DE OBJECTIVOS</p><h2>Progresso das metas</h2><p>Os medidores usam os valores registados nas respectivas metas.</p></div><span class="workspace-count">' + goals.length + '</span></header><div class="budget-meter-list">' + rows + '</div></section>';
+}
+
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -220,7 +349,8 @@ export function renderWorkspace(state, moduleId, month) {
       '<span class="workspace-group-count">' + group.panels.length + '</span></header>' +
       '<div class="workspace-panel-grid">' + group.panels.map(spec => renderPanel(state, spec)).join("") + '</div></section>'
   ).join("");
-  const extra = moduleId === "intelligence" ? renderIntelligenceAnalyticsTool(state, month) + renderForecastTool(state) + renderReconciliationTools(state,moduleId,month) :
+  const extra = moduleId === "overview" ? renderFinancialVisualDashboard(state, month) :
+    moduleId === "intelligence" ? renderIntelligenceAnalyticsTool(state, month) + renderForecastTool(state) + renderReconciliationTools(state,moduleId,month) :
     moduleId === "budget" ? renderBudgetTool(state, month) :
     moduleId === "routines" ? renderRecurringBatchTool() :
     moduleId === "shopping" ? renderStockOperationsTool(state) + renderReconciliationTools(state,moduleId,month) :
@@ -230,7 +360,7 @@ export function renderWorkspace(state, moduleId, month) {
   return '<section class="workspace-area" data-operational-module="' + esc(moduleId) + '">' +
     '<header class="workspace-area-heading"><div><p class="eyebrow">CENTRO DE OPERAÇÕES</p><h2>Ferramentas e registos</h2><p>' + esc(description) + '</p></div>' +
     '<span class="workspace-count">' + panels.length + ' áreas</span></header>' +
-    (extra || "") + '<div class="workspace-groups">' + groupedMarkup + '</div></section>';
+    (extra || "") + (moduleId === "goals-projects" ? renderGoalProgressMeters(state) : "") + '<div class="workspace-groups">' + groupedMarkup + '</div></section>';
 }
 
 export function getWorkspacePanel(collection) {
