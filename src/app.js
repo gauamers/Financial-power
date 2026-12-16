@@ -13,7 +13,7 @@ import { buildFinancialSnapshot } from "./domain/financial-snapshot.js";
 import { previewLegacyImport, validateLegacyImport } from "./domain/legacy-import.js";
 import { confirmIncomeOccurrence, payCommitment } from "./application/commands/financial-commands.js";
 import { generateRecurringTransaction, purchaseShoppingItem } from "./application/advanced-commands.js";
-import { generateAllDueRecurrences, createInstallmentPlan, recordStockMovement, forecastCashFlow } from "./domain/advanced-operations.js";
+import { generateAllDueRecurrences, createInstallmentPlan, recordStockMovement, forecastCashFlow, simulateDebtAmortization } from "./domain/advanced-operations.js";
 
 assertModuleRegistry();
 const loaded=loadState();
@@ -187,6 +187,12 @@ function wireWorkspaceActions(){
  view.querySelector("[data-generate-due-recurrences]")?.addEventListener("click",()=>{try{const throughDate=$("#recurrence-through-date").value;state=generateAllDueRecurrences(state,throughDate);save();$("#recurrence-generation-result").textContent=state.result.generated+" ocorrência(s) pendente(s) gerada(s).";}catch(error){$("#recurrence-generation-result").textContent=error.message;}});
  view.querySelector("[data-stock-purchase]")?.addEventListener("click",()=>openStockMovementForm("purchase"));
  view.querySelector("[data-stock-consumption]")?.addEventListener("click",()=>openStockMovementForm("consumption"));
+ view.querySelector("[data-simulate-debt]")?.addEventListener("click",()=>{try{
+  const extraRaw=$("#debt-extra-payment")?.value??"0";
+  const result=simulateDebtAmortization(state.financialWorkspace?.liabilities??[],{extraMonthlyCents:toCents(extraRaw),strategy:$("#debt-strategy")?.value??"avalanche"});
+  const debtRows=result.debts.map(debt=>'<tr><td>'+esc(debt.name)+'</td><td class="right">'+money(debt.interestPaidCents)+'</td><td class="right">'+(debt.paidOffMonth??"Não quitada")+'</td></tr>').join("");
+  $("#debt-simulation-result").innerHTML='<div class="workspace-result-metrics"><span>Prazo <b>'+result.months+' meses</b></span><span>Juros estimados <b>'+money(result.totalInterestCents)+'</b></span><span>Total pago <b>'+money(result.totalPaidCents)+'</b></span></div><div class="table-wrap"><table><thead><tr><th>Dívida</th><th class="right">Juros pagos</th><th class="right">Quitação</th></tr></thead><tbody>'+debtRows+'</tbody></table></div><small>'+(result.paidOff?'Todas as dívidas são quitadas dentro do horizonte.':'A simulação atingiu o limite de 600 meses ou não encontrou amortização líquida. Reveja as taxas e pagamentos mínimos.')+' Simulação informativa; os saldos reais não foram alterados.</small>';
+ }catch(error){$("#debt-simulation-result").textContent=error.message;}});
  view.querySelectorAll("[data-installment-card]").forEach(button=>button.addEventListener("click",()=>openInstallmentPlanForm(button.dataset.installmentCard)));
  view.querySelectorAll("[data-toggle-card]").forEach(button=>button.addEventListener("click",()=>{try{state=setCreditCardActive(state,button.dataset.toggleCard,button.dataset.active==="true");save();render();}catch(error){alert(error.message);}}));
 
