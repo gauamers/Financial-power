@@ -1,26 +1,45 @@
 # Porquinho · Financial Power
 
-Aplicação financeira pessoal Porquinho V16.3, integrada ao repositório e preparada para publicação como site estático.
+**Porquinho V16.4** é uma aplicação financeira pessoal com registo local, planeamento, acompanhamento de compromissos e análise de liquidez.
 
-## Estado desta importação
+## Executar
+Abra `index.html` num navegador moderno ou sirva esta pasta por HTTP local. Não há dependências externas obrigatórias nem etapa de compilação.
 
-O código original foi preservado integralmente em `index.html`. O arquivo recebido contém o HTML, CSS e JavaScript compactados em um único documento, que descompacta a aplicação no navegador. Isso permite publicar e testar o site sem introduzir um processo de build ou alterar a lógica financeira.
+## Publicar no GitHub Pages
+1. Abra **Settings → Pages** no repositório.
+2. Em **Build and deployment**, seleccione **Deploy from a branch**.
+3. Escolha a branch `main` e a pasta `/(root)`.
+4. Guarde a configuração e abra o endereço apresentado pelo GitHub Pages.
 
-## Publicação no GitHub Pages
+## Navegação funcional
+| Módulo | Conteúdo principal |
+|---|---|
+| Painel | Situação actual, previsões, riscos, tendências e diagnóstico. |
+| Movimentações | Livro financeiro, fluxo, consumo por categoria e impacto dos registos. |
+| Planeamento | Orçamentos, compromissos, compras, prestações e simulações. |
+| Rotinas | Recorrências, calendário, vencimentos e colisões de compromissos. |
+| Renda | Fontes de rendimento, regularidade, atrasos e dependência por fonte. |
+| Cofre | Metas, reservas, cobertura e liquidez protegida. |
+| Ajustes | Parâmetros, integridade, conciliação, backups e recuperação. |
 
-1. Abra **Settings → Pages**.
-2. Em **Build and deployment**, escolha **Deploy from a branch**.
-3. Selecione a branch `main` e a pasta `/(root)`.
-4. Salve e aguarde a publicação.
+O antigo destino independente **Financial Intelligence / FIG** foi retirado da navegação. As análises foram integradas nos módulos acima; não é necessário pesquisar para descobrir a área correcta. Cada bloco analítico é apresentado com título e descrição contextual.
 
-## Requisitos
+## Estrutura
+- `index.html`: estrutura e ponto de entrada.
+- `css/style.css` e `css/layers/`: estilos e camadas incrementais.
+- `js/app.js`: núcleo original da aplicação.
+- `js/porquinho-v13.js`, `js/porquinho-v15.js`, `js/porquinho-v16.js`: extensões versionadas na ordem original.
+- `js/modules.js`: registo de módulos preparado anteriormente; não é carregado nesta fase porque o núcleo depende de scripts clássicos e APIs globais.
+- `docs/ARCHITECTURE.md`: mapa de dependências e distribuição funcional.
+- `docs/FORECASTING.md`: motor de previsão e limitações.
 
-Navegador moderno com suporte a `DecompressionStream`. O próprio documento apresenta uma mensagem caso o navegador não tenha esse recurso.
+A divisão preserva a ordem dos scripts clássicos para não quebrar inicialização, migrações, armazenamento e integrações entre versões. A extracção de serviços internos será incremental, com testes de regressão.
 
-## Dados
+## Previsões e limites
+O motor V16.4 combina compromissos e recebimentos calendarizados com histórico de despesas variáveis, ponderação por recência, controlo de valores extremos, tendência limitada e sazonalidade suavizada. Apresenta um cenário central e uma faixa conservadora/favorável de sensibilidade. A faixa não é um intervalo estatístico garantido e a projecção não é saldo bancário confirmado. Consulte `docs/FORECASTING.md`.
 
-Os dados são mantidos localmente no navegador/dispositivo. Não há sincronização com servidor nesta versão. Faça backup pelos recursos da aplicação antes de limpar os dados do navegador ou trocar de dispositivo.
+## Dados e privacidade
+Os dados financeiros são armazenados localmente no navegador/dispositivo. Esta versão não sincroniza movimentos com um servidor ou conta. Limpar os dados do navegador pode apagar os registos locais. Exporte e guarde backups fora do dispositivo.
 
-## Próxima etapa de desenvolvimento
-
-A importação inicial prioriza preservar o funcionamento do V16.3. A separação real em módulos de HTML, CSS e JavaScript será feita posteriormente, extraindo responsabilidades gradualmente e testando cada alteração para não comprometer o armazenamento, os cálculos, as migrações ou o histórico financeiro.
+## Verificação técnica
+Os quatro ficheiros JavaScript passaram por `node --check`. Isso confirma sintaxe, mas não substitui testes funcionais de ponta a ponta nem a conferência dos dados com extractos bancários.
