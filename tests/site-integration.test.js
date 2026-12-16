@@ -27,9 +27,11 @@ test('ordem de scripts preserva dependências e motor transversal', () => {
   scripts.forEach(file => assert.ok(fs.existsSync(path.join(root, file)), 'JavaScript inexistente: ' + file));
 });
 
-test('a página declara a versão publicada e não usa a vista independente do FIG', () => {
+test('a visão de inteligência foi integrada à nova arquitetura modular', () => {
   assert.match(index, /name="porquinho-version" content="16\.5"/);
-  assert.doesNotMatch(index, /id="view-intelligence"/);
+  assert.match(index, /id="view-intelligence"/);
+  assert.match(index, /id="view-forecast"/);
+  assert.match(index, /id="intelligenceMount"/);
 });
 
 test('OUTEXT declara viewport seguro e carrega a camada responsiva por último', () => {
