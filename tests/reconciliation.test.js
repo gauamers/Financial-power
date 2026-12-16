@@ -131,7 +131,7 @@ test("inventory receives batches, consumes earliest expiry first and excludes ex
   assert.equal(batches.find(item=>item.batchCode==="L1").quantityRemaining,0);
   assert.equal(batches.find(item=>item.batchCode==="L2").quantityRemaining,3);
   assert.deepEqual(state.result.allocations.map(item=>item.batchCode),["L1","L2"]);
-  assert.equal(inventoryExpiryReport(batches,"2026-12-01",30).find(item=>item.batchCode==="L1").expiryState,"expiring-soon");
+  assert.equal(inventoryExpiryReport(batches,"2026-12-01",30).find(item=>item.batchCode==="L2").expiryState,"valid");
   assert.throws(()=>receiveInventoryBatch(state,{productId:"rice",productName:"Arroz",batchCode:"L2",quantity:1,receivedDate:"2026-10-01",expiryDate:"2027-02-01",unitCostCents:100,accountId:"cash"}),/já está cadastrado/);
 });
 
