@@ -197,3 +197,28 @@ test("legacy salary, income safety, audit and V16 discipline modes are mapped in
  assert.equal(state.financialWorkspace.budgetModes.emergency,true);
  assert.equal(state.financialWorkspace.legacySource.settings.incomeSafety.shockPercent,60);
 });
+
+
+test("V16/V17 nested credit, meter and inventory records migrate without losing the raw source",()=>{
+ const legacy={
+  version:"17",
+  advancedFinance:{
+   v17:{
+    creditCards:[{id:"legacy-card-v17",name:"Cartão legado",limitCents:500000,closingDay:10,dueDay:20,revolvingMonthlyPercent:2.5,lateFeeCents:1500}],
+    meterReadings:[{id:"legacy-meter-v17",utility:"water",meterId:"water-main",previousReading:80,currentReading:95,readAt:"2026-12-01",unit:"m³"}],
+    inventoryBatches:[{id:"legacy-batch-v17",productId:"rice",productName:"Arroz",batchCode:"A17",quantityRemaining:4,expiryDate:"2027-06-01"}],
+    assets:[{id:"legacy-asset-v17",name:"Equipamento",currentValueCents:12000}]
+   }
+  }
+ };
+ const preview=previewLegacyImport(legacy);
+ const state=preview.state;
+ assert.equal(state.creditCards[0].revolvingMonthlyPercent,2.5);
+ assert.equal(state.creditCards[0].lateFeeCents,1500);
+ assert.equal(state.financialWorkspace.meterReadings[0].readingValue,95);
+ assert.equal(state.financialWorkspace.meterReadings[0].previousReadingValue,80);
+ assert.equal(state.financialWorkspace.meterReadings[0].consumption,15);
+ assert.equal(state.financialWorkspace.inventoryBatches[0].batchCode,"A17");
+ assert.equal(state.financialWorkspace.sourceMetadata.preservedRaw,true);
+ assert.deepEqual(state.financialWorkspace.legacySource,legacy);
+});
