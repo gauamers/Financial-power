@@ -1,3 +1,5 @@
+import { MODULES } from "./module-registry.js";
+import { WORKSPACE_PANELS } from "./workspace-panels.js";
 const MODULE_GUIDES=[
 ["overview","Visão geral","Como interpretar o painel, o saldo confirmado, os indicadores, os gráficos e o período seleccionado.","Comece pelo saldo confirmado. Previsões, movimentos pendentes e transferências não devem ser confundidos com dinheiro efectivamente disponível.","Painel, saldos, gráficos, indicadores, actividade recente"],
 ["intelligence","Inteligência financeira","Como ler previsões, cenários, anomalias, sazonalidade e alertas sem tratar estimativas como certezas.","Cada projecção depende da qualidade e da quantidade dos registos. Leia sempre as premissas e o intervalo analisado antes de tomar decisões.","Previsões, cenários, stress test, anomalias, alertas"],
@@ -28,10 +30,39 @@ const TOPIC_GUIDES=[
 ["Como interpretar os indicadores","intelligence","Cada indicador deve apresentar fórmula, período, fonte de dados, limitações e estado de confiança. Sem histórico suficiente, o resultado deve aparecer como indisponível, não como zero."],
 ["Backup e recuperação segura","administration","Exporte uma cópia antes de grandes alterações. Guarde-a fora do dispositivo. Ao importar, confirme versão e conteúdo e mantenha uma cópia de recuperação anterior."]
 ];
+function escapeHtml(value){
+ return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+function fieldGuidance(field){
+ const key=field.key??"";
+ const type=field.type??"text";
+ if(type==="money"||/amount|price|cost|balance|limit|target|value|income|expense|payment/i.test(key))return "Informe o montante em reais (R$), sem misturar valores de outros campos. O sistema guarda o valor em centavos para evitar erros de arredondamento.";
+ if(type==="date")return "Escolha a data efectiva ou prevista conforme o nome do campo. Não use a data de registo como substituta do vencimento.";
+ if(type==="month")return "Seleccione o mês ao qual o planeamento ou movimento pertence.";
+ if(type==="select"||type==="category"||["category","categoryId","categoryName","expenseCategory"].includes(key)){
+  const options=(field.options??[]).map(option=>option[1]).filter(Boolean);
+  return "Escolha a opção que melhor representa o registo. "+(options.length?"Opções disponíveis: "+options.join(", ")+". ":"")+"Se nenhuma opção corresponder, use «Outro» quando estiver disponível; não invente uma categoria semelhante.";
+ }
+ if(type==="multiselect")return "Marque todas as opções que realmente se aplicam. Evite seleccionar possibilidades apenas porque talvez aconteçam.";
+ if(type==="checkbox")return "Active apenas quando a condição estiver confirmada. Uma caixa marcada representa uma afirmação, não uma previsão.";
+ if(type==="number")return "Introduza apenas a quantidade, percentagem, prazo ou número indicado no rótulo. Confirme a unidade antes de guardar.";
+ if(type==="textarea")return "Registe contexto verificável, premissas, comprovativos ou decisões. Separe factos de estimativas e identifique o que ainda precisa de confirmação.";
+ return "Use um nome curto e inequívoco. Prefira informação específica que permita reconhecer este registo mais tarde; não repita valores que já tenham um campo próprio.";
+}
 export function renderLearningCenter(){
- const moduleCards=MODULE_GUIDES.map(([id,title,summary,method,tags])=>'<details class="learning-module" data-learning-item><summary><span class="learning-module-icon">◈</span><span><strong>'+title+'</strong><small>'+summary+'</small></span><i>⌄</i></summary><div class="learning-body"><h4>Como utilizar</h4><p>'+method+'</p><h4>Áreas relacionadas</h4><p>'+tags+'</p></div></details>').join("");
- const topics=TOPIC_GUIDES.map(([title,module,body])=>'<details class="learning-topic" data-learning-item data-module="'+module+'"><summary><strong>'+title+'</strong><i>⌄</i></summary><div class="learning-body"><p>'+body+'</p><small>Módulo relacionado: '+(MODULE_GUIDES.find(item=>item[0]===module)?.[1]??module)+'</small></div></details>').join("");
- return '<section class="learning-center"><header class="learning-hero"><p class="eyebrow">CENTRO DE APRENDIZAGEM</p><h2>Aprenda a utilizar o SPANTIAL</h2><p>Guias gerais, explicações por módulo e procedimentos para tarefas financeiras específicas. Consulte antes de registar ou alterar dados.</p><label class="learning-search">⌕ <input id="learning-search" type="search" placeholder="Pesquisar tutoriais, áreas ou tarefas…"></label><div class="learning-stats"><span><b>15</b> guias de módulos</span><span><b>'+TOPIC_GUIDES.length+'</b> tutoriais práticos</span><span><b>Passo a passo</b> com regras e cuidados</span></div></header><section class="learning-section"><p class="eyebrow">COMECE POR AQUI</p><h3>Guias dos módulos</h3><div class="learning-list">'+moduleCards+'</div></section><section class="learning-section"><p class="eyebrow">TAREFAS E SITUAÇÕES</p><h3>Tutoriais especializados</h3><div class="learning-list">'+topics+'</div></section></section>';
+ const moduleCards=MODULE_GUIDES.map(([id,title,summary,method,tags])=>'<details class="learning-module" data-learning-item><summary><span class="learning-module-icon">◈</span><span><strong>'+escapeHtml(title)+'</strong><small>'+escapeHtml(summary)+'</small></span><i>⌄</i></summary><div class="learning-body"><h4>Como utilizar</h4><p>'+escapeHtml(method)+'</p><h4>Áreas relacionadas</h4><p>'+escapeHtml(tags)+'</p></div></details>').join("");
+ const topics=TOPIC_GUIDES.map(([title,module,body])=>'<details class="learning-topic" data-learning-item data-module="'+escapeHtml(module)+'"><summary><strong>'+escapeHtml(title)+'</strong><i>⌄</i></summary><div class="learning-body"><p>'+escapeHtml(body)+'</p><small>Módulo relacionado: '+escapeHtml(MODULE_GUIDES.find(item=>item[0]===module)?.[1]??module)+'</small></div></details>').join("");
+ const areaCount=Object.values(WORKSPACE_PANELS).reduce((sum,panels)=>sum+panels.length,0);
+ const areaGuides=MODULES.map(module=>{
+  const panels=WORKSPACE_PANELS[module.id]??[];
+  if(!panels.length)return "";
+  const cards=panels.map(panel=>{
+   const fields=panel.fields.map(field=>'<li><strong>'+escapeHtml(field.label)+'</strong><span>'+escapeHtml(fieldGuidance(field))+'</span></li>').join("");
+   return '<details class="learning-area" data-learning-item><summary><span><strong>'+escapeHtml(panel.title)+'</strong><small>'+escapeHtml(panel.description)+'</small></span><i>⌄</i></summary><div class="learning-body"><p>'+escapeHtml(panel.description)+'</p><h4>Como preencher os campos</h4><ul class="learning-field-guides">'+fields+'</ul><p class="learning-caution">Registe apenas dados que conhece. Se o valor for estimado, identifique-o como estimativa; se ainda não souber, deixe-o por preencher em vez de criar um número fictício.</p></div></details>';
+  }).join("");
+  return '<section class="learning-section learning-area-section" data-learning-module="'+escapeHtml(module.id)+'"><header><p class="eyebrow">'+escapeHtml(module.label)+'</p><h3>Guias das áreas · '+panels.length+'</h3></header><div class="learning-list">'+cards+'</div></section>';
+ }).join("");
+ return '<section class="learning-center"><header class="learning-hero"><p class="eyebrow">CENTRO DE APRENDIZAGEM</p><h2>Aprenda a utilizar o SPANTIAL</h2><p>Guias gerais, explicações por módulo, instruções para cada área operacional e procedimentos financeiros específicos. Os tutoriais distinguem valores confirmados, previsões e informação desconhecida.</p><label class="learning-search">⌕ <input id="learning-search" type="search" placeholder="Pesquisar tutoriais, áreas ou campos…"></label><div class="learning-stats"><span><b>15</b> guias de módulos</span><span><b>'+areaCount+'</b> guias de áreas</span><span><b>'+TOPIC_GUIDES.length+'</b> tutoriais especializados</span></div></header><section class="learning-section"><p class="eyebrow">COMECE POR AQUI</p><h3>Guias dos módulos</h3><div class="learning-list">'+moduleCards+'</div></section><section class="learning-section"><p class="eyebrow">TAREFAS E SITUAÇÕES</p><h3>Tutoriais especializados</h3><div class="learning-list">'+topics+'</div></section>'+areaGuides+'</section>';
 }
 export function filterLearningCenter(query){
  const term=String(query||"").trim().toLocaleLowerCase("pt-BR");
