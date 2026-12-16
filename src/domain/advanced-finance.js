@@ -22,6 +22,8 @@ export function createCreditCard(input) {
     closingDay: input.closingDay,
     dueDay: input.dueDay,
     active: input.active !== false,
+    revolvingMonthlyPercent: Number(input.revolvingMonthlyPercent ?? 0),
+    lateFeeCents: cents(input.lateFeeCents ?? 0),
     createdAt: input.createdAt ?? new Date().toISOString()
   };
 }
