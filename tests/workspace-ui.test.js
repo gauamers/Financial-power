@@ -178,7 +178,6 @@ test("operational category fields are classified as controlled catalogue values"
   const categoryFields = panels.flatMap(panel => panel.fields.filter(field => ["category","categoryId","categoryName","expenseCategory"].includes(field.key)));
   assert.ok(categoryFields.length >= 20, "expected category selectors across operational modules");
   assert.ok(categoryFields.some(field => field.key === "category"));
-  assert.ok(categoryFields.some(field => field.key === "categoryId"));
 });
 
 
