@@ -98,14 +98,22 @@ function cardAvailable(card,transactions){
 }
 export function recordUtilityBillPayment(state,billId,{amountCents,date,accountId=null,cardId=null}) {
   const bills=state.financialWorkspace?.utilityBills??[];
-  const bill=bills.find(item=>item.id===billId);
-  if(!bill) throw new Error("Conta doméstica não encontrada.");
+  const requestedBill=bills.find(item=>item.id===billId);
+  if(!requestedBill)throw new Error("Conta doméstica não encontrada.");
+  let bill=requestedBill;
+  const visited=new Set();
+  while(bill.rolledOverTo&&!visited.has(bill.id)){
+    visited.add(bill.id);
+    const next=bills.find(item=>item.id===bill.rolledOverTo);
+    if(!next)break;
+    bill=next;
+  }
   if(!Number.isSafeInteger(amountCents)||amountCents<=0) throw new RangeError("O pagamento deve ser maior que zero.");
   if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new TypeError("Data de pagamento inválida.");
   const payments=Array.isArray(bill.payments)?bill.payments:[];
   const paid=payments.reduce((sum,item)=>sum+Number(item.amountCents||0),0);
   const total=Number(bill.actualAmountCents??bill.amountCents??0);
-  const remaining=total-paid;
+  const remaining=Math.max(0,Number(bill.remainingCents??(total-paid)));
   if(!Number.isSafeInteger(total)||total<=0||amountCents>remaining) throw new RangeError("O pagamento ultrapassa o saldo em aberto da conta.");
   const paymentId="utility-payment-"+bill.id+"-"+date+"-"+amountCents;
   if(state.transactions.some(item=>item.id===paymentId)) throw new Error("Este pagamento já foi registado.");
@@ -117,13 +125,13 @@ export function recordUtilityBillPayment(state,billId,{amountCents,date,accountI
     next=purchaseOnCreditCard(state,cardId,{id:paymentId,amountCents,date,description});
   }else{
     if(!state.accounts.some(item=>item.id===accountId&&item.type!=="credit")) throw new Error("Conta de pagamento inexistente ou inválida.");
-    next=addTransaction(state,{id:paymentId,type:"expense",status:"confirmed",amountCents,date,accountId,description,categoryId:"utilities",utilityBillId:billId});
+    next=addTransaction(state,{id:paymentId,type:"expense",status:"confirmed",amountCents,date,accountId,description,categoryId:"utilities",utilityBillId:bill.id});
   }
   const paidAfter=paid+amountCents;
-  const balanceAfter=total-paidAfter;
+  const balanceAfter=remaining-amountCents;
   const updatedBill={...bill,payments:[...payments,{id:paymentId,transactionId:paymentId,amountCents,date,accountId:cardId?null:accountId,cardId}],paidCents:paidAfter,remainingCents:balanceAfter,status:balanceAfter===0?"paid":(bill.dueDate&&bill.dueDate<date?"overdue":"partial")};
-  next={...next,financialWorkspace:{...next.financialWorkspace,utilityBills:next.financialWorkspace.utilityBills.map(item=>item.id===billId?updatedBill:item)}};
-  return appendAudit(next,"utility-bill-payment","utilityBills",billId,{paymentId,amountCents,remainingCents:balanceAfter});
+  next={...next,financialWorkspace:{...next.financialWorkspace,utilityBills:next.financialWorkspace.utilityBills.map(item=>item.id===bill.id?updatedBill:item)}};
+  return appendAudit(next,"utility-bill-payment","utilityBills",bill.id,{requestedBillId:billId,paymentId,amountCents,remainingCents:balanceAfter});
 }
 
 export function recordProjectExpense(state,projectId,{amountCents,date,accountId,description}){
