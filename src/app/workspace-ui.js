@@ -234,11 +234,15 @@ function renderPanel(state, spec) {
       : '<small class="workspace-legacy-note">Registo importado sem ID: edição protegida até à reconciliação.</small>';
     return '<article class="workspace-record"><div class="workspace-record-top"><strong>' + esc(title) + "</strong>" + controls + '</div><div class="workspace-record-details">' + details + "</div></article>";
   }).join("");
+  const previewFields=spec.fields.slice(0,4).map(field=>'<span class="workspace-preview-field"><i aria-hidden="true">'+(field.type==="money"?"R$":field.type==="date"||field.type==="month"?"◷":field.type==="checkbox"?"✓":field.type==="select"||field.type==="multiselect"?"⌄":field.type==="textarea"?"≡":"Aa")+'</i>'+esc(field.label)+'</span>').join("");
+  const remaining=spec.fields.length-previewFields.length;
+  const preview='<section class="workspace-preview" aria-label="Prévia dos dados desta área"><div class="workspace-preview-visual"><div class="preview-orbit"><span class="preview-orbit-core">✦</span><i></i><i></i><i></i></div><div class="preview-flow"><span>Registar</span><b></b><span>Organizar</span><b></b><span>Acompanhar</span></div></div><div class="workspace-preview-copy"><strong>O que pode registar aqui</strong><p>Esta área organiza '+esc(spec.title.toLocaleLowerCase("pt-BR"))+' através destes dados:</p><div class="workspace-preview-fields">'+previewFields+(remaining>0?'<span class="workspace-preview-more">+'+remaining+' campos</span>':"")+'</div></div></section>';
   return '<section class="workspace-card" data-workspace-collection="' + collection + '">' +
     '<header class="workspace-card-head"><div><p class="eyebrow">ÁREA OPERACIONAL</p><h2>' + esc(spec.title) + '</h2><p>' + esc(spec.description) + '</p></div>' +
     '<span class="workspace-count">' + safeItems.length + '</span></header>' +
     '<div class="workspace-card-toolbar"><span>' + safeItems.length + (safeItems.length === 1 ? " registo" : " registos") + '</span><button type="button" class="primary-button" data-workspace-add="' + collection + '">+ Adicionar</button></div>' +
-    '<div class="workspace-record-list">' + (rows || '<div class="workspace-empty"><strong>Esta área está pronta para uso.</strong><span>Adicione o primeiro registo para começar a acompanhar estes dados.</span></div>') + '</div></section>';
+    preview +
+    '<div class="workspace-record-list">' + (rows || '<div class="workspace-empty"><strong>Pronto para começar</strong><span>Use “Adicionar” para criar o primeiro registo. Os dados ficarão organizados nesta área.</span></div>') + '</div></section>';
 }
 
 
