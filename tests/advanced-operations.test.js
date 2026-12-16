@@ -55,7 +55,7 @@ test("forecast excludes pending transactions and transfers and reports limited e
  {id:"d",type:"transfer",status:"confirmed",amountCents:500000,date:"2026-12-04",accountId:"cash",destinationAccountId:"cash2"}];
  const result=forecastCashFlow(state,{months:3,incomePercent:-10,expensePercent:20});
  assert.equal(result.projection.length,3);
- assert.equal(result.confidence,"low");
+ assert.equal(result.confidence,"insufficient");
  assert.equal(result.averageIncomeCents,Math.round(100000/6));
  assert.equal(result.averageExpenseCents,Math.round(30000/6));
 });
