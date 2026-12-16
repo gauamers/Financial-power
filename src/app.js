@@ -142,13 +142,14 @@ function enhanceDateInputs(root=document){
   input.parentNode.insertBefore(wrapper,input);
   wrapper.append(input);
   const display=document.createElement("input");
-  display.type="text";display.className="custom-date-display";display.readOnly=true;
+  const wasRequired=input.required;
+  display.type="text";display.className="custom-date-display";
   display.placeholder="Seleccionar data";display.setAttribute("aria-label","Data seleccionada");
-  display.required=input.required;display.autocomplete="off";
+  display.required=wasRequired;display.autocomplete="off";
   const trigger=document.createElement("button");
   trigger.type="button";trigger.className="custom-date-trigger";trigger.setAttribute("aria-label","Abrir calendário");trigger.innerHTML='<span aria-hidden="true">▦</span>';
   const popup=document.createElement("div");popup.className="custom-calendar";popup.hidden=true;
-  const sync=()=>{display.value=input.value?new Date(input.value+"T12:00:00").toLocaleDateString("pt-BR"):"";display.setCustomValidity(input.required&&!input.value?"Seleccione uma data.":"");};
+  const sync=()=>{display.value=input.value?new Date(input.value+"T12:00:00").toLocaleDateString("pt-BR"):"";display.setCustomValidity(wasRequired&&!input.value?"Seleccione uma data.":"");};
   input.type="hidden";input.required=false;input.tabIndex=-1;input.setAttribute("aria-hidden","true");
   wrapper.append(display,trigger,popup);sync();
   let shown=new Date(input.value?input.value+"T12:00:00":Date.now());shown.setDate(1);
@@ -177,7 +178,8 @@ function enhanceDateInputs(root=document){
   });
   input.addEventListener("change",sync);
   const form=input.closest("form");
-  if(form)form.addEventListener("submit",event=>{sync();if(input.required&&!input.value){event.preventDefault();display.focus();display.reportValidity();}},true);
+  display.addEventListener("change",()=>{const match=display.value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(match){const day=Number(match[1]),month=Number(match[2]),year=Number(match[3]);const candidate=new Date(year,month-1,day);if(candidate.getFullYear()===year&&candidate.getMonth()===month-1&&candidate.getDate()===day){input.value=year+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");sync();return;}}if(display.value.trim()){display.setCustomValidity("Use o formato DD/MM/AAAA ou escolha uma data no calendário.");}});
+  if(form)form.addEventListener("submit",event=>{sync();if(wasRequired&&!input.value){event.preventDefault();display.focus();display.reportValidity();}},true);
  });
 }
 const dateObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1){if(node.matches?.('input[type="date"]'))enhanceDateInputs(node.parentNode);enhanceDateInputs(node);}})));
@@ -345,6 +347,7 @@ async function importFile(e){const file=e.target.files?.[0];if(!file)return;try{
 $("#module-nav").innerHTML=MODULES.map((m,i)=>'<button class="nav-item" data-module="'+m.id+'" title="'+m.label+'" aria-label="'+m.label+'"><span class="nav-icon">'+navIcons[i]+'</span><span class="nav-label">'+m.label+'</span></button>').join("");
 $("#module-nav").addEventListener("click",e=>{const b=e.target.closest("[data-module]");if(b){active=b.dataset.module;closeModuleMenu();render();}});
 $("#module-drawer").addEventListener("toggle",()=>{const opened=$("#module-drawer").open;$("#menu-toggle").setAttribute("aria-expanded",String(opened));$("#menu-toggle").setAttribute("aria-label",opened?"Fechar menu de módulos":"Abrir menu de módulos");});
+$("#menu-toggle").addEventListener("click",event=>{if($("#module-drawer").open){event.preventDefault();closeModuleMenu();}});
 $("#nav-scrim").addEventListener("click",closeModuleMenu);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModuleMenu();});
 $("#month-filter").value=month;$("#month-filter").addEventListener("change",e=>{month=e.target.value||month;render();});
