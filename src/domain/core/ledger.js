@@ -1,6 +1,8 @@
 import { assertCents } from "./money.js";
 const TYPES = new Set(["income", "expense", "transfer"]);
 const STATUSES = new Set(["pending", "confirmed", "cancelled"]);
+const PAYMENT_METHODS = new Set(["cash","debit","credit","pix","bank-transfer","boleto","automatic-debit","wallet","other"]);
+export function isPaymentMethod(value) { return value == null || PAYMENT_METHODS.has(value); }
 
 export function isISODate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -19,6 +21,7 @@ export function createTransaction(input) {
     throw new TypeError("Transferência exige duas contas diferentes.");
   }
   if (input.type !== "transfer" && input.destinationAccountId) throw new TypeError("Destino só é permitido em transferências.");
+  if (!isPaymentMethod(input.paymentMethod ?? null)) throw new TypeError("Meio de pagamento inválido.");
   return Object.freeze({
     id: input.id ?? crypto.randomUUID(),
     type: input.type,
@@ -29,6 +32,7 @@ export function createTransaction(input) {
     destinationAccountId: input.destinationAccountId ?? null,
     description: String(input.description ?? "").trim().slice(0, 180),
     categoryId: input.categoryId ?? null,
+    paymentMethod: input.paymentMethod ?? null,
     sourceId: input.sourceId ?? null,
     commitmentId: input.commitmentId ?? null,
     cardId: input.cardId ?? null,
