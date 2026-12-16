@@ -115,6 +115,31 @@ test("overdue utility rollover catches up month by month and payments follow the
   assert.equal(next.transactions.at(-1).utilityBillId,active.id);
 });
 
+test("reversing a payment from a closed bill cycle restores the active carried-forward balance",()=>{
+  let state=recordUtilityBillPayment(stateWithUtilityBill(),"water-dec",{amountCents:2000,date:"2026-12-05",accountId:"cash"});
+  const payment=state.transactions[0];
+  state=rolloverOverdueUtilityBills(state,"2026-12-21");
+  const original=state.financialWorkspace.utilityBills.find(item=>item.id==="water-dec");
+  const active=state.financialWorkspace.utilityBills.find(item=>item.id===original.rolledOverTo);
+  assert.equal(active.amountCents,3000);
+  state=reverseTransactionWithAudit(state,payment.id,"Comprovativo anulado após fecho");
+  const updated=state.financialWorkspace.utilityBills.find(item=>item.id===active.id);
+  assert.equal(updated.amountCents,5000);
+  assert.equal(updated.remainingCents,5000);
+});
+
+test("editing a historical bill payment adjusts the active carried-forward balance",()=>{
+  let state=recordUtilityBillPayment(stateWithUtilityBill(),"water-dec",{amountCents:2000,date:"2026-12-05",accountId:"cash"});
+  const payment=state.transactions[0];
+  state=rolloverOverdueUtilityBills(state,"2026-12-21");
+  const original=state.financialWorkspace.utilityBills.find(item=>item.id==="water-dec");
+  const activeId=original.rolledOverTo;
+  state=editTransactionWithAudit(state,payment.id,{amountCents:1000,description:"Pagamento histórico corrigido"},"Comprovativo confirma valor menor");
+  const active=state.financialWorkspace.utilityBills.find(item=>item.id===activeId);
+  assert.equal(active.amountCents,4000);
+  assert.equal(active.remainingCents,4000);
+});
+
 test("meter readings calculate consumption and reject duplicate or decreasing readings",()=>{
   let state=createEmptyState();
   state=recordMeterReading(state,{utility:"electricity",meterId:"house-1",readingValue:100,readingDate:"2026-10-01",unit:"kWh",unitPriceCents:80,fixedChargesCents:500});
