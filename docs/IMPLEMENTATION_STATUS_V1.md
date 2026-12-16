@@ -58,3 +58,23 @@ Ainda exige validação adicional: alocação de pagamentos a facturas específi
 
 
 A importação V16.3 também converte o perfil salarial legado em fonte de renda quando não há uma fonte equivalente, converte os parâmetros de segurança de renda num plano de protecção e preserva o histórico de auditoria e os modos de disciplina. As chaves de origem não reconhecidas são sinalizadas e o payload bruto completo permanece guardado. A reconciliação semântica de cada estrutura não reconhecida ainda não é considerada concluída.
+
+
+## Complemento de funcionalidades V16.3 · 16/12/2026
+
+### Concluído nesta etapa
+- Módulo 14: cadastro de cartões agora guarda banco/emissor, finalidade (uso geral, online, presencial ou reserva) e indicação de cartão principal.
+- A criação de um novo cartão principal retira essa indicação dos cartões anteriores, mantendo apenas um principal.
+- Módulo 14: cartões podem ser arquivados e reactivados sem apagar compras, pagamentos ou histórico.
+- Módulo 14: o painel apresenta limite total, crédito disponível estimado, utilização, compras e pagamentos do mês de referência e saldo acumulado em aberto.
+- Módulo 14: simulador de amortização compara Avalanche e Bola de Neve, utiliza taxa anual quando informada e mantém compatibilidade com registos antigos que só possuem taxa mensal.
+- A simulação de amortização é não-mutável: não altera saldos nem cria pagamentos.
+- Foram adicionados testes unitários para metadados e ciclo de vida dos cartões, cálculo de factura e estratégias de amortização.
+
+### Ainda exige implementação ou validação
+- Os campos de finalidade e emissor dos cartões ainda não substituem uma integração com o emissor; o limite disponível continua estimado pelo livro local.
+- A alocação de pagamentos parciais a facturas/ciclos específicos ainda precisa de uma modelação própria.
+- Juros rotativos/compostos, encargos, multas e regras reais do emissor continuam fora do cálculo de factura.
+- A simulação de amortização usa pagamentos mínimos e taxa anual/mensal informada; não é um calendário contratual de credor e não executa pagamentos.
+- A edição completa do perfil do cartão e a remoção segura de cartões ainda não estão expostas na interface.
+- A bateria de testes adicionada ainda precisa de execução no ambiente de CI; os resultados não foram presumidos.
