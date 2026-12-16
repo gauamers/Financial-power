@@ -212,21 +212,6 @@ export function previewLegacyImport(legacy) {
     startDate: validISODate(item.startDate ?? item.date) ?? "1970-01-01",
     targetDate: validISODate(item.targetDate) ?? null
   }));
-  const legacySafety = objectOrEmpty(source.settings?.incomeSafety);
-  if (legacySafety.reserveCents > 0 || legacySafety.essentialCents > 0) {
-    const reserveAccountId = accountIdFor("savings") ?? state.accounts[0].id;
-    state.protectionPlans.push({
-      id: "legacy-income-safety",
-      name: "Protecção de renda importada",
-      kind: "income-shock",
-      targetCents: Math.max(1, centsFrom(legacySafety, ["essentialCents"], ["essential"], 1) * 3),
-      reserveAccountId,
-      monthlyEssentialCents: centsFrom(legacySafety, ["essentialCents"], ["essential"], 0) || null,
-      active: true,
-      legacySource: legacySafety
-    });
-
-  }
   state.protectionPlans = firstArray(advanced.protectionPlans, advanced.v12?.protectionPlans, source.protectionPlans, source.protection).map((item, index) => {
     let reserveAccountId = accountIdFor(item.reserveAccountId);
     if (!reserveAccountId) {
@@ -244,6 +229,21 @@ export function previewLegacyImport(legacy) {
       active: item.active !== false
     };
   });
+  const legacySafety = objectOrEmpty(source.settings?.incomeSafety);
+  if (legacySafety.reserveCents > 0 || legacySafety.essentialCents > 0) {
+    const reserveAccountId = accountIdFor("savings") ?? state.accounts[0].id;
+    state.protectionPlans.push({
+      id: "legacy-income-safety",
+      name: "Protecção de renda importada",
+      kind: "income-shock",
+      targetCents: Math.max(1, centsFrom(legacySafety, ["essentialCents"], ["essential"], 1) * 3),
+      reserveAccountId,
+      monthlyEssentialCents: centsFrom(legacySafety, ["essentialCents"], ["essential"], 0) || null,
+      active: true,
+      legacySource: legacySafety
+    });
+
+  }
 
   const workspace = normalizeFinancialWorkspace({
     categories: firstArray(source.categories),
