@@ -146,3 +146,15 @@ test("financial chart summaries exclude pending transactions and transfers", () 
   assert.match(html, /R\$\s?250,00/);
   assert.doesNotMatch(html, /9\.000,00|5\.000,00/);
 });
+
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS, EMPLOYMENT_TYPES, DISCIPLINE_MODES } from "../src/domain/finance-catalog.js";
+
+test("shared financial taxonomy provides sixty fixed expense categories and explicit Other", () => {
+  assert.equal(EXPENSE_CATEGORIES.length, 60);
+  assert.equal(new Set(EXPENSE_CATEGORIES.map(([id]) => id)).size, 60);
+  assert.equal(EXPENSE_CATEGORIES.at(-1)[0], "other");
+  assert.ok(INCOME_CATEGORIES.length >= 12);
+  assert.ok(PAYMENT_METHODS.some(([id]) => id === "pix"));
+  assert.ok(EMPLOYMENT_TYPES.some(([id]) => id === "clt"));
+  assert.ok(DISCIPLINE_MODES.some(([id]) => id === "emergency"));
+});
