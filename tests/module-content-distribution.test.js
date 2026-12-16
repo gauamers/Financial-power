@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MODULES } from "../src/app/module-registry.js";
-import { MODULE_CONTENT, LEGACY_ACTION_OWNERS, auditLegacyCoverage } from "../src/app/module-content-map.js";
+import { MODULE_CONTENT, LEGACY_ACTION_OWNERS, LEGACY_HEADINGS_BY_MODULE, auditLegacyCoverage } from "../src/app/module-content-map.js";
 const views=["dashboard","movements","planning","intelligence","recurring","income","occasional","vault","settings"];
 const actions=[
   "apply-adaptive-budgets",
@@ -124,3 +124,14 @@ const actions=[
 test("all 15 canonical modules have explicit V16.3 content",()=>{assert.equal(MODULES.length,15);assert.deepEqual(Object.keys(MODULE_CONTENT).sort(),MODULES.map(x=>x.id).sort());for(const module of MODULES)assert.ok(MODULE_CONTENT[module.id].sections.length>=3,module.id);});
 test("all nine original V16.3 views have exactly one canonical owner",()=>{const audit=auditLegacyCoverage(views,actions);assert.deepEqual(audit.missingViews,[]);assert.deepEqual(audit.duplicateViews,[]);assert.deepEqual(audit.unknownModules,[]);assert.equal(audit.ok,true);});
 test("all 116 original static actions have exactly one canonical owner",()=>{const audit=auditLegacyCoverage(views,actions);assert.equal(actions.length,116);assert.equal(Object.values(LEGACY_ACTION_OWNERS).flat().length,116);assert.deepEqual(audit.missingActions,[]);assert.deepEqual(audit.duplicateActions,[]);});
+
+test("all 150 original V16.3 headings and dynamic panel titles have one canonical destination",()=>{
+ const headings=Object.values(LEGACY_HEADINGS_BY_MODULE).flat();
+ const audit=auditLegacyCoverage(views,actions,headings);
+ assert.equal(headings.length,150);
+ assert.equal(new Set(headings).size,150);
+ assert.deepEqual(audit.missingHeadings,[]);
+ assert.deepEqual(audit.duplicateHeadings,[]);
+ assert.deepEqual(Object.keys(LEGACY_HEADINGS_BY_MODULE).sort(),MODULES.map(x=>x.id).sort());
+ for(const module of MODULES) assert.ok(LEGACY_HEADINGS_BY_MODULE[module.id].length>0,module.id);
+});

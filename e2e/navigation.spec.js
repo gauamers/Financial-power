@@ -53,6 +53,7 @@ test("opens the 15-module drawer and selects a module", async ({ page }) => {
   await expect(page.locator("#page-title")).toHaveText("Inteligência financeira");
   await expect(page.locator("#view .distribution-panel")).toBeVisible();
   await expect(page.locator("#view .distribution-section")).toHaveCount(6);
+  await expect(page.locator("#view .distribution-source-headings li")).toHaveCount(34);
   expect(pageErrors).toEqual([]);
 });
 
@@ -101,5 +102,7 @@ test("all 15 modules expose their mapped V16.3 content sections", async ({ page 
     await expect(page.locator("#view [data-distribution-module='" + id + "']")).toBeVisible();
     await expect(page.locator("#view .distribution-section").first()).toBeVisible();
     expect(await page.locator("#view .distribution-section").count()).toBeGreaterThanOrEqual(3);
+    await expect(page.locator("#view .distribution-source-headings li").first()).toBeVisible();
+    expect(await page.locator("#view .distribution-source-headings li").count()).toBeGreaterThanOrEqual(2);
   }
 });

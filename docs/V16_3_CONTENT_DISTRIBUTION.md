@@ -212,6 +212,12 @@ As partes que atravessam mais de um domínio foram divididas e aparecem em `rela
 - **V15:** modos de orçamento, disciplina, automação e arquivo de retenção de 36 meses.
 - **V16 FIG:** apresentação de trajectória, intervalo e cenários. A camada de apresentação não substitui o livro contabilístico.
 
+## Inventário exacto de cabeçalhos e painéis
+
+Além das descrições de domínio, o código mantém uma lista dos **150 cabeçalhos e títulos de painel distintos** encontrados no HTML/JavaScript V16.3. Cada título está atribuído a um único módulo e aparece na secção “Conteúdos originais identificados” dentro do módulo correspondente. Os títulos que eram templates dinâmicos no código são apresentados com nomes descritivos, porque o texto final depende dos dados do dispositivo.
+
+O teste de distribuição verifica a contagem de 150 títulos, a unicidade e a presença de pelo menos um título em cada módulo.
+
 ## Operações antigas com destino definido
 
 A lista abaixo contém os identificadores exactos extraídos de `data-action`. Cada um está atribuído a exactamente um módulo e coberto por `tests/module-content-distribution.test.js`.

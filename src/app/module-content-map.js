@@ -607,13 +607,199 @@ export const LEGACY_ACTION_OWNERS = Object.freeze({
     "pfx-delete-reminder"
   ]
 });
+export const LEGACY_HEADINGS_BY_MODULE = Object.freeze({
+  "overview": [
+    "Visão geral",
+    "Registros do período",
+    "O seu dinheiro, sem zonas cegas.",
+    "Recebimentos previstos e compromissos",
+    "Atividade recente",
+    "Compras recentes",
+    "Resumo mensal arquivado",
+    "Panorama financeiro",
+    "Integridade e limites dos dados",
+    "Resultado operacional e dinheiro movimentado",
+    "Distribuição do consumo por categoria",
+    "Memória financeira e acontecimentos",
+    "Últimas movimentações relevantes"
+  ],
+  "intelligence": [
+    "Financial Intelligence",
+    "Metodologia dos cálculos",
+    "Zona de risco",
+    "Trajectória de saldo projectado",
+    "Estabilidade financeira",
+    "Pequenos gastos · últimos 30 dias",
+    "Variação do seu custo de vida",
+    "Ticket médio de despesas",
+    "Ranking de categorias",
+    "Evolução do gasto mensal",
+    "Resiliência do orçamento",
+    "Alertas financeiros",
+    "Movimentações atípicas individuais",
+    "Pequenas despesas repetidas",
+    "Conciliação · previsto × realizado",
+    "Rótulo dinâmico do painel",
+    "Projecções com três cenários",
+    "Fluxo de caixa integrado",
+    "Projecção realista por horizonte seleccionado",
+    "Teste de resistência · três cenários",
+    "Desvios de despesas",
+    "Inteligência de gastos e decisões",
+    "Diversificação e cenários de rendimento",
+    "Fecho e integridade do mês seleccionado",
+    "Liquidez livre projectada",
+    "Colisões de calendário",
+    "Camadas de inteligência",
+    "Três cenários de liquidez",
+    "Resumo comparável dos cenários",
+    "Comparação de decisões e custo de adiar",
+    "Centro de inteligência financeira",
+    "Concentração das obrigações",
+    "Decisões e movimentos de maior impacto",
+    "Rótulo dinâmico da análise"
+  ],
+  "cashflow": [
+    "Movimentações",
+    "Fluxo financeiro",
+    "Para onde foi o dinheiro",
+    "Qualidade do livro financeiro",
+    "Resultado do período"
+  ],
+  "occasional-income": [
+    "Entradas avulsas",
+    "Registrar uma entrada",
+    "Aguardando conferência",
+    "Entradas já conferidas",
+    "Distribuição de uma receita"
+  ],
+  "income-work": [
+    "Renda & trabalho",
+    "Cadastrar fonte de renda",
+    "Fontes cadastradas",
+    "Como confirmar um recebimento",
+    "Histórico de renda",
+    "Fontes de renda e calendário de recebimentos",
+    "Planeamento de rendimento variável",
+    "Confiabilidade dos recebimentos",
+    "Ritmo habitual de recebimentos",
+    "Composição da renda"
+  ],
+  "financial-protection": [
+    "Protecção contra perda de renda",
+    "Plano de resposta a perda ou redução de renda",
+    "Título dinâmico da etapa de resposta",
+    "Reserva de emergência",
+    "Saúde da reserva",
+    "Transforme a simulação em decisões executáveis",
+    "Título dinâmico do cenário",
+    "Meses que exigem atenção"
+  ],
+  "budget": [
+    "Planejamento",
+    "Orçamento por categoria",
+    "Criar ou ajustar limites",
+    "Orçamentos em acompanhamento",
+    "Planeado versus realizado",
+    "Limites adaptativos sugeridos",
+    "Categorias e importância",
+    "Orçamento · planeado versus realizado",
+    "Parâmetros de monitorização e alertas",
+    "Cascata do caixa",
+    "Planejado versus realizado"
+  ],
+  "commitments": [
+    "Compromissos a vencer",
+    "Distribuição de compromissos",
+    "Próximos vencimentos",
+    "Adicionar obrigação anual",
+    "Calendário anual registado",
+    "Compromissos de crédito e contas",
+    "Contas domésticas",
+    "Atrasos e saldo transportado",
+    "Ritmo de gastos e segurança",
+    "Obrigações ainda abertas"
+  ],
+  "routines": [
+    "Recorrências e calendário",
+    "Assinaturas e cobranças mensais",
+    "Despesas por dias selecionados",
+    "Cobranças e rotinas previstas"
+  ],
+  "calendar": [
+    "Calendário financeiro do mês seleccionado",
+    "Resumo semanal do mês seleccionado",
+    "Radar financeiro · próximos 7 dias",
+    "Janela de compra com menor colisão prevista",
+    "Calendário de recebimentos e obrigações"
+  ],
+  "shopping": [
+    "Produtos em massa · feira e abastecimento",
+    "Título da secção dinâmica",
+    "Compras, reposições e compromissos anuais"
+  ],
+  "vault": [
+    "Cofre",
+    "Objectivos de poupança",
+    "Movimentos recentes do cofrinho",
+    "Distribuição inteligente por prioridade",
+    "Classificar cofrinhos existentes",
+    "Contas, reserva e metas"
+  ],
+  "goals-projects": [
+    "Metas activas e análise actualizada",
+    "Metas concorrentes · plano combinado"
+  ],
+  "credit-assets": [
+    "Simulador de compra e parcelamento",
+    "Cartões e contas domésticas",
+    "Cartões de crédito",
+    "Compras no cartão",
+    "Pagamentos de facturas",
+    "Contas domésticas recorrentes",
+    "Facturas de cartões",
+    "Contas domésticas · consumo, ciclos e histórico",
+    "Nome da conta doméstica",
+    "Registar leitura de contador",
+    "Histórico de leituras",
+    "Património complementar",
+    "Plano de amortização de dívidas",
+    "Fecho mensal e conferência",
+    "Simulação de decisões de compra"
+  ],
+  "administration": [
+    "Configurações",
+    "Saldos de abertura",
+    "Categorias e subcategorias",
+    "Integridade e armazenamento",
+    "Detalhes",
+    "Integridade dos dados",
+    "Últimas alterações",
+    "Central de integridade financeira",
+    "Backup, comparação e recuperação",
+    "Integridade, previsões e recuperação",
+    "Tipos de alerta activos",
+    "Disciplina financeira e qualidade dos dados",
+    "Retenção e arquivo histórico · 36 meses",
+    "Movimentações do período",
+    "Protecção financeira",
+    "Como interpretar",
+    "Diagnóstico do período",
+    "Auditoria de alterações",
+    "Qualidade e cobertura dos dados"
+  ]
+});
+
 export function getModuleContent(id) { return MODULE_CONTENT[id] ?? null; }
-export function auditLegacyCoverage(views, actions) {
+export function auditLegacyCoverage(views, actions, headingTitles = []) {
  const viewOwners=Object.fromEntries(Object.entries(MODULE_CONTENT).flatMap(([id,item])=>item.legacyViews.map(x=>[x,id])));
  const actionOwners=Object.fromEntries(Object.entries(LEGACY_ACTION_OWNERS).flatMap(([id,items])=>items.map(x=>[x,id])));
  const missingViews=views.filter(x=>!viewOwners[x]), missingActions=actions.filter(x=>!actionOwners[x]);
  const duplicateViews=views.filter(x=>Object.values(MODULE_CONTENT).filter(item=>item.legacyViews.includes(x)).length>1);
  const duplicateActions=actions.filter(x=>Object.values(LEGACY_ACTION_OWNERS).filter(items=>items.includes(x)).length>1);
+ const headingOwners=Object.fromEntries(Object.entries(LEGACY_HEADINGS_BY_MODULE).flatMap(([id,items])=>items.map(title=>[title,id])));
+ const missingHeadings=headingTitles.filter(title=>!headingOwners[title]);
+ const duplicateHeadings=headingTitles.filter(title=>Object.values(LEGACY_HEADINGS_BY_MODULE).filter(items=>items.includes(title)).length>1);
  const unknownModules=Object.keys(MODULE_CONTENT).filter(x=>!MODULES.some(item=>item.id===x));
- return {ok:!missingViews.length&&!missingActions.length&&!duplicateViews.length&&!duplicateActions.length&&!unknownModules.length,viewOwners,actionOwners,missingViews,missingActions,duplicateViews,duplicateActions,unknownModules};
+ return {ok:!missingViews.length&&!missingActions.length&&!duplicateViews.length&&!duplicateActions.length&&!missingHeadings.length&&!duplicateHeadings.length&&!unknownModules.length,viewOwners,actionOwners,headingOwners,missingViews,missingActions,duplicateViews,duplicateActions,missingHeadings,duplicateHeadings,unknownModules};
 }

@@ -1,4 +1,4 @@
-import { getModuleContent } from "./module-content-map.js";
+import { getModuleContent, LEGACY_HEADINGS_BY_MODULE } from "./module-content-map.js";
 
 const DATA_BY_MODULE = {
   overview:[["transactions","commitments","incomeOccurrences","annualObligations","utilityBills"],["transactions","budgets","categories"],["incomeSources","incomeOccurrences","commitments","subscriptions","routines","creditCards","utilityBills"],["transactions","marketHistory","monthClosures"]],
@@ -86,6 +86,8 @@ export function renderDistributedContent(state, moduleId) {
       '<strong class="distribution-count">'+count+'</strong></div>'+
       '<div class="distribution-chips">'+chips+'</div>'+rows+'</article>';
   }).join("");
+  const sourceHeadings = LEGACY_HEADINGS_BY_MODULE[moduleId] ?? [];
+  const headingList = '<section class="distribution-source-headings"><div class="distribution-section-head"><div><h3>Conteúdos originais identificados</h3><p>Itens de interface e painéis detectados na aplicação V16.3 e atribuídos a este módulo.</p></div><strong class="distribution-count">'+sourceHeadings.length+'</strong></div><ul>'+sourceHeadings.map(title=>'<li>'+esc(title)+'</li>').join("")+'</ul></section>';
   const origin = definition.legacyViews.join(", ") || definition.relatedViews.join(", ") || "conteúdo transversal";
   const note = workspace.sourceMetadata?.preservedRaw && workspace.legacySource
     ? "Origem V16 preservada integralmente neste dispositivo. Os registos normalizados aparecem nas colecções acima; campos ainda não reconhecidos permanecem na cópia original."
@@ -93,5 +95,5 @@ export function renderDistributedContent(state, moduleId) {
   return '<section class="distribution-panel" data-distribution-module="'+esc(moduleId)+'">'+
     '<div class="distribution-panel-head"><div><p class="eyebrow">DISTRIBUIÇÃO V16.3</p><h2>Conteúdo deste módulo</h2>'+
     '<p>'+esc(definition.description)+'</p></div><span class="distribution-origin">Origem: '+esc(origin)+'</span></div>'+
-    '<div class="distribution-grid">'+sections+'</div><p class="distribution-preservation">'+esc(note)+'</p></section>';
+    '<div class="distribution-grid">'+sections+'</div>'+headingList+'<p class="distribution-preservation">'+esc(note)+'</p></section>';
 }
