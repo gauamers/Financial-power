@@ -4,7 +4,9 @@ const F = (key, label, type = "text", options = null, required = false) =>
   Object.freeze({ key, label, type, options, required });
 
 const PANEL = (title, description, collection, fields, options = {}) =>
-  Object.freeze({ title, description, collection, fields, ...options });
+  Array.isArray(fields)
+    ? Object.freeze({ title, description, collection, fields, ...options })
+    : Object.freeze({ title, description, collection, group: fields, fields: options });
 
 const LEGACY_WORKSPACE_PANELS = Object.freeze({
   overview: [
