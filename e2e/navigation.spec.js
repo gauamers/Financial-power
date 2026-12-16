@@ -40,9 +40,13 @@ test("opens the 15-module drawer and selects a module", async ({ page }) => {
   await expect(drawer).toHaveJSProperty("open", true);
   await expect(nav).toBeInViewport();
 
+  await expect.poll(async () => {
+    const bounds = await nav.boundingBox();
+    return bounds ? Math.abs(bounds.x) : Number.POSITIVE_INFINITY;
+  }).toBeLessThanOrEqual(1);
+
   const drawerBounds = await nav.boundingBox();
   expect(drawerBounds).not.toBeNull();
-  expect(Math.abs(drawerBounds.x)).toBeLessThanOrEqual(1);
 
   await nav.locator('[data-module="intelligence"]').click();
   await expect(drawer).toHaveJSProperty("open", false);
