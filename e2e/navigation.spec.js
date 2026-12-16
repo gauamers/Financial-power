@@ -227,3 +227,51 @@ test("credit card installment plan reserves capacity and creates pending instalm
  expect(stored.transactions.filter(tx => tx.installmentPlanId)).toHaveLength(3);
  expect(stored.transactions.filter(tx => tx.installmentPlanId).every(tx => tx.status === "pending")).toBeTruthy();
 });
+
+test("30-option checklist supports selection, persistence, editing and deletion", async ({ page }) => {
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.goto("/");
+  await page.locator("#menu-toggle").click();
+  await page.locator('#module-nav [data-module="overview"]').click();
+  const card=page.locator('[data-workspace-collection="workspace.lifeAdminChecklist"]');
+  await card.locator('[data-workspace-add="workspace.lifeAdminChecklist"]').click();
+  const form=page.locator("#workspace-form");
+  await form.locator('[name="title"]').fill("Revisão de teste visual");
+  await form.locator('[name="category"]').selectOption("housing");
+  await expect(form.locator(".workspace-choice")).toHaveCount(30);
+  await form.locator('[name="checklistTags"][value="essential"]').check();
+  await form.locator('[name="checklistTags"][value="monthly"]').check();
+  await form.locator('[name="checklistTags"][value="receipt"]').check();
+  await form.locator('button[type="submit"]').click();
+  await expect(card.locator(".workspace-record")).toContainText("Revisão de teste visual");
+  await expect(card.locator(".workspace-record")).toContainText("Despesa essencial");
+  await expect(card.locator(".workspace-record")).toContainText("Mensal");
+  await card.locator('[data-workspace-edit="workspace.lifeAdminChecklist"]').click();
+  await expect(form.locator('[name="checklistTags"][value="essential"]')).toBeChecked();
+  await page.screenshot({path:"test-results/visual-overview-desktop.png",fullPage:true});
+  await form.locator('button[type="submit"]').click();
+  await card.locator('[data-workspace-delete="workspace.lifeAdminChecklist"]').click();
+  await page.locator("#workspace-delete-confirm").click();
+  await expect(card.locator(".workspace-empty")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("30-option checklists fit the mobile viewport and remain usable", async ({ page }) => {
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.locator("#menu-toggle").click();
+  await page.locator('#module-nav [data-module="overview"]').click();
+  await page.locator('[data-workspace-add="workspace.lifeAdminChecklist"]').click();
+  const form=page.locator("#workspace-form");
+  await expect(form).toBeVisible();
+  const bounds=await form.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds.width).toBeLessThanOrEqual(390);
+  await expect(form.locator(".workspace-choice")).toHaveCount(30);
+  await page.screenshot({path:"test-results/visual-overview-mobile.png",fullPage:true});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+  expect(errors).toEqual([]);
+});
