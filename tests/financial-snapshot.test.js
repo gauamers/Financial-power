@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildFinancialSnapshot } from "../src/domain/financial-snapshot.js";
+
+const state = {
+  accounts: [{ id: "bank", openingBalanceCents: 100000 }, { id: "reserve", openingBalanceCents: 0 }],
+  transactions: [
+    { id: "salary", type: "income", status: "confirmed", amountCents: 80000, date: "2026-12-02", accountId: "bank", description: "Salário" },
+    { id: "food", type: "expense", status: "confirmed", amountCents: 12000, date: "2026-12-03", accountId: "bank", categoryId: "food", description: "Mercado" },
+    { id: "move", type: "transfer", status: "confirmed", amountCents: 20000, date: "2026-12-04", accountId: "bank", destinationAccountId: "reserve", description: "Reserva" },
+    { id: "future", type: "income", status: "confirmed", amountCents: 50000, date: "2027-01-02", accountId: "bank", description: "Receita futura" }
+  ],
+  pendingIncome: [{ id: "pending", status: "pending", amountCents: 30000, date: "2026-12-10" }],
+  plannedPayments: [{ id: "bill", active: true, status: "pending", amountCents: 9000, dueDate: "2026-12-20" }]
+};
+
+test("one shared snapshot excludes pending income and future receipts from confirmed liquidity", () => {
+  const result = buildFinancialSnapshot(state, { asOf: "2026-12-16", month: "2026-12" });
+  assert.equal(result.totalBalanceCents, 168000);
+  assert.equal(result.pendingIncomeCents, 30000);
+  assert.equal(result.monthly.income, 80000);
+  assert.equal(result.monthly.expense, 12000);
+  assert.equal(result.monthly.net, 68000);
+  assert.equal(result.transfersCents, 20000);
+});
+test("snapshot reports open commitments without turning them into paid expenses", () => {
+  const result = buildFinancialSnapshot(state, { asOf: "2026-12-16", month: "2026-12" });
+  assert.equal(result.openCommitmentCount, 1);
+  assert.equal(result.openCommitmentCents, 9000);
+  assert.equal(result.monthly.expense, 12000);
+});
+test("snapshot groups actual expenses by category", () => {
+  const result = buildFinancialSnapshot(state, { asOf: "2026-12-16", month: "2026-12" });
+  assert.deepEqual(result.expensesByCategory, [{ categoryId: "food", amountCents: 12000 }]);
+});
+test("snapshot is read-only and does not mutate canonical state", () => {
+  const before = JSON.stringify(state);
+  buildFinancialSnapshot(state, { asOf: "2026-12-16", month: "2026-12" });
+  assert.equal(JSON.stringify(state), before);
+});
+test("snapshot flags duplicate candidates without deleting either transaction", () => {
+  const duplicateState = structuredClone(state);
+  duplicateState.transactions.push({ ...duplicateState.transactions[1], id: "food-copy" });
+  const result = buildFinancialSnapshot(duplicateState, { asOf: "2026-12-16", month: "2026-12" });
+  assert.ok(result.qualityIssues.some(issue => issue.code === "possible_duplicate"));
+  assert.equal(duplicateState.transactions.length, 5);
+});

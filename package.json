@@ -1,10 +1,10 @@
 {
-  "name": "financial-power",
+  "name": "porquinho-financeiro",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/app.js && node --check src/domain/money.js && node --check src/domain/ledger.js && node --check src/infrastructure/storage.js"
+    "check": "node --check src/app.js && node --check src/app/module-registry.js && node --check src/domain/money.js && node --check src/domain/ledger.js && node --check src/domain/financial-snapshot.js && node --check src/infrastructure/storage.js"
   }
 }
