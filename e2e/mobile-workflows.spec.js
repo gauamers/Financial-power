@@ -43,7 +43,7 @@ test("mobile navigation, meter reading and inventory batch workflows fit the vie
   await batchDialog.locator('[name="expiryDate"]').fill("2027-12-31");
   await batchDialog.locator('[name="unitCost"]').fill("4.50");
   await batchDialog.locator('[name="accountId"]').selectOption("cash");
-  await batchDialog.locator('button[type="submit"]').click();
+  await batchDialog.locator("button.primary-button").click();
 
   const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem("financial-power.v1")));
   expect(stored.financialWorkspace.meterReadings).toHaveLength(1);
