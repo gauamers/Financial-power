@@ -159,6 +159,41 @@ test("transaction reversal and edit preserve immutable audit snapshots",()=>{
   assert.throws(()=>reverseTransactionWithAudit(state,replacement.id,"Duplicada"),/já foi revertida/);
 });
 
+test("reversing a utility payment restores the bill balance and keeps its audit trail",()=>{
+  let state=recordUtilityBillPayment(stateWithBill(),"water-dec",{amountCents:2000,date:"2026-12-16",accountId:"cash"});
+  const payment=state.transactions[0];
+  state=reverseTransactionWithAudit(state,payment.id,"Pagamento lançado na factura errada");
+  const bill=state.financialWorkspace.utilityBills[0];
+  assert.equal(bill.paidCents,0);
+  assert.equal(bill.remainingCents,5000);
+  assert.equal(bill.status,"open");
+  assert.equal(bill.payments[0].status,"reversed");
+  assert.equal(state.transactions[0].status,"cancelled");
+});
+
+test("editing a utility payment updates the linked bill amount and transaction reference",()=>{
+  let state=recordUtilityBillPayment(stateWithBill(),"water-dec",{amountCents:2000,date:"2026-12-16",accountId:"cash"});
+  const original=state.transactions[0];
+  state=editTransactionWithAudit(state,original.id,{amountCents:2500,description:"Pagamento corrigido"},"Valor corrigido pelo comprovativo");
+  const bill=state.financialWorkspace.utilityBills[0];
+  const replacement=state.transactions.find(tx=>tx.replacesTransactionId===original.id);
+  assert.equal(bill.paidCents,2500);
+  assert.equal(bill.remainingCents,2500);
+  assert.equal(bill.payments[0].transactionId,replacement.id);
+  assert.equal(bill.payments[0].amountCents,2500);
+});
+
+test("reversing an unused inventory purchase closes its batch; consumed batches are protected",()=>{
+  let state=receiveInventoryBatch(createEmptyState(),{productId:"beans",productName:"Feijão",batchCode:"B-1",quantity:5,receivedDate:"2026-12-01",expiryDate:"2027-12-01",unitCostCents:100,accountId:"cash"});
+  const transaction=state.transactions[0];
+  state=reverseTransactionWithAudit(state,transaction.id,"Compra cancelada pelo fornecedor");
+  assert.equal(state.financialWorkspace.inventoryBatches[0].status,"reversed");
+  assert.equal(state.financialWorkspace.inventoryBatches[0].quantityRemaining,0);
+  let consumed=receiveInventoryBatch(createEmptyState(),{productId:"beans",productName:"Feijão",batchCode:"B-2",quantity:5,receivedDate:"2026-12-01",expiryDate:"2027-12-01",unitCostCents:100,accountId:"cash"});
+  consumed=consumeInventoryFEFO(consumed,{productId:"beans",quantity:1,date:"2026-12-02"});
+  assert.throws(()=>reverseTransactionWithAudit(consumed,consumed.transactions[0].id,"Reverter lote consumido"),/consumo registado/);
+});
+
 test("seasonal spending returns calendar-month averages and descriptive intervals",()=>{
   const transactions=[];
   for(let year=2024;year<=2026;year++){
