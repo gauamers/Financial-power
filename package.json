@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "playwright test",
     "check": "node --check src/app.js && node --check src/app/module-registry.js && node --check src/domain/money.js && node --check src/domain/ledger.js && node --check src/domain/financial-snapshot.js && node --check src/infrastructure/storage.js && node --check src/domain/accounts.js && node --check src/domain/income.js && node --check src/domain/commitments.js && node --check src/domain/financial-state.js && node --check src/application/commands/financial-commands.js && node --check src/domain/advanced-finance.js && node --check src/domain/legacy-import.js && node --check src/application/advanced-commands.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
   }
 }
