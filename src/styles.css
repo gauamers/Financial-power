@@ -621,7 +621,7 @@ input[type="radio"]:checked::before{transform:scale(1)}
 /* Navegação personalizada: 500 ms, com o controlo a acompanhar a gaveta. */
 .module-nav{transition:transform 500ms cubic-bezier(.2,.72,.18,1)!important}
 .nav-scrim{transition:opacity 500ms ease,visibility 500ms ease,backdrop-filter 500ms ease!important}
-.module-drawer[open]:not(.is-closing) .menu-toggle{transform:translateX(calc(min(340px,86vw) - 54px));}
+/* Removido: deslocamento duplicado do botão do menu. */
 .module-drawer .menu-toggle{z-index:24;transition:transform 500ms cubic-bezier(.2,.72,.18,1),background-color 180ms ease,border-color 180ms ease}
 .module-drawer[open] .module-nav{padding-top:72px}
 .module-drawer.is-closing .module-nav{transform:translateX(-105%)!important}
@@ -721,7 +721,7 @@ input[type="radio"]:checked::before{transform:scale(1)}
 /* Sincroniza o gatilho com o deslocamento integral da gaveta. */
 :root{--module-drawer-width:min(340px,86vw)}
 .module-nav{width:var(--module-drawer-width)!important;transition:transform 500ms cubic-bezier(.2,.72,.18,1)!important}
-.module-drawer[open]:not(.is-closing) .menu-toggle{transform:translateX(var(--module-drawer-width))!important}
+/* Removido: deslocamento duplicado do botão do menu. */
 .module-drawer.is-closing .menu-toggle{transform:translateX(0)!important}
 .module-drawer[open] .module-nav{padding-top:26px!important}
 @media(max-width:560px){.module-drawer[open] .module-nav{padding-top:18px!important}}
