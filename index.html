@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#08090d">
-<title>Porquinho · Sistema financeiro pessoal · V16.4</title>
+<title>Porquinho · Sistema Financeiro Pessoal · V16</title>
 <meta name="porquinho-version" content="16.0">
 
 
@@ -13,12 +13,6 @@
 
 
 
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/layers/v13-purposeful-ui.css">
-  <link rel="stylesheet" href="css/layers/v15-refinements.css">
-  <link rel="stylesheet" href="css/layers/v12-3-period-order.css">
-  <link rel="stylesheet" href="css/layers/v16-analysis-components.css">
-  <link rel="stylesheet" href="css/layers/v16-3-controls.css">
 </head>
 <body>
 <div class="app">
@@ -28,8 +22,7 @@
     <nav class="nav" aria-label="Navegação principal">
       <button class="active" data-view="dashboard" data-nav-group="panel"><span class="nav-icon">◫</span><span>Painel</span></button>
       <button data-view="movements" data-nav-group="movements"><span class="nav-icon">⇄</span><span>Movimentações</span><span class="nav-count" id="pendingNavCount" hidden>0</span></button>
-      <button data-view="planning" data-nav-group="planning"><span class="nav-icon">▤</span><span>Planejamento</span></button>
-      <button data-view="income" data-nav-group="income"><span class="nav-icon">↗</span><span>Renda</span></button>
+      <button data-view="planning" data-nav-group="planning"><span class="nav-icon">▤</span><span>Planejamento</span></button>      <button data-view="income" data-nav-group="income"><span class="nav-icon">↗</span><span>Renda</span></button>
       <button data-view="vault" data-nav-group="vault"><span class="nav-icon">◇</span><span>Cofre</span></button>
       <button data-view="settings" data-nav-group="settings"><span class="nav-icon">⚙</span><span>Ajustes</span></button>
     </nav>
@@ -112,7 +105,7 @@
       <div class="section-heading"><div><h3>Fontes cadastradas</h3><p>Empregos activos, rendas variáveis, contratos e fontes interrompidas permanecem visíveis para preservar o histórico.</p></div><span class="tag" id="incomeSourceCount">0 fontes</span></div>
       <div id="incomeSourceList" class="income-source-grid"></div>
       <div class="grid panel-grid equal" style="margin-top:14px">
-        <div class="panel"><div class="panel-head"><div><h3 class="panel-title">Como confirmar um recebimento</h3><p class="panel-subtitle">A confirmação fica junto da fonte correspondente, sem procurar um formulário separado.</p></div></div><div class="empty"><strong>Abra Financial Intelligence ou Ajustes → Fontes de renda</strong>Em cada fonte activa, use “Confirmar recebimento”. Informe o valor realmente recebido, a data efectiva e a conta de destino. Só então a entrada passa a integrar o livro e o saldo.</div></div>
+        <div class="panel"><div class="panel-head"><div><h3 class="panel-title">Como confirmar um recebimento</h3><p class="panel-subtitle">A confirmação fica junto da fonte correspondente, sem procurar um formulário separado.</p></div></div><div class="empty"><strong>Acesse Renda → Fontes de renda</strong>Em cada fonte activa, use “Confirmar recebimento”. Informe o valor realmente recebido, a data efectiva e a conta de destino. Só então a entrada passa a integrar o livro e o saldo.</div></div>
         <div class="panel"><div class="panel-head"><div><h3 class="panel-title">Plano de resposta a perda ou redução de renda</h3><p class="panel-subtitle">Simule o impacto sobre o caixa e gere acções com prioridades, responsáveis e prazos acompanháveis.</p></div></div><div id="incomeContingencyList" class="income-checklist"></div><div class="modal-note">A simulação não altera saldos, cancela serviços nem assume benefícios. As acções geradas são um roteiro de acompanhamento, não decisões automáticas.</div></div>
       </div>
       <div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3 class="panel-title">Histórico de renda</h3><p class="panel-subtitle">Receitas confirmadas, incluindo salário, pagamentos autónomos e outras fontes, sem duplicar entradas pendentes.</p></div></div><div id="incomeHistoryList" class="inline-list"></div></div>
@@ -166,10 +159,6 @@
 
 
 
-  <script src="js/app.js"></script>
-  <script src="js/porquinho-v13.js"></script>
-  <script src="js/porquinho-v15.js"></script>
-  <script src="js/porquinho-v16.js"></script>
 </body>
 </html>
 
