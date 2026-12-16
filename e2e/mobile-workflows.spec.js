@@ -1,3 +1,9 @@
+async function chooseCustomSelect(scope, sourceSelector, value) {
+  const field=scope.locator(sourceSelector).locator("xpath=..");
+  await field.locator(".custom-select-trigger").click();
+  await field.locator('.custom-select-option[data-value="'+value+'"]').click();
+}
+
 import { test, expect } from "@playwright/test";
 
 test("mobile navigation, meter reading and inventory batch workflows fit the viewport", async ({ page }) => {
@@ -17,7 +23,7 @@ test("mobile navigation, meter reading and inventory batch workflows fit the vie
   await expect(meterDialog).toBeVisible();
   const meterBounds=await meterDialog.boundingBox();
   expect(meterBounds.width).toBeLessThanOrEqual(390);
-  await meterDialog.locator('[name="utility"]').selectOption("water");
+  await chooseCustomSelect(meterDialog, '[name="utility"]', "water");
   await meterDialog.locator('[name="meterId"]').fill("contador-casa");
   await meterDialog.locator('[name="readingValue"]').fill("125");
   await meterDialog.locator('[name="readingDate"]').fill("2026-12-16");
@@ -29,7 +35,7 @@ test("mobile navigation, meter reading and inventory batch workflows fit the vie
   await page.locator('#module-nav [data-module="shopping"]').click();
   await page.locator('[data-workspace-add="workspace.marketProducts"]').click();
   await page.locator('#workspace-form [name="name"]').fill("Arroz mobile");
-  await page.locator('#workspace-form [name="unit"]').selectOption("kg");
+  await chooseCustomSelect(page.locator("#workspace-form"), '[name="unit"]', "kg");
   await page.locator('#workspace-form button[type="submit"]').click();
 
   await page.locator("[data-receive-batch]").click();
@@ -42,7 +48,7 @@ test("mobile navigation, meter reading and inventory batch workflows fit the vie
   await batchDialog.locator('[name="receivedDate"]').fill("2026-12-16");
   await batchDialog.locator('[name="expiryDate"]').fill("2027-12-31");
   await batchDialog.locator('[name="unitCost"]').fill("4.50");
-  await batchDialog.locator('[name="accountId"]').selectOption("cash");
+  await chooseCustomSelect(batchDialog, '[name="accountId"]', "cash");
   await batchDialog.locator("button.primary-button").click();
 
   const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem("financial-power.v1")));
