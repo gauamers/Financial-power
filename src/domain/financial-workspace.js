@@ -4,7 +4,7 @@ export const WORKSPACE_ARRAYS = Object.freeze([
   "educationCases", "scenarios", "sharedExpenses", "envelopes", "familyObligations",
   "reviewLogs", "recoverySteps", "jobOffers", "incomeDelays", "serviceRecords",
   "customReminders", "utilityBills", "meterReadings", "liabilities", "monthClosures",
-  "priceHistory", "priceCorrections", "productStock", "shoppingQueue", "impulseQueue", "reservePlans", "budgetProfiles", "alertProfiles", "analysisReviews", "protectionScenarios", "financialClosures"
+  "priceHistory", "priceCorrections", "productStock", "inventoryBatches", "shoppingQueue", "impulseQueue", "reservePlans", "budgetProfiles", "alertProfiles", "analysisReviews", "protectionScenarios", "financialClosures"
 ]);
 
 export function createEmptyFinancialWorkspace() {
@@ -28,7 +28,7 @@ export function createEmptyFinancialWorkspace() {
     },
     customReminders: [], creditCards: [], utilityBills: [], meterReadings: [],
     liabilities: [], monthClosures: [], priceHistory: [], priceCorrections: [],
-    productStock: [], shoppingQueue: [], impulseQueue: [], reservePlans: [], budgetProfiles: [], alertProfiles: [], analysisReviews: [], protectionScenarios: [], financialClosures: [], budgetModes: {},
+    productStock: [], inventoryBatches: [], shoppingQueue: [], impulseQueue: [], reservePlans: [], budgetProfiles: [], alertProfiles: [], analysisReviews: [], protectionScenarios: [], financialClosures: [], budgetModes: {},
     retentionArchive: { months: {}, recordsRemoved: 0, transactionsRemoved: 0, priceObservationsRemoved: 0 },
     settings: {
       utilityReminderDays: 5, utilityAnomalyPercent: 25, categoryAnomalyPercent: 50,
