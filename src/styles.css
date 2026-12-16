@@ -616,3 +616,45 @@ input[type="radio"]:checked::before{transform:scale(1)}
 .custom-select-field.is-invalid .custom-select-error{display:block}
 .custom-select-field.is-invalid .custom-select-trigger{border-color:var(--red);box-shadow:0 0 0 3px #f09b9118}
 .custom-select-field.is-invalid .custom-select-trigger:focus-visible{outline-color:var(--red)}
+
+
+/* Navegação personalizada: 500 ms, com o controlo a acompanhar a gaveta. */
+.module-nav{transition:transform 500ms cubic-bezier(.2,.72,.18,1)!important}
+.nav-scrim{transition:opacity 500ms ease,visibility 500ms ease,backdrop-filter 500ms ease!important}
+.module-drawer[open]:not(.is-closing) .menu-toggle{transform:translateX(calc(min(340px,86vw) - 54px));}
+.module-drawer .menu-toggle{z-index:24;transition:transform 500ms cubic-bezier(.2,.72,.18,1),background-color 180ms ease,border-color 180ms ease}
+.module-drawer[open] .module-nav{padding-top:72px}
+.module-drawer.is-closing .module-nav{transform:translateX(-105%)!important}
+.module-drawer.is-closing .menu-toggle{transform:translateX(0)!important}
+.module-drawer.is-closing~#nav-scrim{pointer-events:none}
+.nav-item{position:relative}
+.nav-usage{display:none;margin-left:auto;width:6px;height:6px;border-radius:50%;background:var(--green);opacity:.8}
+.nav-item[data-usage="frequent"] .nav-usage{display:block}
+
+/* Prévia funcional compacta: mostra exemplos dos dados, sem inventar registos. */
+.workspace-preview{display:grid;grid-template-columns:minmax(150px,.72fr) minmax(0,1.5fr);gap:16px;align-items:center;margin:14px 0 16px;padding:15px;border:1px solid #344d70;border-radius:14px;background:linear-gradient(120deg,#14243a,#101c2e 78%);overflow:hidden}
+.workspace-preview-visual{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:104px;border-right:1px solid #30435e;padding-right:14px}
+.preview-orbit{position:relative;display:grid;place-items:center;width:54px;height:54px;border:1px solid #4b739b;border-radius:50%;background:radial-gradient(circle,#29496a,#162a43 70%);box-shadow:0 0 28px #75b8ff18}
+.preview-orbit-core{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:#8fc4ff;color:#11233a;font-size:16px;font-weight:900}
+.preview-orbit i{position:absolute;width:6px;height:6px;border-radius:50%;background:#8bd9c4}
+.preview-orbit i:nth-of-type(1){top:2px;left:8px}.preview-orbit i:nth-of-type(2){right:-1px;bottom:10px;background:#9bc8ff}.preview-orbit i:nth-of-type(3){left:3px;bottom:5px;background:#d5c38b}
+.preview-flow{display:flex;align-items:center;justify-content:center;gap:5px;color:#a9bdd5;font-size:9px;white-space:nowrap}
+.preview-flow b{width:12px;height:1px;background:#52749a}
+.workspace-preview-copy{min-width:0}
+.workspace-preview-copy>strong{display:block;color:#e5efff;font-size:12px;margin-bottom:4px}
+.workspace-preview-copy>p{margin:0 0 9px;color:#9fb1c9;font-size:10px;line-height:1.45}
+.workspace-preview-fields{display:flex;flex-wrap:wrap;gap:6px}
+.workspace-preview-field,.workspace-preview-more{display:inline-flex;align-items:center;gap:5px;padding:6px 8px;border:1px solid #334b69;border-radius:8px;background:#172943;color:#cbdcf1;font-size:9px;line-height:1.2}
+.workspace-preview-field i{font-style:normal;color:#8fc4ff;font-weight:800}
+.workspace-preview-more{border-style:dashed;color:#9eb3ce}
+.workspace-empty{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px dashed #405a7a;border-radius:11px;background:#101d30}
+.workspace-empty strong{font-size:11px;color:#dceaff}
+.workspace-empty span{font-size:10px;line-height:1.5;color:#9eafc6}
+@media(max-width:560px){
+ .workspace-preview{grid-template-columns:1fr;gap:10px;padding:12px}
+ .workspace-preview-visual{min-height:72px;flex-direction:row;justify-content:flex-start;border-right:0;border-bottom:1px solid #30435e;padding:0 0 10px}
+ .preview-orbit{width:42px;height:42px;flex:0 0 42px}
+ .preview-orbit-core{width:23px;height:23px}
+ .preview-flow{justify-content:flex-start}
+}
+@media(prefers-reduced-motion:reduce){.module-nav,.nav-scrim,.module-drawer .menu-toggle{transition:none!important}}
