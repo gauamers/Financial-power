@@ -371,3 +371,21 @@ test("global financial profile persists and configures forecast and emergency re
   await expect(page.locator("#forecast-expense")).toHaveValue("-5");
   expect(errors).toEqual([]);
 });
+
+
+test("ledger category choices follow transaction type and hide irrelevant transfer fields", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#menu-toggle").click();
+  await page.locator('#module-nav [data-module="cashflow"]').click();
+  await page.locator('[data-add="cashflow"]').click();
+  const form=page.locator("#record-form");
+  const category=form.locator('[name="categoryId"]');
+  await chooseCustomSelect(form,'[name="type"]',"income");
+  await expect(category.locator('option[value="salary"]')).toHaveCount(1);
+  await expect(category.locator('option[value="groceries"]')).toHaveCount(0);
+  await chooseCustomSelect(form,'[name="categoryId"]',"salary");
+  await expect(category).toHaveValue("salary");
+  await chooseCustomSelect(form,'[name="type"]',"transfer");
+  await expect(category.locator("xpath=ancestor::label")).toBeHidden();
+  await expect(form.locator('[name="destinationAccountId"]').locator("xpath=ancestor::label")).toBeVisible();
+});
