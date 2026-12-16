@@ -5,7 +5,6 @@ import { addCreditCard, payCreditCard, addGoal, contributeToGoal, addRecurrence,
 import { cardAvailableLimit, goalProgress, assessProtection, cardStatement, updateAssetValuation } from "../src/domain/advanced-finance.js";
 import { validateState, diagnoseState, parseImport, restoreBackup } from "../src/infrastructure/storage.js";
 import { previewLegacyImport } from "../src/domain/legacy-import.js";
-import { validateState } from "../src/infrastructure/storage.js";
 
 test("credit purchase liability and card bill payment share ledger without double-counting expense",()=>{
  let s=createEmptyState(); const card=addCreditCard(s,{name:"Principal",limitCents:200000,closingDay:20,dueDay:5});

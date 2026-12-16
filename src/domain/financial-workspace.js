@@ -53,7 +53,7 @@ export function normalizeFinancialWorkspace(value) {
   }
   for (const key of [
     "scheduleSkips", "subscriptionAudit", "expenseMeta", "goalLayers", "reserveTargets", "budgetModes",
-    "incomeProfiles", "budgetScenarioAssumptions", "preferences", "alertRules",
+    "incomeProfiles", "budgetScenarioAssumptions", "preferences", "alertRules", "budgetModes",
     "retentionArchive", "settings", "sourceMetadata", "legacyBudgetMatrix", "legacySettings"
   ]) {
     result[key] = value[key] && typeof value[key] === "object" && !Array.isArray(value[key])
