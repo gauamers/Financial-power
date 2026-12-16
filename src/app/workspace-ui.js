@@ -4,7 +4,7 @@ import { getCardCycleStatements, analyseSeasonalSpending, inventoryExpiryReport 
 import { calculateBalances } from "../domain/core/ledger.js";
 
 import { WORKSPACE_PANELS } from "./workspace-panels.js?v=200-areas-20261216-r1";
-import { EXPENSE_CATEGORIES } from "../domain/finance-catalog.js";
+import { TRANSACTION_CATEGORIES } from "../domain/finance-catalog.js";
 export { WORKSPACE_PANELS };
 
 function getCollection(state, key) {
@@ -194,11 +194,11 @@ function renderEditorField(field, record = {}) {
   const id = "ws-" + field.key;
   let control = "";
   if (field.type === "category" || ["category","categoryId","categoryName","expenseCategory"].includes(field.key)) {
-    const known = EXPENSE_CATEGORIES.some(option => String(option[0]) === String(value));
+    const known = TRANSACTION_CATEGORIES.some(option => String(option[0]) === String(value));
     control = '<select id="' + id + '" name="' + field.key + '"' + required + '>' +
       '<option value="">Seleccionar categoria</option>' +
       (!known && value ? '<option value="' + esc(value) + '" selected>Categoria anterior: ' + esc(value) + '</option>' : "") +
-      EXPENSE_CATEGORIES.map(option => '<option value="' + esc(option[0]) + '"' + (String(value) === String(option[0]) ? " selected" : "") + '>' + esc(option[1]) + '</option>').join("") +
+      TRANSACTION_CATEGORIES.map(option => '<option value="' + esc(option[0]) + '"' + (String(value) === String(option[0]) ? " selected" : "") + '>' + esc(option[1]) + '</option>').join("") +
       "</select>";
   } else if (field.type === "select") {
     control = '<select id="' + id + '" name="' + field.key + '"' + required + '>' +
