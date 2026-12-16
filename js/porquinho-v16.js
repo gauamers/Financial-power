@@ -368,7 +368,7 @@
   definitions.forEach(([id,viewId,kicker,title,subtitle])=>{
    const view=$(viewId);if(!view)return;
    let host=$(id);
-   if(!host){host=document.createElement('section');host.id=id;host.className='porq-distributed-analysis';host.innerHTML=`<header class="porq-analysis-heading"><div><span>${kicker}</span><h2>${title}</h2><p>${subtitle}</p></div></header><div class="porq-analysis-body"></div>`;view.appendChild(host);}
+   if(!host){host=document.createElement('section');host.id=id;host.className='porq-distributed-analysis';host.innerHTML=`<header class="porq-analysis-heading"><div><span>${kicker}</span><h2>${title}</h2><p>${subtitle}</p></div></header><div class="porq-analysis-body"></div>`;view.appendChild(host);if(id==='porqAnalysisMovements'){const range=document.createElement('div');range.className='fig-analysis-range';range.innerHTML=`<div class="fig-analysis-range-copy"><span>HISTÓRICO</span><strong>Período de comparação</strong><small>Aplica-se às leituras históricas dos módulos. “Tudo” considera até 120 meses disponíveis.</small></div><div class="fig-period-buttons" role="group" aria-label="Período do histórico">${[['6','6 meses'],['12','12 meses'],['24','24 meses'],['36','36 meses'],['all','Tudo']].map(([value,label])=>`<button class="fig-range" type="button" data-fig-range="${value}" aria-pressed="${ui.range===value}">${label}</button>`).join('')}</div>`;host.querySelector('.porq-analysis-heading').insertAdjacentElement('afterend',range);}}
   });
  }
  function setHostMarkup(id,markup){const host=$(id)?.querySelector('.porq-analysis-body');if(host)host.innerHTML=markup||'<div class="fig-empty">Ainda não há dados suficientes para esta leitura.</div>';}
@@ -635,6 +635,7 @@ function renderTrajectory(model){
  }
  const priorV14=window.PORQUINHO_V14||{};
  window.PORQUINHO_V14=Object.assign({},priorV14,{distributedAnalysis:{buildModel,render,version:'16.4'}});
+ document.addEventListener('click',e=>{const button=e.target.closest('[data-fig-range]');if(!button)return;const value=button.dataset.figRange;if(!['6','12','24','36','all'].includes(value))return;ui.range=value;savePresentation();document.querySelectorAll('[data-fig-range]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.figRange===value)));render();});
  setGraphMount();render();
  window.PORQUINHO_V16={installed:true,version:'16.4',buildModel,render,setExpanded};
 })();

@@ -15,7 +15,7 @@ Abra `index.html` num navegador moderno ou sirva esta pasta por HTTP local. Não
 | Módulo | Conteúdo principal |
 |---|---|
 | Painel | Situação actual, previsões, riscos, tendências e diagnóstico. |
-| Movimentações | Livro financeiro, fluxo, consumo por categoria e impacto dos registos. |
+| Movimentações | Livro financeiro, fluxo, consumo por categoria, impacto dos registos e selector global de histórico (6/12/24/36 meses ou até 120 meses). |
 | Planeamento | Orçamentos, compromissos, compras, prestações e simulações. |
 | Rotinas | Recorrências, calendário, vencimentos e colisões de compromissos. |
 | Renda | Fontes de rendimento, regularidade, atrasos e dependência por fonte. |

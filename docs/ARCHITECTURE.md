@@ -31,7 +31,7 @@ O antigo `view-intelligence` e o ecrã separado foram removidos. O motor V16 con
 | Vista | Blocos integrados |
 |---|---|
 | `view-dashboard` | Panorama, trajectória, previsões, margem de incerteza, sinais e memória financeira. |
-| `view-movements` | Resultado operacional, consumo por categoria, cascata de caixa, movimentos recentes e operações de maior impacto. |
+| `view-movements` | Resultado operacional, consumo por categoria, cascata de caixa, movimentos recentes, operações de maior impacto e selector global de histórico (6/12/24/36 meses ou até 120 meses). |
 | `view-planning` | Planeado versus realizado, janela temporal de compra, simulador, ferramentas de compra e fluxo de compromissos/dívidas. |
 | `view-recurring` | Obrigações abertas, calendário de recebimentos e vencimentos, concentração e colisões de datas, auditoria de recorrências. |
 | `view-income` | Composição e dependência de fontes, regularidade e atrasos observados. |
