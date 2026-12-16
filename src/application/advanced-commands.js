@@ -90,6 +90,36 @@ function cardAvailable(card,transactions){
   const reserved=transactions.filter(t=>t.cardId===card.id&&t.type==="expense"&&t.status==="pending"&&t.installmentPlanId).reduce((n,t)=>n+t.amountCents,0);
   return Math.max(0,card.limitCents-spent+paid-reserved);
 }
+export function recordUtilityBillPayment(state,billId,{amountCents,date,accountId=null,cardId=null}) {
+  const bills=state.financialWorkspace?.utilityBills??[];
+  const bill=bills.find(item=>item.id===billId);
+  if(!bill) throw new Error("Conta doméstica não encontrada.");
+  if(!Number.isSafeInteger(amountCents)||amountCents<=0) throw new RangeError("O pagamento deve ser maior que zero.");
+  if(typeof date!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) throw new TypeError("Data de pagamento inválida.");
+  const payments=Array.isArray(bill.payments)?bill.payments:[];
+  const paid=payments.reduce((sum,item)=>sum+Number(item.amountCents||0),0);
+  const total=Number(bill.actualAmountCents??bill.amountCents??0);
+  const remaining=total-paid;
+  if(!Number.isSafeInteger(total)||total<=0||amountCents>remaining) throw new RangeError("O pagamento ultrapassa o saldo em aberto da conta.");
+  const paymentId="utility-payment-"+bill.id+"-"+date+"-"+amountCents;
+  if(state.transactions.some(item=>item.id===paymentId)) throw new Error("Este pagamento já foi registado.");
+  const description="Pagamento de "+(bill.utility??"conta doméstica")+" · "+(bill.provider??bill.name??"fornecedor");
+  let next;
+  if(cardId){
+    const card=state.creditCards.find(item=>item.id===cardId&&item.active!==false);
+    if(!card) throw new Error("Cartão activo não encontrado.");
+    next=purchaseOnCreditCard(state,cardId,{id:paymentId,amountCents,date,description});
+  }else{
+    if(!state.accounts.some(item=>item.id===accountId&&item.type!=="credit")) throw new Error("Conta de pagamento inexistente ou inválida.");
+    next=addTransaction(state,{id:paymentId,type:"expense",status:"confirmed",amountCents,date,accountId,description,categoryId:"utilities",utilityBillId:billId});
+  }
+  const paidAfter=paid+amountCents;
+  const balanceAfter=total-paidAfter;
+  const updatedBill={...bill,payments:[...payments,{id:paymentId,transactionId:paymentId,amountCents,date,accountId:cardId?null:accountId,cardId}],paidCents:paidAfter,remainingCents:balanceAfter,status:balanceAfter===0?"paid":(bill.dueDate&&bill.dueDate<date?"overdue":"partial")};
+  next={...next,financialWorkspace:{...next.financialWorkspace,utilityBills:next.financialWorkspace.utilityBills.map(item=>item.id===billId?updatedBill:item)}};
+  return appendAudit(next,"utility-bill-payment","utilityBills",billId,{paymentId,amountCents,remainingCents:balanceAfter});
+}
+
 export function recordProjectExpense(state,projectId,{amountCents,date,accountId,description}){
   const project=state.projects.find(p=>p.id===projectId);
   if(!project) throw new Error("Projecto não encontrado.");
