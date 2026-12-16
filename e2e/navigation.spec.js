@@ -148,7 +148,7 @@ test("project expenses and asset revaluations are available as domain operations
   await page.locator('#record-form [name="budget"]').fill("500");
   await page.locator('#record-form [name="startDate"]').fill("2026-12-01");
   await page.locator('#record-form [name="targetDate"]').fill("2027-02-01");
-  await page.locator("#record-form button").click();
+  await page.locator("#record-form .primary-button").click();
 
   await page.locator("[data-project-expense]").click();
   await page.locator('#project-expense-form [name="amount"]').fill("75");
@@ -166,7 +166,7 @@ test("project expenses and asset revaluations are available as domain operations
   await page.locator('#record-form [name="acquisitionValue"]').fill("2500");
   await page.locator('#record-form [name="currentValue"]').fill("2500");
   await page.locator('#record-form [name="accountId"]').selectOption("cash");
-  await page.locator("#record-form button").click();
+  await page.locator("#record-form .primary-button").click();
 
   await page.locator("[data-revalue-asset]").click();
   await page.locator('#asset-revalue-form [name="value"]').fill("2200");
