@@ -611,3 +611,8 @@ input[type="radio"]:checked::before{transform:scale(1)}
 @media(prefers-reduced-motion:reduce){
  .custom-select-trigger,.custom-select-chevron,.custom-select-menu,input[type="checkbox"],input[type="radio"]{transition:none!important;animation:none!important}
 }
+
+.custom-select-error{display:none;margin:5px 3px 0;color:var(--red);font-size:10px}
+.custom-select-field.is-invalid .custom-select-error{display:block}
+.custom-select-field.is-invalid .custom-select-trigger{border-color:var(--red);box-shadow:0 0 0 3px #f09b9118}
+.custom-select-field.is-invalid .custom-select-trigger:focus-visible{outline-color:var(--red)}
