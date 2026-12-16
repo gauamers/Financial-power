@@ -1,32 +1,19 @@
-name: Porquinho validation
-
+name: FINANCIAL Power validation
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
   workflow_dispatch:
-
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
-        run: |
-          node --check js/app.js
-          node --check js/porquinho-v13.js
-          node --check js/porquinho-v15.js
-          node --check js/financial-engine.js
-          node --check js/porquinho-v16.js
-          node --check js/navigation-hub.js
-          node --check js/responsive.js
-      - name: Verify site integration and script order
-        run: node --test tests/site-integration.test.js tests/navigation-hub.test.js
-      - name: Run financial engine tests
-        run: node --test tests/financial-engine.test.js
+      - run: node --check src/domain/ledger.js
+      - run: node --check src/infrastructure/storage.js
+      - run: node --check src/app/main.js
+      - run: npm test
