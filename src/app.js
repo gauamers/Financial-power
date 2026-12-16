@@ -241,7 +241,8 @@ enhanceSelectInputs(document);
 enhanceDateInputs(document);
 enhanceMonthInputs(document);
 
-function closeModuleMenu(){const drawer=$("#module-drawer");if(!drawer.open||drawer.dataset.closing==="true")return;drawer.dataset.closing="true";drawer.classList.add("is-closing");$("#menu-toggle").setAttribute("aria-expanded","false");$("#menu-toggle").setAttribute("aria-label","Abrir menu de módulos");window.setTimeout(()=>{drawer.open=false;drawer.classList.remove("is-closing");delete drawer.dataset.closing;},500);}
+function openModuleMenu(){if(document.body.classList.contains("module-menu-open"))return;rankModuleNavigation();document.body.classList.add("module-menu-open");$("#module-panel").setAttribute("aria-hidden","false");$("#menu-toggle").setAttribute("aria-expanded","true");$("#menu-toggle").setAttribute("aria-label","Menu de módulos aberto");$("#menu-close").focus({preventScroll:true});}
+function closeModuleMenu(returnFocus=false){if(!document.body.classList.contains("module-menu-open"))return;document.body.classList.remove("module-menu-open");$("#module-panel").setAttribute("aria-hidden","true");$("#menu-toggle").setAttribute("aria-expanded","false");$("#menu-toggle").setAttribute("aria-label","Abrir menu de módulos");if(returnFocus)$("#menu-toggle").focus({preventScroll:true});}
 
 function workspaceField(field,record={}){
  const value=record[field.key]??(field.type==="multiselect"?[]:"");
@@ -414,11 +415,11 @@ function rankModuleNavigation(){const usage=readModuleUsage();const buttons=[...
 function registerModuleVisit(id){try{const usage=readModuleUsage();usage[id]=Math.min(1000000,Number(usage[id]||0)+1);localStorage.setItem(MODULE_USAGE_KEY,JSON.stringify(usage));}catch{}}
 $("#module-nav").innerHTML=MODULES.map((m,i)=>'<button class="nav-item" data-module="'+m.id+'" title="'+m.label+'" aria-label="'+m.label+'"><span class="nav-icon">'+navIcons[i]+'</span><span class="nav-label">'+m.label+'</span><span class="nav-usage" aria-hidden="true"></span></button>').join("");
 $("#module-nav").addEventListener("click",e=>{const b=e.target.closest("[data-module]");if(b){learningOpen=false;active=b.dataset.module;registerModuleVisit(active);rankModuleNavigation();closeModuleMenu();render();}});
-$("#module-drawer").addEventListener("toggle",()=>{const opened=$("#module-drawer").open;$("#menu-toggle").setAttribute("aria-expanded",String(opened));$("#menu-toggle").setAttribute("aria-label",opened?"Fechar menu de módulos":"Abrir menu de módulos");if(opened){rankModuleNavigation();$("#module-nav").querySelector(".nav-item.active")?.scrollIntoView({block:"nearest"});}});
-$("#menu-toggle").addEventListener("click",event=>{if($("#module-drawer").open){event.preventDefault();closeModuleMenu();}});
-$("#nav-scrim").addEventListener("click",closeModuleMenu);
+$("#menu-toggle").addEventListener("click",openModuleMenu);
+$("#menu-close").addEventListener("click",()=>closeModuleMenu(true));
+$("#nav-scrim").addEventListener("click",()=>closeModuleMenu(true));
 $("#learning-center-toggle").addEventListener("click",()=>{learningOpen=true;closeModuleMenu();render();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModuleMenu();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModuleMenu(true);});
 $("#month-filter").value=month;$("#month-filter").addEventListener("change",e=>{month=e.target.value||month;render();});
 $("#today").textContent=new Intl.DateTimeFormat("pt-BR",{dateStyle:"medium"}).format(new Date());
 if(loaded.status==="legacy-imported"||loaded.status==="migrated")$("#storage-status").textContent="Dados migrados";
