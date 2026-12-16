@@ -25,9 +25,11 @@ function displayValue(record, field) {
   if (value === undefined || value === null || value === "") return "";
   if (field.type === "money") return money(value);
   if (field.type === "checkbox") return value ? "Sim" : "Não";
-  if (field.type === "select" && field.options) {
-    return field.options.find(option => option[0] === value)?.[1] ?? value;
+  if (field.type === "multiselect" && field.options) {
+    const selected = Array.isArray(value) ? value : [];
+    return selected.map(item => field.options.find(option => option[0] === item)?.[1] ?? item).join(", ");
   }
+  if (field.type === "select" && field.options) return field.options.find(option => option[0] === value)?.[1] ?? value;
   return String(value);
 }
 
