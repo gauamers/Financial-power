@@ -67,4 +67,5 @@ export function renderLearningCenter(){
 export function filterLearningCenter(query){
  const term=String(query||"").trim().toLocaleLowerCase("pt-BR");
  document.querySelectorAll("[data-learning-item]").forEach(item=>{item.hidden=Boolean(term)&&!item.textContent.toLocaleLowerCase("pt-BR").includes(term);});
+ document.querySelectorAll("[data-learning-module]").forEach(section=>{section.hidden=Boolean(term)&&!section.querySelector("[data-learning-item]:not([hidden])");});
 }
