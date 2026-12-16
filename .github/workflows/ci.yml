@@ -17,3 +17,9 @@ jobs:
       - run: npm test
       - run: npm run check
       - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spantial-visual-test-evidence
+          path: test-results/
+          if-no-files-found: ignore
