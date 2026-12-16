@@ -14,6 +14,7 @@ import { previewLegacyImport, validateLegacyImport } from "./domain/legacy-impor
 import { confirmIncomeOccurrence, payCommitment } from "./application/commands/financial-commands.js";
 import { generateRecurringTransaction, purchaseShoppingItem } from "./application/advanced-commands.js";
 import { generateAllDueRecurrences, createInstallmentPlan, recordStockMovement, forecastCashFlow, simulateDebtAmortization } from "./domain/advanced-operations.js";
+import { applyCardFinanceCharges, rolloverOverdueUtilityBills, recordMeterReading, reconcileUtilityBillToMeter, receiveInventoryBatch, consumeInventoryFEFO, reverseTransactionWithAudit, editTransactionWithAudit } from "./domain/reconciliation.js";
 
 assertModuleRegistry();
 const loaded=loadState();
@@ -172,6 +173,38 @@ function openUtilityPaymentForm(billId){
  $("#utility-payment-form").onsubmit=e=>{e.preventDefault();try{const v=Object.fromEntries(new FormData(e.currentTarget).entries());const [kind,id]=v.source.split(":");state=recordUtilityBillPayment(state,billId,{amountCents:toCents(v.amount),date:v.date,accountId:kind==="account"?id:null,cardId:kind==="card"?id:null});save();render();}catch(error){$("#utility-payment-error").textContent=error.message;}};
 }
 
+function openMeterReadingForm(){
+ const bills=state.financialWorkspace?.utilityBills??[];
+ const billOptions='<option value="">Sem factura associada</option>'+bills.map(item=>'<option value="'+esc(item.id)+'">'+esc(item.provider??item.utility)+' · '+esc(item.referenceMonth??item.dueDate??"")+'</option>').join("");
+ view.insertAdjacentHTML("afterbegin",'<div class="modal-backdrop" id="meter-modal"><form class="dialog" id="meter-form"><div class="panel-head"><h2>Registar leitura do contador</h2><button type="button" class="icon-button" id="meter-close">×</button></div><label>Serviço<select name="utility"><option value="water">Água</option><option value="electricity">Energia</option><option value="gas">Gás</option></select></label><label>Identificador do contador<input name="meterId" value="principal" required></label><label>Leitura actual<input name="readingValue" type="number" min="0" step="any" required></label><label>Data da leitura<input name="readingDate" type="date" value="'+new Date().toISOString().slice(0,10)+'" required></label><label>Unidade<input name="unit" value="m³" required></label><label>Preço por unidade (R$)<input name="unitPrice" type="number" min="0" step="0.0001"></label><label>Encargos fixos (R$)<input name="fixedCharges" type="number" min="0" step="0.01" value="0"></label><label>Factura associada<select name="billId">'+billOptions+'</select></label><p class="form-error" id="meter-error"></p><button class="primary-button block">Guardar leitura</button></form></div>');
+ $("#meter-close").onclick=()=>$("#meter-modal").remove();
+ $("#meter-form").onsubmit=e=>{e.preventDefault();try{const v=Object.fromEntries(new FormData(e.currentTarget).entries());state=recordMeterReading(state,{utility:v.utility,meterId:v.meterId,readingValue:Number(v.readingValue),readingDate:v.readingDate,unit:v.unit,unitPriceCents:v.unitPrice===""?null:Math.round(Number(v.unitPrice)*100),fixedChargesCents:toCents(v.fixedCharges||"0"),billId:v.billId||null});save();render();}catch(error){$("#meter-error").textContent=error.message;}};
+}
+function openInventoryBatchForm(){
+ const products=state.financialWorkspace?.marketProducts??[];
+ const accounts=state.accounts.filter(item=>item.type!=="credit");
+ if(!products.length||!accounts.length){alert("Cadastre um produto e uma conta de pagamento antes de receber lotes.");return;}
+ const productOptions=products.map(item=>'<option value="'+esc(item.id)+'">'+esc(item.name)+'</option>').join("");
+ const accountOptions=accounts.map(item=>'<option value="'+esc(item.id)+'">'+esc(item.name)+'</option>').join("");
+ view.insertAdjacentHTML("afterbegin",'<div class="modal-backdrop" id="batch-modal"><form class="dialog" id="batch-form"><div class="panel-head"><h2>Receber lote de inventário</h2><button type="button" class="icon-button" id="batch-close">×</button></div><label>Produto<select name="productId">'+productOptions+'</select></label><label>Código do lote<input name="batchCode" required></label><label>Quantidade recebida<input name="quantity" type="number" min="0.001" step="any" required></label><label>Data de recebimento<input name="receivedDate" type="date" value="'+new Date().toISOString().slice(0,10)+'" required></label><label>Data de validade<input name="expiryDate" type="date" required></label><label>Custo unitário (R$)<input name="unitCost" type="number" min="0" step="0.01" required></label><label>Loja<input name="store"></label><label>Stock mínimo<input name="minimum" type="number" min="0" step="any" value="0"></label><label>Conta de pagamento<select name="accountId">'+accountOptions+'</select></label><p class="form-error" id="batch-error"></p><button class="primary-button block">Guardar lote e despesa</button></form></div>');
+ $("#batch-close").onclick=()=>$("#batch-modal").remove();
+ $("#batch-form").onsubmit=e=>{e.preventDefault();try{const v=Object.fromEntries(new FormData(e.currentTarget).entries());const product=products.find(item=>item.id===v.productId);state=receiveInventoryBatch(state,{productId:product.id,productName:product.name,batchCode:v.batchCode,quantity:Number(v.quantity),unit:product.unit??"un",receivedDate:v.receivedDate,expiryDate:v.expiryDate,unitCostCents:toCents(v.unitCost),store:v.store,accountId:v.accountId,minimumQuantity:Number(v.minimum)});save();render();}catch(error){$("#batch-error").textContent=error.message;}};
+}
+function openInventoryConsumptionForm(){
+ const products=[...new Map((state.financialWorkspace?.inventoryBatches??[]).filter(item=>item.quantityRemaining>0).map(item=>[item.productId,item])).values()];
+ if(!products.length){alert("Não há lotes com stock disponível.");return;}
+ const options=products.map(item=>'<option value="'+esc(item.productId)+'">'+esc(item.productName)+'</option>').join("");
+ view.insertAdjacentHTML("afterbegin",'<div class="modal-backdrop" id="consume-modal"><form class="dialog" id="consume-form"><div class="panel-head"><h2>Consumir inventário</h2><button type="button" class="icon-button" id="consume-close">×</button></div><label>Produto<select name="productId">'+options+'</select></label><label>Quantidade a consumir<input name="quantity" type="number" min="0.001" step="any" required></label><label>Data de consumo<input name="date" type="date" value="'+new Date().toISOString().slice(0,10)+'" required></label><p class="form-error" id="consume-error"></p><button class="primary-button block">Consumir pelo lote mais próximo da validade</button></form></div>');
+ $("#consume-close").onclick=()=>$("#consume-modal").remove();
+ $("#consume-form").onsubmit=e=>{e.preventDefault();try{const v=Object.fromEntries(new FormData(e.currentTarget).entries());state=consumeInventoryFEFO(state,{productId:v.productId,quantity:Number(v.quantity),date:v.date});save();render();}catch(error){$("#consume-error").textContent=error.message;}};
+}
+function openTransactionAuditForm(transactionId,mode){
+ const tx=state.transactions.find(item=>item.id===transactionId);if(!tx)return;
+ const editing=mode==="edit";
+ view.insertAdjacentHTML("afterbegin",'<div class="modal-backdrop" id="transaction-audit-modal"><form class="dialog" id="transaction-audit-form"><div class="panel-head"><h2>'+(editing?"Editar movimentação":"Reverter movimentação")+'</h2><button type="button" class="icon-button" id="transaction-audit-close">×</button></div><p class="muted">'+esc(tx.description)+' · '+money(tx.amountCents)+'</p>'+(editing?'<label>Descrição<input name="description" value="'+esc(tx.description)+'" required></label><label>Valor (R$)<input name="amount" type="number" min="0.01" step="0.01" value="'+(tx.amountCents/100).toFixed(2)+'" required></label>':'<p>O registo será cancelado no saldo, mas permanecerá no histórico com a respectiva justificação.</p>')+'<label>Motivo obrigatório<textarea name="reason" minlength="3" required></textarea></label><p class="form-error" id="transaction-audit-error"></p><button class="primary-button block">'+(editing?"Guardar substituição auditada":"Confirmar reversão")+'</button></form></div>');
+ $("#transaction-audit-close").onclick=()=>$("#transaction-audit-modal").remove();
+ $("#transaction-audit-form").onsubmit=e=>{e.preventDefault();try{const v=Object.fromEntries(new FormData(e.currentTarget).entries());state=editing?editTransactionWithAudit(state,transactionId,{description:v.description,amountCents:toCents(v.amount)},v.reason):reverseTransactionWithAudit(state,transactionId,v.reason);save();render();}catch(error){$("#transaction-audit-error").textContent=error.message;}};
+}
 function openStockMovementForm(movement){
  const products=state.financialWorkspace.marketProducts??[];const accounts=state.accounts.filter(account=>account.type!=="credit");
  if(!products.length){alert("Cadastre primeiro um produto no Catálogo de produtos.");return;}
@@ -198,6 +231,13 @@ function wireWorkspaceActions(){
  view.querySelectorAll("[data-workspace-edit]").forEach(button=>button.addEventListener("click",()=>openWorkspaceForm(button.dataset.workspaceEdit,button.dataset.recordId)));
  view.querySelectorAll("[data-workspace-delete]").forEach(button=>button.addEventListener("click",()=>openWorkspaceDelete(button.dataset.workspaceDelete,button.dataset.recordId)));
  view.querySelectorAll("[data-utility-pay]").forEach(button=>button.addEventListener("click",()=>openUtilityPaymentForm(button.dataset.utilityPay)));
+ view.querySelector("[data-record-meter]")?.addEventListener("click",openMeterReadingForm);
+ view.querySelector("[data-rollover-bills]")?.addEventListener("click",()=>{try{const result=rolloverOverdueUtilityBills(state,new Date().toISOString().slice(0,10));state=result;save();render();}catch(error){$("#meter-action-result").textContent=error.message;}});
+ view.querySelectorAll("[data-apply-card-charges]").forEach(button=>button.addEventListener("click",()=>{try{state=applyCardFinanceCharges(state,button.dataset.applyCardCharges,new Date().toISOString().slice(0,10));save();render();}catch(error){alert(error.message);}}));
+ view.querySelector("[data-receive-batch]")?.addEventListener("click",openInventoryBatchForm);
+ view.querySelector("[data-consume-batch]")?.addEventListener("click",openInventoryConsumptionForm);
+ view.querySelectorAll("[data-reverse-transaction]").forEach(button=>button.addEventListener("click",()=>openTransactionAuditForm(button.dataset.reverseTransaction,"reverse")));
+ view.querySelectorAll("[data-edit-transaction]").forEach(button=>button.addEventListener("click",()=>openTransactionAuditForm(button.dataset.editTransaction,"edit")));
  view.querySelector("[data-calculate-forecast]")?.addEventListener("click",()=>{try{runForecast();}catch(error){$("#forecast-result").textContent=error.message;}});
  view.querySelectorAll("[data-project-expense]").forEach(button=>button.addEventListener("click",()=>openProjectExpenseForm(button.dataset.projectExpense)));
  view.querySelectorAll("[data-revalue-asset]").forEach(button=>button.addEventListener("click",()=>openAssetRevaluationForm(button.dataset.revalueAsset)));
