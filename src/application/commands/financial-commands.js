@@ -1,6 +1,6 @@
-import { createTransaction } from "../../domain/core/ledger.js";
-import { createIncomeOccurrence } from "../../domain/planning/income.js";
-import { createCommitment } from "../../domain/planning/commitments.js";
+import { createTransaction } from "../../domain/ledger.js";
+import { createIncomeOccurrence } from "../../domain/income.js";
+import { createCommitment } from "../../domain/commitments.js";
 
 function uniqueById(items, item) {
   if (items.some(existing => existing.id === item.id)) throw new Error("Este identificador já existe; operação duplicada bloqueada.");
