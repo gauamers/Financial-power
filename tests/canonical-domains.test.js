@@ -68,7 +68,7 @@ test("schema v2 migrates to v4 without losing canonical collections",()=>{
   const old={schemaVersion:2,accounts:[{id:"cash",name:"Carteira",type:"cash",openingBalanceCents:0}],transactions:[],incomeSources:[],incomeOccurrences:[],commitments:[],recurrenceRules:[],creditCards:[],assets:[],budgets:[],shoppingLists:[],goals:[],projects:[],protectionPlans:[],auditLog:[],settings:{discipline:"balanced"}};
   storage.setItem("financial-power.v1",JSON.stringify(old));
   const result=loadState(storage);
-  assert.equal(result.state.schemaVersion,3);
+  assert.equal(result.state.schemaVersion,4);
   assert.equal(JSON.parse(readRecoveryBackup(storage)).schemaVersion,2);
 });
 test("legacy V10 data is converted and backed up before the canonical state is stored",()=>{
@@ -77,7 +77,7 @@ test("legacy V10 data is converted and backed up before the canonical state is s
   storage.setItem("porquinho.financeiro.v4",JSON.stringify(legacy));
   const result=loadState(storage);
   assert.equal(result.status,"legacy-imported");
-  assert.equal(result.state.schemaVersion,3);
+  assert.equal(result.state.schemaVersion,4);
   assert.equal(result.state.transactions.length,1);
   assert.equal(result.state.financialWorkspace.legacySource.transactions.length,1);
   assert.equal(result.state.financialWorkspace.sourceMetadata.preservedRaw,true);
