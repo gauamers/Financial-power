@@ -132,6 +132,58 @@ function openQuickAction(kind,id){
  $("#quick-form").onsubmit=e=>{e.preventDefault();try{const v=Object.fromEntries(new FormData(e.currentTarget).entries());if(kind==="commitment")state=payCommitment(state,id,{accountId:v.accountId,date:v.date});if(kind==="income")state=confirmIncomeOccurrence(state,id,{accountId:v.accountId,date:v.date});if(kind==="recurrence")state=generateRecurringTransaction(state,id,v.date);if(kind==="shopping"){const pair=id.split("|");state=purchaseShoppingItem(state,pair[0],pair[1],{accountId:v.accountId,date:v.date});}if(kind==="goal")state=contributeToGoal(state,id,{fromAccountId:v.accountId,amountCents:toCents(v.amount),date:v.date});if(kind==="card-payment")state=payCreditCard(state,id,{fromAccountId:v.accountId,amountCents:toCents(v.amount),date:v.date,statementCycleId:v.statementCycleId||null});if(kind==="card-purchase")state=purchaseOnCreditCard(state,id,{amountCents:toCents(v.amount),date:v.date,description:v.description});save();render();}catch(err){$("#quick-error").textContent=err.message;}};
 }
 
+
+/* Calendário próprio: mantém o valor ISO no formulário sem abrir o selector do navegador. */
+function enhanceDateInputs(root=document){
+ root.querySelectorAll('input[type="date"]:not([data-calendar-ready])').forEach(input=>{
+  input.dataset.calendarReady="true";
+  const wrapper=document.createElement("div");
+  wrapper.className="custom-date-field";
+  input.parentNode.insertBefore(wrapper,input);
+  wrapper.append(input);
+  const display=document.createElement("input");
+  display.type="text";display.className="custom-date-display";display.readOnly=true;
+  display.placeholder="Seleccionar data";display.setAttribute("aria-label","Data seleccionada");
+  display.required=input.required;display.autocomplete="off";
+  const trigger=document.createElement("button");
+  trigger.type="button";trigger.className="custom-date-trigger";trigger.setAttribute("aria-label","Abrir calendário");trigger.innerHTML='<span aria-hidden="true">▦</span>';
+  const popup=document.createElement("div");popup.className="custom-calendar";popup.hidden=true;
+  const sync=()=>{display.value=input.value?new Date(input.value+"T12:00:00").toLocaleDateString("pt-BR"):"";display.setCustomValidity(input.required&&!input.value?"Seleccione uma data.":"");};
+  input.type="hidden";input.required=false;input.tabIndex=-1;input.setAttribute("aria-hidden","true");
+  wrapper.append(display,trigger,popup);sync();
+  let shown=new Date(input.value?input.value+"T12:00:00":Date.now());shown.setDate(1);
+  const paint=()=>{
+   const year=shown.getFullYear(),month=shown.getMonth();
+   const first=new Date(year,month,1),offset=(first.getDay()+6)%7,days=new Date(year,month+1,0).getDate();
+   const today=new Date();const selected=input.value;
+   const cells=Array.from({length:offset},()=>'<span class="calendar-blank"></span>');
+   for(let day=1;day<=days;day++){
+    const key=year+"-"+String(month+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+    const cls=[key===selected?"is-selected":"",year===today.getFullYear()&&month===today.getMonth()&&day===today.getDate()?"is-today":""].filter(Boolean).join(" ");
+    cells.push('<button type="button" class="calendar-day '+cls+'" data-date="'+key+'">'+day+'</button>');
+   }
+   popup.innerHTML='<div class="calendar-head"><button type="button" data-calendar-step="-1" aria-label="Mês anterior">‹</button><strong>'+shown.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})+'</strong><button type="button" data-calendar-step="1" aria-label="Próximo mês">›</button></div><div class="calendar-weekdays"><span>SEG</span><span>TER</span><span>QUA</span><span>QUI</span><span>SEX</span><span>SÁB</span><span>DOM</span></div><div class="calendar-days">'+cells.join("")+'</div><div class="calendar-foot"><button type="button" data-calendar-today>Hoje</button><button type="button" data-calendar-clear>Limpar</button></div>';
+  };
+  const open=()=>{shown=new Date(input.value?input.value+"T12:00:00":Date.now());shown.setDate(1);paint();popup.hidden=false;trigger.setAttribute("aria-expanded","true");};
+  trigger.addEventListener("click",()=>popup.hidden?open():(popup.hidden=true,trigger.setAttribute("aria-expanded","false")));
+  display.addEventListener("click",open);
+  popup.addEventListener("click",event=>{
+   const step=event.target.closest("[data-calendar-step]");
+   if(step){shown.setMonth(shown.getMonth()+Number(step.dataset.calendarStep));paint();return;}
+   const day=event.target.closest("[data-date]");
+   if(day){input.value=day.dataset.date;sync();input.dispatchEvent(new Event("input",{bubbles:true}));input.dispatchEvent(new Event("change",{bubbles:true}));popup.hidden=true;trigger.setAttribute("aria-expanded","false");return;}
+   if(event.target.closest("[data-calendar-today]")){const d=new Date();input.value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");sync();input.dispatchEvent(new Event("change",{bubbles:true}));popup.hidden=true;trigger.setAttribute("aria-expanded","false");return;}
+   if(event.target.closest("[data-calendar-clear]")){input.value="";sync();input.dispatchEvent(new Event("change",{bubbles:true}));popup.hidden=true;trigger.setAttribute("aria-expanded","false");}
+  });
+  input.addEventListener("change",sync);
+  const form=input.closest("form");
+  if(form)form.addEventListener("submit",event=>{sync();if(input.required&&!input.value){event.preventDefault();display.focus();display.reportValidity();}},true);
+ });
+}
+const dateObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1){if(node.matches?.('input[type="date"]'))enhanceDateInputs(node.parentNode);enhanceDateInputs(node);}})));
+dateObserver.observe(document.body,{childList:true,subtree:true});
+enhanceDateInputs(document);
+
 function closeModuleMenu(){const drawer=$("#module-drawer");drawer.open=false;$("#menu-toggle").setAttribute("aria-expanded","false");$("#menu-toggle").setAttribute("aria-label","Abrir menu de módulos");}
 
 function workspaceField(field,record={}){
