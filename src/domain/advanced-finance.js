@@ -1,0 +1,76 @@
+import { isISODate } from "./ledger.js";
+import { assertCents } from "./money.js";
+
+const id = () => crypto.randomUUID();
+const text = (v, label) => { if (typeof v !== "string" || !v.trim()) throw new TypeError(label + " obrigatório."); return v.trim(); };
+const cents = (v) => { const n = assertCents(v); if (n <= 0) throw new RangeError("O valor deve ser maior que zero."); return n; };
+const date = (v) => { if (!isISODate(v)) throw new TypeError("Data inválida."); return v; };
+
+export function createCreditCard(input) {
+  const limitCents = cents(input.limitCents);
+  if (!Number.isInteger(input.closingDay) || input.closingDay < 1 || input.closingDay > 31 || !Number.isInteger(input.dueDay) || input.dueDay < 1 || input.dueDay > 31) throw new RangeError("Fechamento e vencimento devem estar entre 1 e 31.");
+  return { id: input.id ?? id(), name: text(input.name,"Nome do cartão"), accountId: text(input.accountId,"Conta de liquidação"), limitCents, closingDay: input.closingDay, dueDay: input.dueDay, active: input.active !== false, createdAt: input.createdAt ?? new Date().toISOString() };
+}
+export function cardAvailableLimit(card, transactions) {
+  const used = transactions.filter(t => t.cardId === card.id && t.status === "confirmed" && t.type === "expense").reduce((n,t)=>n+t.amountCents,0);
+  const payments = transactions.filter(t => t.cardId === card.id && t.cardPayment === true && t.status === "confirmed").reduce((n,t)=>n+t.amountCents,0);
+  return Math.max(0, card.limitCents - Math.max(0, used-payments));
+}
+export function createAsset(input) {
+  return { id: input.id ?? id(), name: text(input.name,"Nome do activo"), kind: input.kind ?? "other", acquiredAt: date(input.acquiredAt), acquisitionValueCents: cents(input.acquisitionValueCents), currentValueCents: cents(input.currentValueCents ?? input.acquisitionValueCents), notes: String(input.notes ?? "").slice(0,500), active: input.active !== false };
+}
+export function updateAssetValuation(asset, valueCents, valuationDate) {
+  const valuation={date:date(valuationDate),valueCents:cents(valueCents)};
+  return { ...asset, currentValueCents:valuation.valueCents, valuationDate:valuation.date, valuationHistory:[...(asset.valuationHistory??[]),valuation] };
+}
+export function cardStatement(card,transactions,month){
+  if(!/^\d{4}-\d{2}$/.test(month)) throw new TypeError("Mês da factura inválido.");
+  const purchases=transactions.filter(t=>t.cardId===card.id&&t.type==="expense"&&t.status==="confirmed"&&t.date.slice(0,7)===month).reduce((n,t)=>n+t.amountCents,0);
+  const payments=transactions.filter(t=>t.cardId===card.id&&t.cardPayment&&t.status==="confirmed"&&t.date.slice(0,7)===month).reduce((n,t)=>n+t.amountCents,0);
+  const outstanding=transactions.filter(t=>t.cardId===card.id&&t.type==="expense"&&t.status==="confirmed"&&t.date.slice(0,7)<=month).reduce((n,t)=>n+t.amountCents,0)-transactions.filter(t=>t.cardId===card.id&&t.cardPayment&&t.status==="confirmed"&&t.date.slice(0,7)<=month).reduce((n,t)=>n+t.amountCents,0);
+  return {month,purchasesCents:purchases,paymentsCents:payments,outstandingCents:Math.max(0,outstanding),availableLimitCents:cardAvailableLimit(card,transactions)};
+}
+export function createRecurrenceRule(input) {
+  const frequency = input.frequency ?? "monthly";
+  if (!["daily","weekly","biweekly","monthly","quarterly","annual"].includes(frequency)) throw new TypeError("Frequência de recorrência inválida.");
+  return { id: input.id ?? id(), name: text(input.name,"Nome da recorrência"), type: input.type === "income" ? "income" : "expense", amountCents: cents(input.amountCents), accountId: text(input.accountId,"Conta"), frequency, startDate: date(input.startDate), endDate: input.endDate ? date(input.endDate) : null, categoryId: input.categoryId ?? null, active: input.active !== false, lastGeneratedDate: input.lastGeneratedDate ?? null };
+}
+export function dueRecurrences(rules, throughDate) {
+  date(throughDate);
+  return rules.filter(r => r.active && r.startDate <= throughDate && (!r.endDate || r.endDate >= r.startDate));
+}
+export function createShoppingList(input) {
+  return { id: input.id ?? id(), name: text(input.name,"Nome da lista"), status: "open", items: (input.items ?? []).map(item => ({ id: item.id ?? id(), name: text(item.name,"Produto"), quantity: Math.max(1, Number(item.quantity) || 1), estimatedUnitCents: item.estimatedUnitCents == null ? null : cents(item.estimatedUnitCents), purchased: false, transactionId: null })), createdAt: input.createdAt ?? new Date().toISOString() };
+}
+export function createGoal(input) {
+  return { id: input.id ?? id(), name: text(input.name,"Nome da meta"), targetCents: cents(input.targetCents), reserveAccountId: text(input.reserveAccountId,"Conta de reserva"), deadline: input.deadline ? date(input.deadline) : null, active: true, createdAt: input.createdAt ?? new Date().toISOString() };
+}
+export function goalProgress(goal, transactions) {
+  const contributed = transactions.filter(t => t.goalId === goal.id && t.status === "confirmed" && t.type === "transfer").reduce((n,t)=>n+t.amountCents,0);
+  return { contributedCents: contributed, remainingCents: Math.max(0,goal.targetCents-contributed), ratio: Math.min(1,contributed/goal.targetCents) };
+}
+export function createProject(input) {
+  return { id: input.id ?? id(), name: text(input.name,"Nome do projecto"), budgetCents: cents(input.budgetCents), goalId: input.goalId ?? null, status: "active", startDate: date(input.startDate), targetDate: input.targetDate ? date(input.targetDate) : null, notes: String(input.notes ?? "").slice(0,500) };
+}
+export function createProtectionPlan(input) {
+  return { id: input.id ?? id(), name: text(input.name,"Nome do plano"), kind: input.kind ?? "income-shock", targetCents: cents(input.targetCents), reserveAccountId: text(input.reserveAccountId,"Conta de reserva"), monthlyEssentialCents: input.monthlyEssentialCents == null ? null : cents(input.monthlyEssentialCents), coverageMonths: input.coverageMonths ?? null, active: true, notes: String(input.notes ?? "").slice(0,500) };
+}
+export function assessProtection(plan, availableReserveCents) {
+  const coverageMonths = plan.monthlyEssentialCents ? availableReserveCents / plan.monthlyEssentialCents : null;
+  return { gapCents: Math.max(0,plan.targetCents-availableReserveCents), coverageMonths, status: availableReserveCents >= plan.targetCents ? "covered" : "gap" };
+}
+export function createBudget(input) {
+  return { id: input.id ?? id(), name: text(input.name,"Nome do orçamento"), categoryId: text(input.categoryId,"Categoria"), limitCents: cents(input.limitCents), month: input.month, active: true };
+}
+export function createShoppingPurchase(state, listId, itemId, { accountId, date: purchaseDate }) {
+  const list = state.shoppingLists.find(x=>x.id===listId);
+  if (!list) throw new Error("Lista não encontrada.");
+  const item = list.items.find(x=>x.id===itemId);
+  if (!item || item.purchased) throw new Error("Produto inexistente ou já comprado.");
+  if (!item.estimatedUnitCents) throw new Error("Defina o valor unitário antes de registar a compra.");
+  if (!state.accounts.some(a=>a.id===accountId)) throw new Error("Conta inexistente.");
+  const totalCents=item.estimatedUnitCents*item.quantity; if (!Number.isSafeInteger(totalCents) || totalCents<=0) throw new RangeError("Valor total da compra inválido.");
+  const transaction = { id: "shopping-"+item.id, type:"expense", status:"confirmed", amountCents:totalCents, date:date(purchaseDate), accountId, destinationAccountId:null, description:item.name, categoryId:"shopping", shoppingItemId:item.id, createdAt:new Date().toISOString() };
+  if (state.transactions.some(t=>t.id===transaction.id)) throw new Error("Compra já lançada no livro.");
+  return { ...state, transactions:[...state.transactions,transaction], shoppingLists:state.shoppingLists.map(x=>x.id===listId?{...x,items:x.items.map(i=>i.id===itemId?{...i,purchased:true,transactionId:transaction.id}:i)}:x), result:transaction };
+}

@@ -1,0 +1,113 @@
+import { createTransaction } from "../domain/ledger.js";
+import { createCreditCard, createAsset, createRecurrenceRule, createShoppingList, createGoal, createProject, createProtectionPlan, createBudget, createShoppingPurchase, updateAssetValuation } from "../domain/advanced-finance.js";
+import { createCommitment } from "../domain/commitments.js";
+import { createIncomeSource, createIncomeOccurrence } from "../domain/income.js";
+import { appendAudit } from "../domain/financial-state.js";
+
+const uid=()=>crypto.randomUUID();
+const add=(state,key,value,action)=>appendAudit({...state,[key]:[...state[key],value]},action,key,value.id);
+export function addCreditCard(state,input) {
+  const account={id:uid(),name:input.name+" · Cartão",type:"credit",openingBalanceCents:0,currency:"BRL",archivedAt:null};
+  const card=createCreditCard({...input,accountId:account.id});
+  return add({...state,accounts:[...state.accounts,account]},"creditCards",card,"card-created");
+}
+export function addAsset(state,input) { return add(state,"assets",createAsset(input),"asset-created"); }
+export function addRecurrence(state,input) { return add(state,"recurrenceRules",createRecurrenceRule(input),"recurrence-created"); }
+export function addShoppingList(state,input) { return add(state,"shoppingLists",createShoppingList(input),"shopping-list-created"); }
+export function addGoal(state,input) { if (!state.accounts.some(a=>a.id===input.reserveAccountId && a.type==="reserve")) throw new Error("A meta precisa de uma conta do tipo reserva."); return add(state,"goals",createGoal(input),"goal-created"); }
+export function addProject(state,input) { return add(state,"projects",createProject(input),"project-created"); }
+export function addProtectionPlan(state,input) { if (!state.accounts.some(a=>a.id===input.reserveAccountId && a.type==="reserve")) throw new Error("A protecção precisa de uma conta do tipo reserva."); return add(state,"protectionPlans",createProtectionPlan(input),"protection-plan-created"); }
+export function addBudget(state,input) { return add(state,"budgets",createBudget(input),"budget-created"); }
+export function addIncomeSource(state,input) { return add(state,"incomeSources",createIncomeSource(input),"income-source-created"); }
+export function addIncomeForecast(state,input) { return add(state,"incomeOccurrences",createIncomeOccurrence(input),"income-forecast-created"); }
+export function addCommitment(state,input) { return add(state,"commitments",createCommitment(input),"commitment-created"); }
+export function addTransaction(state,input) {
+  const tx=createTransaction(input);
+  if (!state.accounts.some(a=>a.id===tx.accountId)) throw new Error("Conta inexistente.");
+  if (tx.type==="transfer" && !state.accounts.some(a=>a.id===tx.destinationAccountId)) throw new Error("Conta de destino inexistente.");
+  if (state.transactions.some(t=>t.id===tx.id)) throw new Error("Movimentação duplicada.");
+  return add(state,"transactions",tx,"transaction-created");
+}
+export function purchaseShoppingItem(state,listId,itemId,input) {
+  const next=createShoppingPurchase(state,listId,itemId,input);
+  return appendAudit(next,"shopping-purchase","shoppingLists",listId,{itemId});
+}
+export function contributeToGoal(state,goalId,{fromAccountId,amountCents,date}) {
+  const goal=state.goals.find(g=>g.id===goalId);
+  if (!goal) throw new Error("Meta não encontrada.");
+  const already=state.transactions.filter(t=>t.goalId===goalId && t.status==="confirmed" && t.type==="transfer").reduce((n,t)=>n+t.amountCents,0);
+  if (amountCents>Math.max(0,goal.targetCents-already)) throw new Error("O aporte ultrapassa o valor restante da meta.");
+  if (!state.accounts.some(a=>a.id===fromAccountId) || !state.accounts.some(a=>a.id===goal.reserveAccountId)) throw new Error("Conta de origem ou reserva inexistente.");
+  const paymentId="goal-"+goal.id+"-"+date+"-"+amountCents;
+  if (state.transactions.some(t=>t.id===paymentId)) throw new Error("Este aporte já foi registado.");
+  const tx=createTransaction({id:paymentId,type:"transfer",status:"confirmed",amountCents,date,accountId:fromAccountId,destinationAccountId:goal.reserveAccountId,description:"Aporte: "+goal.name,goalId});
+  return add(state,"transactions",tx,"goal-contribution");
+}
+export function payCreditCard(state,cardId,{fromAccountId,amountCents,date}) {
+  const card=state.creditCards.find(c=>c.id===cardId);
+  if (!card) throw new Error("Cartão não encontrado.");
+  const outstanding=state.transactions.filter(t=>t.cardId===cardId && t.status==="confirmed" && t.type==="expense").reduce((n,t)=>n+t.amountCents,0)-state.transactions.filter(t=>t.cardId===cardId && t.cardPayment && t.status==="confirmed").reduce((n,t)=>n+t.amountCents,0);
+  if (amountCents<=0 || amountCents>outstanding) throw new Error("O pagamento deve corresponder a uma dívida existente e não pode excedê-la.");
+  if (!state.accounts.some(a=>a.id===fromAccountId)) throw new Error("Conta de pagamento inexistente.");
+  const paymentId="card-payment-"+card.id+"-"+date+"-"+amountCents;
+  if (state.transactions.some(t=>t.id===paymentId)) throw new Error("Este pagamento já foi registado.");
+  const tx=createTransaction({id:paymentId,type:"transfer",status:"confirmed",amountCents,date,accountId:fromAccountId,destinationAccountId:card.accountId,description:"Pagamento da fatura: "+card.name,cardId,cardPayment:true});
+  return add(state,"transactions",tx,"credit-card-payment");
+}
+export function generateRecurringTransaction(state,ruleId,occurrenceDate) {
+  const rule=state.recurrenceRules.find(r=>r.id===ruleId);
+  if (!rule || !rule.active) throw new Error("Recorrência inactiva ou inexistente.");
+  if (rule.lastGeneratedDate===occurrenceDate) throw new Error("Esta ocorrência já foi gerada.");
+  const tx=createTransaction({id:"recurrence-"+rule.id+"-"+occurrenceDate,type:rule.type,status:"pending",amountCents:rule.amountCents,date:occurrenceDate,accountId:rule.accountId,description:rule.name,categoryId:rule.categoryId,recurrenceRuleId:rule.id});
+  if (state.transactions.some(t=>t.id===tx.id)) throw new Error("Ocorrência já existe no livro.");
+  return appendAudit({...state,transactions:[...state.transactions,tx],recurrenceRules:state.recurrenceRules.map(r=>r.id===rule.id?{...r,lastGeneratedDate:occurrenceDate}:r)},"recurrence-generated","recurrenceRules",rule.id);
+}
+
+export function purchaseOnCreditCard(state,cardId,{amountCents,date,description,id}){
+  const card=state.creditCards.find(c=>c.id===cardId);
+  if(!card) throw new Error("Cartão não encontrado.");
+  if(!Number.isSafeInteger(amountCents)||amountCents<=0) throw new TypeError("Valor da compra inválido.");
+  if(amountCents>cardAvailable(card,state.transactions)) throw new Error("A compra ultrapassa o limite disponível do cartão.");
+  const tx=createTransaction({id:id??"card-purchase-"+card.id+"-"+date+"-"+amountCents,type:"expense",status:"confirmed",amountCents,date,accountId:card.accountId,description:description??"Compra no cartão",cardId});
+  if(state.transactions.some(t=>t.id===tx.id)) throw new Error("Esta compra já foi lançada.");
+  return add(state,"transactions",tx,"credit-card-purchase");
+}
+function cardAvailable(card,transactions){
+  const spent=transactions.filter(t=>t.cardId===card.id&&t.type==="expense"&&t.status==="confirmed").reduce((n,t)=>n+t.amountCents,0);
+  const paid=transactions.filter(t=>t.cardId===card.id&&t.cardPayment&&t.status==="confirmed").reduce((n,t)=>n+t.amountCents,0);
+  return Math.max(0,card.limitCents-spent+paid);
+}
+export function recordProjectExpense(state,projectId,{amountCents,date,accountId,description}){
+  const project=state.projects.find(p=>p.id===projectId);
+  if(!project) throw new Error("Projecto não encontrado.");
+  if(!state.accounts.some(a=>a.id===accountId)) throw new Error("Conta inexistente.");
+  const spent=state.transactions.filter(t=>t.projectId===projectId&&t.status==="confirmed"&&t.type==="expense").reduce((n,t)=>n+t.amountCents,0);
+  if(spent+amountCents>project.budgetCents) throw new Error("A despesa ultrapassa o orçamento do projecto.");
+  const tx=createTransaction({id:"project-"+project.id+"-"+date+"-"+amountCents,type:"expense",status:"confirmed",amountCents,date,accountId,description:description??project.name,projectId});
+  if(state.transactions.some(t=>t.id===tx.id)) throw new Error("Esta despesa já foi registada.");
+  return add(state,"transactions",tx,"project-expense");
+}
+export function budgetUsage(budget,transactions){
+  const spent=transactions.filter(t=>t.type==="expense"&&t.status==="confirmed"&&t.categoryId===budget.categoryId&&t.date.startsWith(budget.month)).reduce((n,t)=>n+t.amountCents,0);
+  return {spentCents:spent,remainingCents:budget.limitCents-spent,ratio:spent/budget.limitCents,overLimit:spent>budget.limitCents};
+}
+export function projectUsage(project,transactions){
+  const spent=transactions.filter(t=>t.projectId===project.id&&t.type==="expense"&&t.status==="confirmed").reduce((n,t)=>n+t.amountCents,0);
+  return {spentCents:spent,remainingCents:Math.max(0,project.budgetCents-spent),ratio:spent/project.budgetCents};
+}
+
+export function acquireAsset(state,input){
+  const asset=createAsset(input);
+  if(!state.accounts.some(a=>a.id===input.accountId)) throw new Error("Conta de aquisição inexistente.");
+  const tx=createTransaction({id:"asset-acquisition-"+asset.id,type:"expense",status:"confirmed",amountCents:asset.acquisitionValueCents,date:asset.acquiredAt,accountId:input.accountId,description:"Aquisição: "+asset.name,assetId:asset.id});
+  return appendAudit({...state,assets:[...state.assets,asset],transactions:[...state.transactions,tx]},"asset-acquired","assets",asset.id);
+}
+export function revalueAsset(state,assetId,valueCents,valuationDate){
+  const asset=state.assets.find(a=>a.id===assetId);
+  if(!asset) throw new Error("Activo não encontrado.");
+  const updated=updateAssetValuation(asset,valueCents,valuationDate);
+  return appendAudit({...state,assets:state.assets.map(a=>a.id===assetId?updated:a)},"asset-revalued","assets",assetId,{valueCents,valuationDate});
+}
+export function assetNetWorth(assets){
+  return assets.filter(a=>a.active!==false).reduce((total,a)=>total+a.currentValueCents,0);
+}

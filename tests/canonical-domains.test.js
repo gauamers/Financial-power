@@ -59,16 +59,34 @@ test("storage migrates schema v1 only after retaining a raw recovery copy", () =
   storage.setItem("financial-power.v1", JSON.stringify(old));
   const result = loadState(storage);
   assert.equal(result.status, "migrated");
-  assert.equal(result.state.schemaVersion, 2);
+  assert.equal(result.state.schemaVersion, 3);
   assert.equal(JSON.parse(readRecoveryBackup(storage)).schemaVersion, 1);
 });
 
+test("schema v2 migrates to v3 without losing canonical collections",()=>{
+  const storage=memoryStorage();
+  const old={schemaVersion:2,accounts:[{id:"cash",name:"Carteira",type:"cash",openingBalanceCents:0}],transactions:[],incomeSources:[],incomeOccurrences:[],commitments:[],recurrenceRules:[],creditCards:[],assets:[],budgets:[],shoppingLists:[],goals:[],projects:[],protectionPlans:[],auditLog:[],settings:{discipline:"balanced"}};
+  storage.setItem("financial-power.v1",JSON.stringify(old));
+  const result=loadState(storage);
+  assert.equal(result.state.schemaVersion,3);
+  assert.equal(JSON.parse(readRecoveryBackup(storage)).schemaVersion,2);
+});
+test("legacy V10 data is converted and backed up before the canonical state is stored",()=>{
+  const storage=memoryStorage();
+  const legacy={schemaVersion:10,accounts:[{id:"cash",name:"Carteira",type:"cash",openingBalanceCents:0}],transactions:[{id:"old",type:"income",amountCents:2500,date:"2026-12-01",accountId:"cash"}]};
+  storage.setItem("porquinho.financeiro.v4",JSON.stringify(legacy));
+  const result=loadState(storage);
+  assert.equal(result.status,"legacy-imported");
+  assert.equal(result.state.schemaVersion,3);
+  assert.equal(result.state.transactions.length,1);
+  assert.equal(JSON.parse(readRecoveryBackup(storage)).schemaVersion,10);
+});
 test("save rejects malformed states and restore validates before replacing existing data", () => {
   const storage = memoryStorage();
   const state = createEmptyState();
   saveState(state, storage);
   assert.throws(() => saveState({ schemaVersion:2, accounts:[], transactions:[] }, storage));
   assert.throws(() => restoreBackup({ schemaVersion:99 }, storage));
-  assert.equal(JSON.parse(storage.getItem("financial-power.v1")).schemaVersion, 2);
+  assert.equal(JSON.parse(storage.getItem("financial-power.v1")).schemaVersion, 3);
   assert.equal(createAccount({id:"bank",name:"Banco",type:"bank"}).openingBalanceCents, 0);
 });

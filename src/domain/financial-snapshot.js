@@ -41,11 +41,11 @@ export function buildFinancialSnapshot(state, { asOf, month } = {}) {
     const key = tx.categoryId || "uncategorised";
     expensesByCategory.set(key, (expensesByCategory.get(key) ?? 0) + tx.amountCents);
   }
-  const pendingIncomeCents = sum((state.pendingIncome ?? [])
-    .filter(item => item?.status === "pending" && isISODate(item.date))
+  const pendingIncomeCents = sum((state.incomeOccurrences ?? state.pendingIncome ?? [])
+    .filter(item => ["pending","forecast"].includes(item?.status) && isISODate(item.expectedDate ?? item.date))
     .map(item => Number.isSafeInteger(item.amountCents) && item.amountCents > 0 ? item.amountCents : 0));
-  const commitments = (state.plannedPayments ?? []).filter(item =>
-    item?.active !== false && item?.status !== "paid" && isISODate(item.dueDate) && item.dueDate >= asOf
+  const commitments = (state.commitments ?? state.plannedPayments ?? []).filter(item =>
+    item?.active !== false && !["paid","cancelled"].includes(item?.status) && isISODate(item.dueDate)
   );
   const openCommitmentCents = sum(commitments.map(item =>
     Number.isSafeInteger(item.amountCents) && item.amountCents > 0 ? item.amountCents : 0

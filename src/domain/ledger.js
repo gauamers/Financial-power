@@ -31,6 +31,13 @@ export function createTransaction(input) {
     categoryId: input.categoryId ?? null,
     sourceId: input.sourceId ?? null,
     commitmentId: input.commitmentId ?? null,
+    cardId: input.cardId ?? null,
+    cardPayment: input.cardPayment === true,
+    goalId: input.goalId ?? null,
+    recurrenceRuleId: input.recurrenceRuleId ?? null,
+    shoppingItemId: input.shoppingItemId ?? null,
+    projectId: input.projectId ?? null,
+    assetId: input.assetId ?? null,
     createdAt: input.createdAt ?? new Date().toISOString()
   });
 }

@@ -37,6 +37,6 @@ export function deferCommitment(commitment, newDueDate) {
 }
 export function listOpenCommitments(commitments, asOf = "0001-01-01") {
   if (!isISODate(asOf)) throw new TypeError("Data de referência inválida.");
-  return commitments.filter(item => item.active !== false && ["open", "scheduled", "deferred"].includes(item.status) && item.dueDate >= asOf)
+  return commitments.filter(item => item.active !== false && ["open", "scheduled", "deferred"].includes(item.status))
     .slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 }
