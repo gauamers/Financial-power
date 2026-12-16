@@ -380,6 +380,8 @@ test("ledger category choices follow transaction type and hide irrelevant transf
   await page.locator('[data-add="cashflow"]').click();
   const form=page.locator("#record-form");
   const category=form.locator('[name="categoryId"]');
+  await expect(form.locator('[name="paymentMethod"] option[value="pix"]')).toHaveCount(1);
+  await expect(form.locator('[name="paymentMethod"]').locator("xpath=ancestor::label")).toBeVisible();
   await chooseCustomSelect(form,'[name="type"]',"income");
   await expect(category.locator('option[value="salary"]')).toHaveCount(1);
   await expect(category.locator('option[value="groceries"]')).toHaveCount(0);
@@ -387,5 +389,6 @@ test("ledger category choices follow transaction type and hide irrelevant transf
   await expect(category).toHaveValue("salary");
   await chooseCustomSelect(form,'[name="type"]',"transfer");
   await expect(category.locator("xpath=ancestor::label")).toBeHidden();
+  await expect(form.locator('[name="paymentMethod"]').locator("xpath=ancestor::label")).toBeHidden();
   await expect(form.locator('[name="destinationAccountId"]').locator("xpath=ancestor::label")).toBeVisible();
 });
