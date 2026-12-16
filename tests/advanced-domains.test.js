@@ -228,3 +228,48 @@ test("V16/V17 nested credit, meter and inventory records migrate without losing 
  assert.equal(state.financialWorkspace.sourceMetadata.preservedRaw,true);
  assert.deepEqual(state.financialWorkspace.legacySource,legacy);
 });
+
+import { forecastCashFlow } from "../src/domain/operations/advanced-operations.js";
+import { readFinancialProfile, updateFinancialProfile } from "../src/domain/financial-profile.js";
+import { TRANSACTION_CATEGORIES, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "../src/domain/finance-catalog.js";
+
+test("global profile settings persist independently without replacing unknown values with guesses", () => {
+  const initial = createEmptyState();
+  const updated = updateFinancialProfile(initial, { employmentStatus:"unemployed", employmentType:"unemployed", incomeFrequency:"irregular", incomeStability:"none", householdSize:"", discipline:"emergency", financialMode:"emergency", referenceNetIncome:"", forecastMonths:"12", emergencyMonths:"6" });
+  const profile = readFinancialProfile(updated);
+  assert.equal(profile.employmentStatus, "unemployed");
+  assert.equal(profile.householdSize, "");
+  assert.equal(profile.referenceNetIncomeCents, null);
+  assert.equal(profile.discipline, "emergency");
+  assert.equal(updated.settings.discipline, "emergency");
+  assert.equal(profile.forecastMonths, 12);
+  assert.equal(profile.emergencyMonths, 6);
+  assert.equal(readFinancialProfile(initial).householdSize, "");
+});
+
+test("global profile rejects invalid forecast horizons and household sizes", () => {
+  const initial = createEmptyState();
+  assert.throws(() => updateFinancialProfile(initial, { forecastMonths:"99" }), /Horizonte de previsão inválido/);
+  assert.throws(() => updateFinancialProfile(initial, { householdSize:"0" }), /Número de pessoas inválido/);
+  assert.throws(() => updateFinancialProfile(initial, { referenceNetIncome:"-1" }), /rendimento de referência/);
+});
+
+test("forecast uses a declared profile income only when confirmed income history is absent", () => {
+  const state = createEmptyState();
+  const projected = forecastCashFlow(state, { months:3, referenceIncomeCents:250000 });
+  assert.equal(projected.incomeBasis, "profile");
+  assert.equal(projected.averageIncomeCents, 250000);
+  assert.equal(projected.projection.length, 3);
+  state.transactions = [{ id:"confirmed-income", type:"income", status:"confirmed", amountCents:100000, date:new Date().toISOString().slice(0,10), accountId:state.accounts[0].id }];
+  const historical = forecastCashFlow(state, { months:2, referenceIncomeCents:250000 });
+  assert.equal(historical.incomeBasis, "history");
+  assert.notEqual(historical.averageIncomeCents, 250000);
+});
+
+test("transaction categories have unique stable identifiers and cover both sides of the ledger", () => {
+  assert.equal(new Set(TRANSACTION_CATEGORIES.map(([id])=>id)).size, TRANSACTION_CATEGORIES.length);
+  assert.equal(EXPENSE_CATEGORIES.length, 60);
+  assert.equal(INCOME_CATEGORIES.length, 15);
+  assert.ok(TRANSACTION_CATEGORIES.some(([id])=>id==="other"));
+  assert.ok(TRANSACTION_CATEGORIES.some(([id])=>id==="other-income"));
+});
