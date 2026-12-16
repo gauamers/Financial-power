@@ -309,8 +309,8 @@ function renderPanel(state, spec) {
 
 
 function renderIntelligenceAnalyticsTool(state, month) {
-  const all=(state.transactions??[]).filter(tx=>tx.status==="confirmed"&&tx.type==="expense"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(tx.date));
-  const reference=/^\\d{4}-\\d{2}$/.test(month)?month:new Date().toISOString().slice(0,7);
+  const all=(state.transactions??[]).filter(tx=>tx.status==="confirmed"&&tx.type==="expense"&&/^\d{4}-\d{2}-\d{2}$/.test(tx.date));
+  const reference=/^\d{4}-\d{2}$/.test(month)?month:new Date().toISOString().slice(0,7);
   const monthExpenses=all.filter(tx=>tx.date.startsWith(reference));
   const total=items=>items.reduce((sum,tx)=>sum+tx.amountCents,0);
   const previousDate=new Date(reference+"-01T00:00:00.000Z");previousDate.setUTCMonth(previousDate.getUTCMonth()-1);
