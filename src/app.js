@@ -184,7 +184,7 @@ const dateObserver=new MutationObserver(records=>records.forEach(record=>record.
 dateObserver.observe(document.body,{childList:true,subtree:true});
 enhanceDateInputs(document);
 
-function closeModuleMenu(){const drawer=$("#module-drawer");drawer.open=false;$("#menu-toggle").setAttribute("aria-expanded","false");$("#menu-toggle").setAttribute("aria-label","Abrir menu de módulos");}
+function closeModuleMenu(){const drawer=$("#module-drawer");if(!drawer.open||drawer.dataset.closing==="true")return;drawer.dataset.closing="true";drawer.classList.add("is-closing");$("#menu-toggle").setAttribute("aria-expanded","false");$("#menu-toggle").setAttribute("aria-label","Abrir menu de módulos");window.setTimeout(()=>{drawer.open=false;drawer.classList.remove("is-closing");delete drawer.dataset.closing;},1000);}
 
 function workspaceField(field,record={}){
  const value=record[field.key]??(field.type==="multiselect"?[]:"");
