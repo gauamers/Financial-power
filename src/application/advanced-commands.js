@@ -95,7 +95,7 @@ export function recordUtilityBillPayment(state,billId,{amountCents,date,accountI
   const bill=bills.find(item=>item.id===billId);
   if(!bill) throw new Error("Conta doméstica não encontrada.");
   if(!Number.isSafeInteger(amountCents)||amountCents<=0) throw new RangeError("O pagamento deve ser maior que zero.");
-  if(typeof date!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) throw new TypeError("Data de pagamento inválida.");
+  if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new TypeError("Data de pagamento inválida.");
   const payments=Array.isArray(bill.payments)?bill.payments:[];
   const paid=payments.reduce((sum,item)=>sum+Number(item.amountCents||0),0);
   const total=Number(bill.actualAmountCents??bill.amountCents??0);
