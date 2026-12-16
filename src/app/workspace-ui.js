@@ -1,5 +1,5 @@
 import { MODULES } from "./module-registry.js";
-import { getCardCycleStatements, analyseSeasonalSpending, inventoryExpiryReport } from "../domain/reconciliation.js";
+import { getCardCycleStatements, analyseSeasonalSpending, inventoryExpiryReport } from "../domain/operations/reconciliation.js";
 
 const F = (key, label, type = "text", options = null, required = false) =>
   Object.freeze({ key, label, type, options, required });

@@ -1,8 +1,8 @@
-import { createEmptyState, CURRENT_SCHEMA_VERSION } from "../domain/financial-state.js";
-import { normalizeFinancialWorkspace, validateFinancialWorkspace } from "../domain/financial-workspace.js";
-import { validateAccounts } from "../domain/accounts.js";
-import { isISODate } from "../domain/ledger.js";
-import { previewLegacyImport } from "../domain/legacy-import.js";
+import { createEmptyState, CURRENT_SCHEMA_VERSION } from "../domain/core/financial-state.js";
+import { normalizeFinancialWorkspace, validateFinancialWorkspace } from "../domain/operations/financial-workspace.js";
+import { validateAccounts } from "../domain/core/accounts.js";
+import { isISODate } from "../domain/core/ledger.js";
+import { previewLegacyImport } from "../domain/migration/legacy-import.js";
 
 const KEY = "financial-power.v1";
 const BACKUP_KEY = "financial-power.recovery-backup.v1";
