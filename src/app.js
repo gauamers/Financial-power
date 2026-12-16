@@ -3,7 +3,7 @@ import { calculateBalances, summarize } from "./domain/core/ledger.js";
 import { loadState, saveState, exportBackup, restoreBackup, diagnoseState } from "./infrastructure/storage.js";
 import { createEmptyState, appendAudit } from "./domain/core/financial-state.js";
 import { MODULES, assertModuleRegistry } from "./app/module-registry.js";
-import { renderWorkspace, getWorkspacePanel, getWorkspaceItems } from "./app/workspace-ui.js?v=workspace-visuals-20261216-r1";
+import { renderWorkspace, getWorkspacePanel, getWorkspaceItems } from "./app/workspace-ui.js?v=workspace-visuals-20261216-r2";
 import { addCreditCard, addAsset, addRecurrence, addShoppingList, addGoal, addProject, addProtectionPlan, addBudget, addIncomeSource, addIncomeForecast, addCommitment, addTransaction, acquireAsset, purchaseOnCreditCard, payCreditCard, contributeToGoal, budgetUsage, projectUsage, assetNetWorth, recordProjectExpense, revalueAsset, setCreditCardActive, recordUtilityBillPayment } from "./application/advanced-commands.js";
 import { createAccount } from "./domain/core/accounts.js";
 import { createIncomeOccurrence } from "./domain/planning/income.js";
