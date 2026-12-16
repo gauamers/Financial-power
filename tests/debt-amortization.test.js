@@ -41,3 +41,10 @@ test("invalid strategy and negative extra payment are rejected", () => {
   assert.throws(() => simulateDebtAmortization(debts(), { strategy:"random" }), /Estratégia/);
   assert.throws(() => simulateDebtAmortization(debts(), { extraMonthlyCents:-1 }), /não negativo/);
 });
+
+test("blank annual rate falls back to the preserved legacy monthly rate", () => {
+  const result = simulateDebtAmortization([
+    { id:"legacy-null", name:"Legada", balanceCents:10000, annualInterestPercent:null, interestPercent:1, minimumPaymentCents:2000 }
+  ], { extraMonthlyCents:0 });
+  assert.equal(result.debts[0].annualRate, 12);
+});
