@@ -195,13 +195,17 @@ export function consumeInventoryFEFO(state,{productId,quantity,date}) {
   if(total+1e-9<quantity)throw new Error("Stock válido insuficiente para consumir esta quantidade.");
   let remaining=quantity;
   const allocations=[];
-  const updated=batches.map(batch=>{
-    if(batch.productId!==productId||batch.quantityRemaining<=0||batch.expiryDate<date)return batch;
-    const take=Math.min(batch.quantityRemaining,remaining);
-    if(take<=0)return batch;
-    remaining-=take;allocations.push({batchId:batch.id,batchCode:batch.batchCode,quantity:take,expiryDate:batch.expiryDate});
-    return {...batch,quantityRemaining:batch.quantityRemaining-take};
-  });
+  const remainingByBatch=new Map(batches.map(batch=>[batch.id,Number(batch.quantityRemaining)]));
+  for(const batch of available){
+    if(remaining<=0)break;
+    const take=Math.min(Number(batch.quantityRemaining),remaining);
+    if(take<=0)continue;
+    remainingByBatch.set(batch.id,Number(batch.quantityRemaining)-take);
+    remaining-=take;
+    allocations.push({batchId:batch.id,batchCode:batch.batchCode,quantity:take,expiryDate:batch.expiryDate});
+  }
+  const updated=batches.map(batch=>remainingByBatch.has(batch.id)
+    ? {...batch,quantityRemaining:remainingByBatch.get(batch.id)} : batch);
   const sample=batches.find(batch=>batch.productId===productId);
   const movement={id:uid(),productId,productName:sample?.productName??"Produto",quantityDelta:-quantity,movement:"consumption",date,unit:sample?.unit??"un",batchAllocations:allocations,createdAt:new Date().toISOString()};
   const next=appendAudit({...state,financialWorkspace:{...state.financialWorkspace,inventoryBatches:updated,productStock:[...state.financialWorkspace.productStock,movement]}},"inventory-fefo-consumption","inventoryBatches",productId,{quantity,allocations});
@@ -211,8 +215,8 @@ export function consumeInventoryFEFO(state,{productId,quantity,date}) {
 export function reverseTransactionWithAudit(state,transactionId,reason) {
   const tx=state.transactions.find(item=>item.id===transactionId);
   if(!tx)throw new Error("Movimentação não encontrada.");
+  if(tx.reversedAt||state.transactions.some(item=>item.reversesTransactionId===transactionId))throw new Error("Esta movimentação já foi revertida.");
   if(tx.status!=="confirmed")throw new Error("Só movimentações confirmadas podem ser revertidas.");
-  if(state.transactions.some(item=>item.reversesTransactionId===transactionId))throw new Error("Esta movimentação já foi revertida.");
   const note=String(reason??"").trim();
   if(note.length<3)throw new TypeError("Informe o motivo da reversão.");
   const transactions=state.transactions.map(item=>item.id===transactionId?{...item,status:"cancelled",reversedAt:new Date().toISOString(),reversalReason:note}:item);
