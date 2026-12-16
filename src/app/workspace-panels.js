@@ -1,10 +1,12 @@
+import { ADDITIONAL_WORKSPACE_PANELS } from "./expanded-workspace-panels.js";
+
 const F = (key, label, type = "text", options = null, required = false) =>
   Object.freeze({ key, label, type, options, required });
 
 const PANEL = (title, description, collection, fields, options = {}) =>
   Object.freeze({ title, description, collection, fields, ...options });
 
-export const WORKSPACE_PANELS = Object.freeze({
+const LEGACY_WORKSPACE_PANELS = Object.freeze({
   overview: [
     PANEL("Recebimentos a confirmar", "Registe valores que chegaram, confira o montante disponível e evite contar previsões como saldo.", "pendingReceipts", [
       F("name", "Origem do recebimento", "text", null, true), F("amountCents", "Valor recebido", "money", null, true),
@@ -227,3 +229,30 @@ export const WORKSPACE_PANELS = Object.freeze({
   ]
 });
 
+const LEGACY_BY_COLLECTION = new Map();
+for (const panel of Object.values(LEGACY_WORKSPACE_PANELS).flat()) {
+  if (!LEGACY_BY_COLLECTION.has(panel.collection)) LEGACY_BY_COLLECTION.set(panel.collection, panel);
+}
+function old(collection, group, preferredModule) {
+  const preferred = LEGACY_WORKSPACE_PANELS[preferredModule]?.find(panel => panel.collection === collection);
+  const panel = preferred ?? LEGACY_BY_COLLECTION.get(collection);
+  if (!panel) throw new Error("Painel legado não encontrado: " + collection);
+  return Object.freeze({ ...panel, group });
+}
+export const WORKSPACE_PANELS = Object.freeze({
+  overview: [old("monthClosures","Actividade e memória","overview"),old("reviewLogs","Actividade e memória","overview"),...ADDITIONAL_WORKSPACE_PANELS.overview],
+  intelligence: [old("scenarios","Cenários e stress tests","intelligence"),old("analysisReviews","Comportamento de despesas","intelligence"),...ADDITIONAL_WORKSPACE_PANELS.intelligence],
+  cashflow: [old("sharedExpenses","Conciliação e reversão","cashflow"),...ADDITIONAL_WORKSPACE_PANELS.cashflow],
+  "occasional-income": [old("pendingReceipts","Aguardando conferência","overview"),...ADDITIONAL_WORKSPACE_PANELS["occasional-income"]],
+  "income-work": [old("jobOffers","Ofertas e contratos","income-work"),old("serviceRecords","Serviços autónomos","income-work"),old("incomeDelays","Atrasos e divergências","income-work"),...ADDITIONAL_WORKSPACE_PANELS["income-work"]],
+  "financial-protection": [old("protectionScenarios","Choque de renda","financial-protection"),old("recoverySteps","Plano de resposta","financial-protection"),...ADDITIONAL_WORKSPACE_PANELS["financial-protection"]],
+  budget: [old("budgetProfiles","Orçamento por categoria","budget"),old("envelopes","Envelopes e distribuição","budget"),...ADDITIONAL_WORKSPACE_PANELS.budget],
+  commitments: [old("annualObligations","Obrigações anuais","commitments"),old("familyObligations","Obrigações familiares e partilhadas","commitments"),old("utilityBills","Contas domésticas","commitments"),old("meterReadings","Contas domésticas","commitments"),...ADDITIONAL_WORKSPACE_PANELS.commitments],
+  routines: [old("subscriptions","Assinaturas e cobranças","routines"),old("routines","Rotinas por calendário","routines"),...ADDITIONAL_WORKSPACE_PANELS.routines],
+  calendar: [old("customReminders","Lembretes personalizados","intelligence"),...ADDITIONAL_WORKSPACE_PANELS.calendar],
+  shopping: [old("marketProducts","Produtos e abastecimento","shopping"),old("productStock","Stock e reposição","shopping"),old("priceHistory","Histórico de preços","shopping"),old("purchaseWishlist","Lista de desejos e pausa de impulso","shopping"),old("purchasePlans","Planos de compra","shopping"),...ADDITIONAL_WORKSPACE_PANELS.shopping],
+  vault: [old("reservePlans","Objectivos de poupança","vault"),...ADDITIONAL_WORKSPACE_PANELS.vault],
+  "goals-projects": [old("educationCases","Investimento em educação","goals-projects"),...ADDITIONAL_WORKSPACE_PANELS["goals-projects"]],
+  "credit-assets": [old("liabilities","Passivos e amortização","vault"),old("financialClosures","Fecho mensal","credit-assets"),...ADDITIONAL_WORKSPACE_PANELS["credit-assets"]],
+  administration: [old("categories","Categorias e subcategorias","cashflow"),old("alertProfiles","Alertas e metodologia","administration"),...ADDITIONAL_WORKSPACE_PANELS.administration]
+});

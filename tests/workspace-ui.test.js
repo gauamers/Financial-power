@@ -37,6 +37,25 @@ test("new operational collections survive normalisation defaults", () => {
   }
 });
 
+test("all 15 modules expose at least six grouped workspaces with fillable fields", () => {
+  const state = createEmptyState();
+  const collections = new Set();
+  for (const module of MODULES) {
+    const panels = WORKSPACE_PANELS[module.id] ?? [];
+    const fields = panels.reduce((sum, panel) => sum + panel.fields.length, 0);
+    assert.ok(panels.length >= 6, module.id + " needs at least six operational areas");
+    assert.ok(fields >= 30, module.id + " needs at least thirty fillable fields");
+    for (const panel of panels) {
+      assert.ok(panel.group, module.id + ": missing section group for " + panel.title);
+      assert.ok(!collections.has(panel.collection), "duplicate collection: " + panel.collection);
+      collections.add(panel.collection);
+    }
+    const html = renderWorkspace(state, module.id, "2026-12");
+    assert.match(html, /workspace-group-heading/);
+    assert.match(html, /SECÇÃO OPERACIONAL/);
+  }
+});
+
 test("intelligence module renders actionable spending analysis from confirmed expenses only", () => {
   const state = createEmptyState();
   state.transactions = [

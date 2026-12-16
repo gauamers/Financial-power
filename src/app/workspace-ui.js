@@ -1,4 +1,5 @@
 import { MODULES } from "./module-registry.js";
+import { MODULE_CONTENT } from "./module-content-map.js";
 import { getCardCycleStatements, analyseSeasonalSpending, inventoryExpiryReport } from "../domain/operations/reconciliation.js";
 
 import { WORKSPACE_PANELS } from "./workspace-panels.js";
@@ -203,33 +204,31 @@ function renderReconciliationTools(state,moduleId,month){
 
 export function renderWorkspace(state, moduleId, month) {
   if (!MODULES.some(module => module.id === moduleId)) return "";
-  const panels = (WORKSPACE_PANELS[moduleId] ?? []).map(spec => renderPanel(state, spec)).join("");
+  const definitions = MODULE_CONTENT[moduleId];
+  const panels = WORKSPACE_PANELS[moduleId] ?? [];
+  const groups = new Map((definitions?.sections ?? []).map(([title, description]) => [title, { description, panels: [] }]));
+  for (const spec of panels) {
+    const title = spec.group || "Ferramentas complementares";
+    if (!groups.has(title)) groups.set(title, { description: "Registos e ferramentas de apoio deste módulo.", panels: [] });
+    groups.get(title).panels.push(spec);
+  }
+  const groupedMarkup = [...groups.entries()].filter(([, group]) => group.panels.length).map(([title, group]) =>
+    '<section class="workspace-group" data-workspace-group="' + esc(title) + '">' +
+      '<header class="workspace-group-heading"><div><p class="eyebrow">SECÇÃO OPERACIONAL</p><h3>' + esc(title) + '</h3><p>' + esc(group.description) + '</p></div>' +
+      '<span class="workspace-group-count">' + group.panels.length + '</span></header>' +
+      '<div class="workspace-panel-grid">' + group.panels.map(spec => renderPanel(state, spec)).join("") + '</div></section>'
+  ).join("");
   const extra = moduleId === "intelligence" ? renderIntelligenceAnalyticsTool(state, month) + renderForecastTool(state) + renderReconciliationTools(state,moduleId,month) :
     moduleId === "budget" ? renderBudgetTool(state, month) :
     moduleId === "routines" ? renderRecurringBatchTool() :
     moduleId === "shopping" ? renderStockOperationsTool(state) + renderReconciliationTools(state,moduleId,month) :
     moduleId === "credit-assets" ? renderDebtAmortizationTool(state) + renderReconciliationTools(state,moduleId,month) :
     ["commitments","shopping","cashflow"].includes(moduleId) ? renderReconciliationTools(state,moduleId,month) : "";
-  const description = {
-    overview: "Recebimentos, fechos e acontecimentos que complementam o resumo do livro financeiro.",
-    intelligence: "Ferramentas para testar decisões, observar tendências e quantificar riscos.",
-    cashflow: "Classificação e acertos ligados às movimentações reais.",
-    "occasional-income": "Conferência de valores extraordinários antes de os considerar disponíveis.",
-    "income-work": "Propostas, prestação de serviços e atrasos de pagamento.",
-    "financial-protection": "Planos concretos de resposta a choques financeiros.",
-    budget: "Envelopes e regras para transformar limites em acompanhamento contínuo.",
-    commitments: "Obrigações anuais, familiares e consumo doméstico.",
-    routines: "Serviços recorrentes e tarefas com próxima ocorrência.",
-    calendar: "Lembretes editáveis com antecedência e prioridade.",
-    shopping: "Catálogo, preços, stock, compras desejadas e custo total.",
-    vault: "Objectivos de reserva com valores e cobertura.",
-    "goals-projects": "Partilhas financeiras e investimento em educação.",
-    "credit-assets": "Passivos, dívida e reconciliação patrimonial.",
-    administration: "Taxonomia, limiares operacionais e plano de recuperação."
-  }[moduleId];
+  const description = definitions?.description ?? "Ferramentas operacionais e registos deste módulo.";
   return '<section class="workspace-area" data-operational-module="' + esc(moduleId) + '">' +
-    '<header class="workspace-area-heading"><div><p class="eyebrow">CENTRO DE OPERAÇÕES</p><h2>Ferramentas do módulo</h2><p>' + esc(description) + '</p></div></header>' +
-    (extra || "") + '<div class="workspace-panel-grid">' + panels + "</div></section>";
+    '<header class="workspace-area-heading"><div><p class="eyebrow">CENTRO DE OPERAÇÕES</p><h2>Ferramentas e registos</h2><p>' + esc(description) + '</p></div>' +
+    '<span class="workspace-count">' + panels.length + ' áreas</span></header>' +
+    (extra || "") + '<div class="workspace-groups">' + groupedMarkup + '</div></section>';
 }
 
 export function getWorkspacePanel(collection) {

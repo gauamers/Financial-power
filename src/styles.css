@@ -252,3 +252,14 @@ input[type="checkbox"]:checked,input[type="radio"]:checked{transform:scale(1.12)
     transition-duration:.01ms!important;
   }
 }
+
+/* Secções e subtítulos operacionais dos 15 módulos */
+.workspace-groups{display:grid;gap:26px;margin-top:22px}
+.workspace-group{min-width:0;animation:content-arrive 360ms var(--motion-ease) both}
+.workspace-group-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0 0 13px;padding:0 0 12px;border-bottom:1px solid var(--line)}
+.workspace-group-heading h3{margin:3px 0 5px;font-size:clamp(1.02rem,1.6vw,1.22rem);letter-spacing:-.02em}
+.workspace-group-heading p:not(.eyebrow){max-width:880px;margin:0;color:var(--muted);font-size:.88rem;line-height:1.55}
+.workspace-group-heading .eyebrow{margin:0;color:var(--accent);font-size:.68rem;font-weight:750;letter-spacing:.13em}
+.workspace-group-count{display:grid;place-items:center;min-width:32px;height:32px;padding:0 9px;border:1px solid var(--line);border-radius:10px;color:var(--accent);font-size:.78rem;font-weight:750;background:var(--surface)}
+.workspace-group .workspace-panel-grid{margin:0}
+@media(max-width:640px){.workspace-group-heading{gap:9px}.workspace-group-heading p:not(.eyebrow){font-size:.82rem}}
