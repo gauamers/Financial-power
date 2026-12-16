@@ -1,5 +1,6 @@
 import { createEmptyState } from "./financial-state.js";
 import { normalizeFinancialWorkspace } from "./financial-workspace.js";
+import { createIncomeSource } from "./income.js";
 
 const firstArray = (...values) => values.find(Array.isArray) ?? [];
 const objectOrEmpty = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};
@@ -142,6 +143,20 @@ export function previewLegacyImport(legacy) {
 
   state.transactions = txResult.transactions;
   state.incomeSources = firstArray(source.incomeSources, source.incomeProfiles);
+  const legacySalary = objectOrEmpty(source.settings?.salary);
+  if (!state.incomeSources.length && centsFrom(legacySalary, ["amountCents"], ["amount", "value"]) > 0) {
+    state.incomeSources = [createIncomeSource({
+      id: "legacy-salary-source",
+      name: String(legacySalary.label ?? "Salário"),
+      kind: "employment",
+      frequency: "monthly",
+      expectedAmountCents: centsFrom(legacySalary, ["amountCents"], ["amount", "value"]),
+      expectedDay: Math.min(31, Math.max(1, Number(legacySalary.payDay ?? 5))),
+      active: true,
+      notes: "Fonte convertida do perfil salarial V16.3."
+    })];
+  }
+  state.auditLog = firstArray(legacy.auditHistory, source.auditHistory);
   state.incomeOccurrences = firstArray(source.pendingIncome, source.incomeOccurrences).map((item, index) => ({
     ...item, id: stableId(item, "legacy-receipt-" + index), sourceId: item.sourceId ?? null,
     notes: String(item.notes ?? item.note ?? item.source ?? "Entrada avulsa"),
@@ -197,6 +212,21 @@ export function previewLegacyImport(legacy) {
     startDate: validISODate(item.startDate ?? item.date) ?? "1970-01-01",
     targetDate: validISODate(item.targetDate) ?? null
   }));
+  const legacySafety = objectOrEmpty(source.settings?.incomeSafety);
+  if (legacySafety.reserveCents > 0 || legacySafety.essentialCents > 0) {
+    const reserveAccountId = accountIdFor("savings") ?? state.accounts[0].id;
+    state.protectionPlans.push({
+      id: "legacy-income-safety",
+      name: "Protecção de renda importada",
+      kind: "income-shock",
+      targetCents: Math.max(1, centsFrom(legacySafety, ["essentialCents"], ["essential"], 1) * 3),
+      reserveAccountId,
+      monthlyEssentialCents: centsFrom(legacySafety, ["essentialCents"], ["essential"], 0) || null,
+      active: true,
+      legacySource: legacySafety
+    });
+
+  }
   state.protectionPlans = firstArray(advanced.protectionPlans, advanced.v12?.protectionPlans, source.protectionPlans, source.protection).map((item, index) => {
     let reserveAccountId = accountIdFor(item.reserveAccountId);
     if (!reserveAccountId) {
@@ -243,7 +273,7 @@ export function previewLegacyImport(legacy) {
     productStock: firstArray(advanced.v14?.productStock, advanced.productStock),
     shoppingQueue: firstArray(advanced.v14?.shoppingQueue, advanced.shoppingQueue),
     impulseQueue: firstArray(advanced.v14?.impulseQueue, advanced.impulseQueue),
-    budgetModes: objectOrEmpty(advanced.v15?.budgetModes ?? advanced.budgetModes),
+    budgetModes: { ...objectOrEmpty(advanced.modes), ...objectOrEmpty(advanced.budgetModes), ...objectOrEmpty(advanced.v15?.budgetModes) },
     retentionArchive: objectOrEmpty(advanced.v15?.retentionArchive ?? advanced.retentionArchive),
     settings: objectOrEmpty(advanced.v12?.settings),
     legacySettings: objectOrEmpty(source.settings),
@@ -251,14 +281,22 @@ export function previewLegacyImport(legacy) {
     sourceMetadata: {
       importedFrom: "Porquinho V16.3", sourceSchemaVersion: version,
       importedAt: new Date().toISOString(), preservedRaw: true,
-      unmappedKeys: Object.keys(advanced).filter(key => ![
+      unmappedKeys: [...Object.keys(advanced).filter(key => ![
         "purchasePlans","purchaseWishlist","subscriptionAudit","educationCases","scenarios",
         "sharedExpenses","expenseMeta","envelopes","projects","familyObligations","reviewLogs",
         "recoverySteps","jobOffers","incomeDelays","serviceRecords","goalLayers","reserveTargets",
         "incomeProfiles","budgetScenarioAssumptions","preferences","alertRules","customReminders",
         "creditCards","utilityBills","meterReadings","assets","liabilities","monthClosures",
         "v11","v12","v14","v15","modes"
-      ].includes(key))
+      ].includes(key)), ...Object.keys(source).filter(key => ![
+        "schemaVersion","version","createdAt","updatedAt","settings","incomeSources","categories",
+        "transactions","pendingIncome","incomeOccurrences","budgets","plannedPayments","commitments",
+        "goals","subscriptions","routines","scheduleSkips","marketProducts","marketCart","marketHistory",
+        "annualObligations","advancedFinance","auditHistory","backupHistory","localUndoHistory",
+        "metadata","app","applicationVersion","backupFormatVersion","exportedAt","data","state",
+        "contas","movimentacoes","transacoes","ledger","incomeProfiles","recurring","creditCards","cards",
+        "accounts","purchaseWishlist","protectionPlans","protection"
+      ].includes(key)).map(key => "source." + key)]
     },
     legacySource: legacy
   });

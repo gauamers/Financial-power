@@ -7,7 +7,7 @@
 
 - Estado canónico Schema V4 com `financialWorkspace` para os domínios V10/PFX/V11/V12/V14/V15.
 - Migrações aditivas V1 → V2 → V3 → V4.
-- Importador V10 com preservação integral do objecto original e conversão das movimentações reconhecidas.
+- Importador V10 com preservação integral do objecto original, conversão das movimentações reconhecidas, perfil salarial V16, protecção por choque de renda, histórico de auditoria e modos de disciplina legados.
 - Preservação separada de categorias, entradas pendentes, assinaturas, rotinas, calendário, obrigações anuais, mercado, compras, preços, stock, planos, partilhas, educação, cenários, ofertas, atrasos, serviços, cartões, utilidades, leituras, activos, passivos, fechos, modos e arquivo.
 - Distribuição dos nove ecrãs antigos pelos quinze módulos canónicos.
 - Matriz testável com 116 acções legadas, cada uma com destino único.
@@ -55,3 +55,6 @@ A área Compras e abastecimento permite registar entradas e consumo de stock. Co
 A previsão usa até doze meses de movimentos confirmados, exclui transferências e pendências, projecta até 36 meses e indica quando a amostra é insuficiente ou fraca. Não deve ser interpretada como aconselhamento nem como previsão estatística garantida.
 
 Ainda exige validação adicional: alocação de pagamentos a facturas específicas, taxas de juros compostos/rotativos e encargos reais de emissores, importação de facturas externas, contagem de stock por lote/validade e reconciliação semântica dos campos V16/V17 não reconhecidos. Os dados legados brutos continuam preservados para não perder conteúdo.
+
+
+A importação V16.3 também converte o perfil salarial legado em fonte de renda quando não há uma fonte equivalente, converte os parâmetros de segurança de renda num plano de protecção e preserva o histórico de auditoria e os modos de disciplina. As chaves de origem não reconhecidas são sinalizadas e o payload bruto completo permanece guardado. A reconciliação semântica de cada estrutura não reconhecida ainda não é considerada concluída.

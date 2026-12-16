@@ -176,3 +176,24 @@ test("V16 backup envelope preserves and normalizes the complete nested data payl
   assert.equal(state.financialWorkspace.sourceMetadata.preservedRaw, true);
   assert.doesNotThrow(() => validateState(state));
 });
+
+test("legacy salary, income safety, audit and V16 discipline modes are mapped instead of stranded in raw payload", () => {
+ const preview=previewLegacyImport({
+  schemaVersion:10,
+  settings:{opening:{checking:100000,savings:20000},salary:{label:"Salário",amountCents:250000,payDay:5},incomeSafety:{essentialCents:80000,alternativeCents:30000,reserveCents:100000,shockPercent:60}},
+  accounts:[{id:"checking",name:"Conta",type:"bank",openingBalanceCents:100000},{id:"savings",name:"Reserva",type:"savings",openingBalanceCents:20000}],
+  transactions:[],
+  advancedFinance:{modes:{emergency:true,reducedIncomePercent:35}},
+  auditHistory:[{id:"old-audit",action:"transaction-created"}]
+ });
+ const state=preview.state;
+ assert.equal(state.incomeSources.length,1);
+ assert.equal(state.incomeSources[0].expectedAmountCents,250000);
+ assert.equal(state.incomeSources[0].expectedDay,5);
+ assert.equal(state.protectionPlans.length,1);
+ assert.equal(state.protectionPlans[0].targetCents,240000);
+ assert.equal(state.protectionPlans[0].monthlyEssentialCents,80000);
+ assert.equal(state.auditLog[0].id,"old-audit");
+ assert.equal(state.financialWorkspace.budgetModes.emergency,true);
+ assert.equal(state.financialWorkspace.legacySource.settings.incomeSafety.shockPercent,60);
+});
