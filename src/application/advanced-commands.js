@@ -123,6 +123,7 @@ export function recordUtilityBillPayment(state,billId,{amountCents,date,accountI
     const card=state.creditCards.find(item=>item.id===cardId&&item.active!==false);
     if(!card) throw new Error("Cartão activo não encontrado.");
     next=purchaseOnCreditCard(state,cardId,{id:paymentId,amountCents,date,description});
+    next={...next,transactions:next.transactions.map(item=>item.id===paymentId?{...item,utilityBillId:bill.id}:item)};
   }else{
     if(!state.accounts.some(item=>item.id===accountId&&item.type!=="credit")) throw new Error("Conta de pagamento inexistente ou inválida.");
     next=addTransaction(state,{id:paymentId,type:"expense",status:"confirmed",amountCents,date,accountId,description,categoryId:"utilities",utilityBillId:bill.id});
