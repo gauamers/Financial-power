@@ -359,5 +359,10 @@ test("global financial profile persists and configures forecast and emergency re
   await page.locator('#module-nav [data-module="intelligence"]').click();
   await expect(page.locator("#forecast-horizon")).toHaveValue("12");
   await expect(page.locator("#forecast-scenario")).toHaveValue("conservative");
+  await expect(page.locator("#forecast-income")).toHaveValue("-10");
+  await expect(page.locator("#forecast-expense")).toHaveValue("10");
+  await chooseCustomSelect(page,"#forecast-scenario","optimistic");
+  await expect(page.locator("#forecast-income")).toHaveValue("10");
+  await expect(page.locator("#forecast-expense")).toHaveValue("-5");
   expect(errors).toEqual([]);
 });
