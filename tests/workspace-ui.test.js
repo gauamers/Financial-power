@@ -90,3 +90,59 @@ test("each module includes two deeper work areas with 30-option multi-select che
     assert.ok(panels.length >= 8, module.id + " should have at least eight work areas");
   }
 });
+
+
+test("the expanded operational catalogue contains exactly 200 distinct areas with an intentional distribution", () => {
+  const expected = {
+    overview:12,
+    intelligence:16,
+    cashflow:17,
+    "occasional-income":10,
+    "income-work":14,
+    "financial-protection":13,
+    budget:15,
+    commitments:15,
+    routines:12,
+    calendar:14,
+    shopping:15,
+    vault:11,
+    "goals-projects":13,
+    "credit-assets":14,
+    administration:9
+  };
+  const all = Object.values(WORKSPACE_PANELS).flat();
+  assert.equal(all.length, 200);
+  assert.equal(new Set(all.map(panel => panel.collection)).size, 200);
+  for (const [moduleId, count] of Object.entries(expected)) {
+    assert.equal(WORKSPACE_PANELS[moduleId].length, count, moduleId);
+    for (const panel of WORKSPACE_PANELS[moduleId]) {
+      assert.ok(panel.description.length >= 20, panel.title + " needs a meaningful description");
+      assert.ok(panel.fields.length >= 5, panel.title + " needs a usable form");
+      assert.ok(WORKSPACE_ARRAYS.includes(panel.collection), panel.collection);
+    }
+  }
+});
+
+test("overview renders real-data charts and gauges without fabricating empty financial data", () => {
+  const state = createEmptyState();
+  const html = renderWorkspace(state, "overview", "2026-12");
+  assert.match(html, /data-financial-dashboard/);
+  assert.match(html, /data-financial-chart|visual-chart/);
+  assert.match(html, /visual-gauge/);
+  assert.match(html, /sem dados suficientes|SEM BASE/);
+  assert.doesNotMatch(html, /NaN|Infinity/);
+});
+
+test("financial chart summaries exclude pending transactions and transfers", () => {
+  const state = createEmptyState();
+  state.transactions = [
+    { id:"income-confirmed", type:"income", status:"confirmed", amountCents:100000, date:"2026-12-02", accountId:"cash" },
+    { id:"expense-confirmed", type:"expense", status:"confirmed", amountCents:25000, date:"2026-12-03", accountId:"cash", categoryId:"food" },
+    { id:"income-pending", type:"income", status:"pending", amountCents:900000, date:"2026-12-04", accountId:"cash" },
+    { id:"transfer", type:"transfer", status:"confirmed", amountCents:500000, date:"2026-12-05", accountId:"cash", destinationAccountId:"bank" }
+  ];
+  const html = renderWorkspace(state, "overview", "2026-12");
+  assert.match(html, /R\$\s?1\.000,00/);
+  assert.match(html, /R\$\s?250,00/);
+  assert.doesNotMatch(html, /9\.000,00|5\.000,00/);
+});
