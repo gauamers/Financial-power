@@ -11,8 +11,8 @@ const base={dashboard:'dashboard',movements:'movements',accounts:'dashboard',inc
 const fresh=()=>{const s=getState(),a=s?.advancedFinance||{};return !!s&&!(s.transactions||[]).length&&!(s.pendingIncome||[]).length&&!(s.incomeSources||[]).length&&!(s.goals||[]).length&&!(s.plannedPayments||[]).length&&!(a.creditCards||[]).length&&!(a.utilityBills||[]).length&&!Number(s.settings?.opening?.checking)&&!Number(s.settings?.opening?.savings)&&!Number(s.settings?.salary?.amountCents)};
 const originalSwitch=root.switchView;
 function isDrawerLayout(){return doc.documentElement.classList.contains('outext-touch-desktop')||!!(root.matchMedia&&root.matchMedia('(max-width: 900px)').matches)}
-function closeDrawer(){const side=$('appSidebar'),scrim=$('sidebarScrim'),main=doc.querySelector('.main');side?.classList.remove('open');scrim?.classList.remove('open');doc.body.classList.remove('sidebar-drawer-open');main?.removeAttribute('inert');doc.querySelector('.sidebar-toggle')?.setAttribute('aria-expanded','false')}
-function openDrawer(){const side=$('appSidebar'),scrim=$('sidebarScrim'),main=doc.querySelector('.main');side?.classList.add('open');scrim?.classList.add('open');doc.body.classList.add('sidebar-drawer-open');main?.setAttribute('inert','');doc.querySelector('.sidebar-toggle')?.setAttribute('aria-expanded','true');side?.querySelector('[data-nav-module]')?.focus({preventScroll:true})}
+function closeDrawer(){const side=$('appSidebar'),scrim=$('sidebarScrim'),main=doc.querySelector('.main');side?.classList.remove('open');scrim?.classList.remove('open');doc.body.classList.remove('sidebar-drawer-open');main?.removeAttribute('inert');doc.querySelectorAll('.sidebar-toggle').forEach(b=>b.setAttribute('aria-expanded','false'))}
+function openDrawer(){const side=$('appSidebar'),scrim=$('sidebarScrim'),main=doc.querySelector('.main');if(!side||!scrim)return;side.classList.add('open');scrim.classList.add('open');doc.body.classList.add('sidebar-drawer-open');main?.setAttribute('inert','');doc.querySelectorAll('.sidebar-toggle').forEach(b=>b.setAttribute('aria-expanded','true'))}
 function toggleSidebar(){if(isDrawerLayout()){if($('appSidebar')?.classList.contains('open'))closeDrawer();else openDrawer()}else{const c=doc.querySelector('.app')?.classList.toggle('sidebar-collapsed');doc.querySelector('.sidebar-collapse')?.setAttribute('aria-label',c?'Expandir menu':'Recolher menu')}}
 function mountIncomeAreas(){
  const view=$('view-income'),legacy=$('view-occasional');if(!view)return;
@@ -174,6 +174,8 @@ function onAction(a,b){
  return false
 }
 doc.addEventListener('click',e=>{
+ const toggle=e.target.closest('[data-action="toggle-sidebar"]');if(toggle){e.preventDefault();toggleSidebar();e.stopImmediatePropagation();return}
+ const dismiss=e.target.closest('[data-action="close-sidebar"]');if(dismiss){e.preventDefault();closeDrawer();e.stopImmediatePropagation();return}
  const theme=e.target.closest('[data-theme-choice]');if(theme){e.preventDefault();applyTheme(theme.dataset.themeChoice);renderThemeSelector();e.stopImmediatePropagation();return}
  const nav=e.target.closest('[data-nav-module]');if(nav){e.preventDefault();switchModule(nav.dataset.navModule);e.stopImmediatePropagation();return}
  const incomeTab=e.target.closest('[data-income-pane]');if(incomeTab){e.preventDefault();setIncomePane(incomeTab.dataset.incomePane);e.stopImmediatePropagation();return}

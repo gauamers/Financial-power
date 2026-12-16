@@ -19,3 +19,7 @@ test('sidebar mantém estados de acessibilidade e encerramento por teclado',()=>
 test('o módulo antigo de Entradas avulsas deixa de ser uma rota independente',()=>{assert.match(hub,/raw==='occasional'\?'income'/);assert.match(hub,/legacy\.remove\(\)/)});
 
 test('Rotinas utiliza a vista recorrente existente, não uma página vazia',()=>{assert.match(hub,/target==='routines'\?'recurring':target/);assert.ok(index.includes('id="view-recurring"'));assert.ok(index.includes('data-nav-module="routines"'))});
+
+test('botão de menu tem handler explícito e não depende de viewport CSS',()=>{assert.match(hub,/const toggle=e\.target\.closest\('\[data-action="toggle-sidebar"\]'\)/);assert.match(hub,/function openDrawer\(\).*if\(!side\|\|!scrim\)return/);assert.match(index,/data-action="toggle-sidebar" aria-label="Abrir menu" aria-controls="appSidebar"/)});
+test('drawer permanece visível em telemóvel com site para computador',()=>{assert.match(css,/html\.outext-touch-desktop body \.app \.sidebar\.open\{transform:translateX\(0\)!important\}/);assert.match(css,/html\.outext-touch-desktop body \.app \.sidebar-toggle\{display:grid!important/);assert.match(css,/html\.outext-touch-desktop body \.app \.sidebar-scrim\.open/);assert.match(hub,/function isDrawerLayout\(\).*outext-touch-desktop/)});
+test('abrir o menu não transfere foco para um item que possa disparar navegação',()=>{const open=hub.slice(hub.indexOf('function openDrawer'),hub.indexOf('function toggleSidebar'));assert.doesNotMatch(open,/\.focus\(/);assert.match(open,/classList\.add\('open'\)/)});

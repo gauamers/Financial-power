@@ -185,3 +185,17 @@ html[data-theme="light"] .fig-svg .fig-axis{fill:#6d7f72!important}html[data-the
 html[data-theme="light"] .fig-workspace .fig-btn:not(.primary){background:#f4f8f4!important;color:#385842!important;border-color:#dce5de!important}
 html[data-theme="light"] .fig-workspace .fig-btn.primary{background:linear-gradient(135deg,#3d8966,#276649)!important;color:#fff!important}
 @media(prefers-reduced-motion:reduce){.sidebar,.tutorial-topic,.view{transition:none!important;animation:none!important}}
+
+/* Touch devices using a desktop-width layout viewport must still get a real drawer. */
+html.outext-touch-desktop body .app{display:block!important;grid-template-columns:1fr!important;min-height:100dvh!important}
+html.outext-touch-desktop body .app .sidebar{position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;width:min(318px,88vw)!important;height:100dvh!important;min-height:0!important;transform:translateX(-105%)!important;transition:transform .22s ease!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;z-index:1600!important;background:var(--nav-bg)!important}
+html.outext-touch-desktop body .app .sidebar.open{transform:translateX(0)!important}
+html.outext-touch-desktop body .app .sidebar .nav{display:grid!important;grid-template-columns:1fr!important;grid-template-rows:none!important;height:auto!important}
+html.outext-touch-desktop body .app .sidebar .nav button{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;min-height:44px!important}
+html.outext-touch-desktop body .app .sidebar .nav button span:last-child{display:inline!important}
+html.outext-touch-desktop body .app .sidebar .nav-scroll{display:block!important;flex:1!important;min-height:0!important;overflow-y:auto!important}
+html.outext-touch-desktop body .app .sidebar .sidebar-bottom{display:block!important}
+html.outext-touch-desktop body .app .sidebar .sidebar-collapse{display:none!important}
+html.outext-touch-desktop body .app .sidebar-scrim.open{display:block!important;position:fixed!important;inset:0!important;background:rgba(0,0,0,.64)!important;z-index:1550!important}
+html.outext-touch-desktop body .app .sidebar-toggle{display:grid!important;position:relative!important;z-index:1701!important}
+html.outext-touch-desktop body .app .topbar{position:sticky!important;top:0!important;z-index:1200!important;background:var(--bg)!important;padding-block:8px!important}
