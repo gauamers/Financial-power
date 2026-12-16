@@ -194,16 +194,19 @@ function enhanceSelectInputs(root=document){
   if(select.id)trigger.setAttribute("aria-controls",select.id+"-options");
   popup.id=(select.id||("select-"+Math.random().toString(36).slice(2)))+"-options";
   const sync=()=>{const option=select.selectedOptions[0];trigger.innerHTML='<span>'+((option?.textContent||"Seleccionar").trim())+'</span><span class="custom-select-chevron" aria-hidden="true">⌄</span>';popup.querySelectorAll("[role=option]").forEach(item=>{const active=item.dataset.value===select.value;item.classList.toggle("is-selected",active);item.setAttribute("aria-selected",String(active));});};
-  select.classList.add("native-select-source");select.tabIndex=-1;select.setAttribute("aria-hidden","true");
-  wrapper.append(trigger,popup);
+  const wasRequired=select.required;select.required=false;select.classList.add("native-select-source");select.tabIndex=-1;select.setAttribute("aria-hidden","true");
+  const error=document.createElement("span");error.className="custom-select-error";error.textContent="Seleccione uma opção.";
+  wrapper.append(trigger,popup,error);
   const paint=()=>{popup.innerHTML=[...select.options].map((option,index)=>'<button type="button" role="option" aria-selected="'+(option.selected?"true":"false")+'" class="custom-select-option '+(option.selected?"is-selected":"")+'" data-value="'+esc(option.value)+'" '+(option.disabled?"disabled":"")+'><span>'+esc(option.textContent.trim())+'</span>'+(option.selected?'<span class="custom-option-check" aria-hidden="true">✓</span>':"")+'</button>').join("");};
   const open=()=>{paint();popup.hidden=false;trigger.setAttribute("aria-expanded","true");};
   const close=()=>{popup.hidden=true;trigger.setAttribute("aria-expanded","false");};
   trigger.addEventListener("click",()=>popup.hidden?open():close());
-  popup.addEventListener("click",event=>{const option=event.target.closest("[data-value]");if(!option)return;select.value=option.dataset.value;select.dispatchEvent(new Event("input",{bubbles:true}));select.dispatchEvent(new Event("change",{bubbles:true}));sync();close();trigger.focus();});
+  popup.addEventListener("click",event=>{const option=event.target.closest("[data-value]");if(!option)return;select.value=option.dataset.value;wrapper.classList.remove("is-invalid");select.dispatchEvent(new Event("input",{bubbles:true}));select.dispatchEvent(new Event("change",{bubbles:true}));sync();close();trigger.focus();});
   trigger.addEventListener("keydown",event=>{if(event.key==="Escape"){close();return;}if(event.key==="ArrowDown"||event.key==="Enter"||event.key===" "){event.preventDefault();if(popup.hidden)open();popup.querySelector('[role="option"]:not(:disabled)')?.focus();}});
   popup.addEventListener("keydown",event=>{const items=[...popup.querySelectorAll('[role="option"]:not(:disabled)')],index=items.indexOf(document.activeElement);if(event.key==="Escape"){close();trigger.focus();}else if(event.key==="ArrowDown"){event.preventDefault();items[Math.min(items.length-1,index+1)]?.focus();}else if(event.key==="ArrowUp"){event.preventDefault();(items[Math.max(0,index-1)]||trigger).focus();}else if(event.key==="Enter"||event.key===" "){event.preventDefault();document.activeElement?.click();}});
-  select.addEventListener("change",()=>{sync();if(!popup.hidden)paint();});
+  select.addEventListener("change",()=>{sync();if(select.value)wrapper.classList.remove("is-invalid");if(!popup.hidden)paint();});
+  const form=select.closest("form");if(form&&wasRequired)form.addEventListener("submit",event=>{if(!select.value){event.preventDefault();wrapper.classList.add("is-invalid");trigger.focus();}},true);
+  document.addEventListener("click",event=>{if(!wrapper.contains(event.target))close();});
   sync();
  });
 }
