@@ -59,11 +59,11 @@ test("storage migrates schema v1 only after retaining a raw recovery copy", () =
   storage.setItem("financial-power.v1", JSON.stringify(old));
   const result = loadState(storage);
   assert.equal(result.status, "migrated");
-  assert.equal(result.state.schemaVersion, 3);
+  assert.equal(result.state.schemaVersion, 4);
   assert.equal(JSON.parse(readRecoveryBackup(storage)).schemaVersion, 1);
 });
 
-test("schema v2 migrates to v3 without losing canonical collections",()=>{
+test("schema v2 migrates to v4 without losing canonical collections",()=>{
   const storage=memoryStorage();
   const old={schemaVersion:2,accounts:[{id:"cash",name:"Carteira",type:"cash",openingBalanceCents:0}],transactions:[],incomeSources:[],incomeOccurrences:[],commitments:[],recurrenceRules:[],creditCards:[],assets:[],budgets:[],shoppingLists:[],goals:[],projects:[],protectionPlans:[],auditLog:[],settings:{discipline:"balanced"}};
   storage.setItem("financial-power.v1",JSON.stringify(old));
@@ -79,6 +79,8 @@ test("legacy V10 data is converted and backed up before the canonical state is s
   assert.equal(result.status,"legacy-imported");
   assert.equal(result.state.schemaVersion,3);
   assert.equal(result.state.transactions.length,1);
+  assert.equal(result.state.financialWorkspace.legacySource.transactions.length,1);
+  assert.equal(result.state.financialWorkspace.sourceMetadata.preservedRaw,true);
   assert.equal(JSON.parse(readRecoveryBackup(storage)).schemaVersion,10);
 });
 test("save rejects malformed states and restore validates before replacing existing data", () => {
@@ -87,6 +89,6 @@ test("save rejects malformed states and restore validates before replacing exist
   saveState(state, storage);
   assert.throws(() => saveState({ schemaVersion:2, accounts:[], transactions:[] }, storage));
   assert.throws(() => restoreBackup({ schemaVersion:99 }, storage));
-  assert.equal(JSON.parse(storage.getItem("financial-power.v1")).schemaVersion, 3);
+  assert.equal(JSON.parse(storage.getItem("financial-power.v1")).schemaVersion, 4);
   assert.equal(createAccount({id:"bank",name:"Banco",type:"bank"}).openingBalanceCents, 0);
 });

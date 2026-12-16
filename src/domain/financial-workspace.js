@@ -4,8 +4,7 @@ export const WORKSPACE_ARRAYS = Object.freeze([
   "educationCases", "scenarios", "sharedExpenses", "envelopes", "familyObligations",
   "reviewLogs", "recoverySteps", "jobOffers", "incomeDelays", "serviceRecords",
   "customReminders", "utilityBills", "meterReadings", "liabilities", "monthClosures",
-  "priceHistory", "priceCorrections", "productStock", "shoppingQueue", "impulseQueue",
-  "budgetModes"
+  "priceHistory", "priceCorrections", "productStock", "shoppingQueue", "impulseQueue"
 ]);
 
 export function createEmptyFinancialWorkspace() {
@@ -52,7 +51,7 @@ export function normalizeFinancialWorkspace(value) {
     result[key] = Array.isArray(value[key]) ? value[key] : [];
   }
   for (const key of [
-    "scheduleSkips", "subscriptionAudit", "expenseMeta", "goalLayers", "reserveTargets",
+    "scheduleSkips", "subscriptionAudit", "expenseMeta", "goalLayers", "reserveTargets", "budgetModes",
     "incomeProfiles", "budgetScenarioAssumptions", "preferences", "alertRules",
     "retentionArchive", "settings", "sourceMetadata", "legacyBudgetMatrix"
   ]) {
