@@ -16,13 +16,13 @@ function money(cents) {
 }
 
 function getMonthlyFlowSeries(state, referenceMonth, count = 6) {
-  const reference = /^\\d{4}-\\d{2}$/.test(referenceMonth)
+  const reference = /^\d{4}-\d{2}$/.test(referenceMonth)
     ? referenceMonth : new Date().toISOString().slice(0, 7);
   const base = new Date(reference + "-01T00:00:00.000Z");
   const transactions = (state.transactions ?? []).filter(item =>
     item.status === "confirmed" &&
     item.type !== "transfer" &&
-    /^\\d{4}-\\d{2}-\\d{2}$/.test(item.date)
+    /^\d{4}-\d{2}-\d{2}$/.test(item.date)
   );
   return Array.from({ length: count }, (_, index) => {
     const date = new Date(base);
@@ -102,7 +102,7 @@ function renderFinancialVisualDashboard(state, month) {
   const current = series[series.length - 1];
   const expenses = (state.transactions ?? []).filter(item =>
     item.status === "confirmed" && item.type === "expense" &&
-    /^\\d{4}-\\d{2}-\\d{2}$/.test(item.date)
+    /^\d{4}-\d{2}-\d{2}$/.test(item.date)
   );
   const savingsRate = current.income > 0 ? current.net / current.income * 100 : null;
   const balances = calculateBalances(state.accounts ?? [], state.transactions ?? []);
