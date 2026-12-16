@@ -557,3 +557,13 @@ button, .nav-item, .workspace-choice{touch-action:manipulation}
  .module-nav,.nav-scrim{transition:none!important}
  .custom-calendar{animation:none}
 }
+
+.custom-month-field{position:relative;min-width:190px}
+.custom-month-field>input[type="hidden"]{display:none!important}
+.custom-month-display{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:42px;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(145deg,var(--surface2),#1b2d46);color:var(--text);font:inherit;font-size:12px;text-transform:capitalize;cursor:pointer}
+.custom-month-display::after{content:"▦";color:var(--accent);font-size:16px}
+.month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.calendar-month{min-height:42px;border:1px solid #354e70;border-radius:10px;background:#172943;color:#dceaff;font-size:11px;cursor:pointer}
+.calendar-month:hover{border-color:var(--accent);background:#294362}
+.calendar-month.is-selected{background:var(--accent);border-color:var(--accent);color:#102033;font-weight:850}
+.custom-month-calendar{width:min(300px,calc(100vw - 48px))}
