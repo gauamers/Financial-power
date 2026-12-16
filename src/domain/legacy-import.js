@@ -40,7 +40,7 @@ function mapLegacyAccounts(source, state, advanced) {
     ];
   }
   const used = new Set(state.accounts.map(account => account.id));
-  for (const [index, card] of firstArray(advanced.creditCards, source.creditCards, source.cards).entries()) {
+  for (const [index, card] of firstArray(advanced.v17?.creditCards, advanced.v16?.creditCards, advanced.creditCards, source.creditCards, source.cards).entries()) {
     const oldAccountId = "credit:" + String(card.id ?? "legacy-card-" + index);
     if (!used.has(oldAccountId)) {
       state.accounts.push({
@@ -194,7 +194,7 @@ export function previewLegacyImport(legacy) {
     status: item.status === "paid" || item.paid === true ? "paid" : item.status === "cancelled" ? "cancelled" : "open"
   }));
   state.recurrenceRules = firstArray(source.recurrenceRules, source.recurring);
-  state.creditCards = firstArray(advanced.creditCards, advanced.v11?.creditCards, source.creditCards, source.cards).map((card, index) => {
+  state.creditCards = firstArray(advanced.v17?.creditCards, advanced.v16?.creditCards, advanced.creditCards, advanced.v11?.creditCards, source.creditCards, source.cards).map((card, index) => {
     const id = String(card.id ?? "legacy-card-" + index);
     return {
       id, name: String(card.name ?? card.nome ?? "Cartão " + (index + 1)), accountId: "credit:" + id,
@@ -208,7 +208,7 @@ export function previewLegacyImport(legacy) {
       legacySource: card
     };
   });
-  state.assets = firstArray(advanced.assets, advanced.v12?.assets, source.assets, source.patrimony).map((item, index) => ({
+  state.assets = firstArray(advanced.v17?.assets, advanced.v16?.assets, advanced.assets, advanced.v12?.assets, source.assets, source.patrimony).map((item, index) => ({
     ...item, id: stableId(item, "legacy-asset-" + index), name: String(item.name ?? item.title ?? "Activo"),
     acquiredAt: validISODate(item.acquiredAt ?? item.date) ?? "1970-01-01",
     acquisitionValueCents: centsFrom(item, ["acquisitionValueCents"], ["acquisitionValue", "value"], 1),
@@ -289,7 +289,7 @@ export function previewLegacyImport(legacy) {
     budgetScenarioAssumptions: objectOrEmpty(advanced.budgetScenarioAssumptions),
     preferences: objectOrEmpty(advanced.preferences), alertRules: objectOrEmpty(advanced.alertRules),
     customReminders: firstArray(advanced.customReminders), creditCards: state.creditCards,
-    utilityBills: firstArray(advanced.utilityBills, advanced.v11?.utilityBills),
+    utilityBills: firstArray(advanced.v17?.utilityBills, advanced.v16?.utilityBills, advanced.utilityBills, advanced.v11?.utilityBills, source.utilityBills),
     meterReadings: mapLegacyMeterReadings(firstArray(advanced.v17?.meterReadings, advanced.v16?.meterReadings, advanced.v12?.meterReadings, advanced.meterReadings, source.meterReadings)),
     liabilities: firstArray(advanced.v12?.liabilities, advanced.liabilities),
     monthClosures: firstArray(advanced.v12?.monthClosures, advanced.monthClosures),
