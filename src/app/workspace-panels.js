@@ -1,4 +1,5 @@
 import { ADDITIONAL_WORKSPACE_PANELS } from "./expanded-workspace-panels.js";
+import { EXTENDED_WORKSPACE_PANELS } from "./extended-workspace-panels.js";
 
 const F = (key, label, type = "text", options = null, required = false) =>
   Object.freeze({ key, label, type, options, required });
@@ -475,7 +476,7 @@ const BASE_WORKSPACE_PANELS = Object.freeze({
 export const WORKSPACE_PANELS = Object.freeze(Object.fromEntries(
   Object.entries(BASE_WORKSPACE_PANELS).map(([moduleId, panels]) => [
     moduleId,
-    Object.freeze([...panels, ...(DEEPER_LIFE_PANELS[moduleId] ?? [])].map(panel => Object.freeze({
+    Object.freeze([...panels, ...(DEEPER_LIFE_PANELS[moduleId] ?? []), ...(EXTENDED_WORKSPACE_PANELS[moduleId] ?? [])].map(panel => Object.freeze({
       ...panel,
       fields: Object.freeze([...panel.fields, F("checklistTags","Marque todas as opções aplicáveis","multiselect",LIFE_CHECK_OPTIONS)])
     })))
