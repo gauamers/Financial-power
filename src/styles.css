@@ -336,3 +336,35 @@ button, .nav-item, .workspace-choice{touch-action:manipulation}
   body{animation:none}
   .module-nav,.nav-scrim{transition:none!important}
 }
+
+
+/* Notificações não bloqueantes: feedback sem diálogos nativos intrusivos */
+.app-toast{
+  position:fixed;
+  z-index:120;
+  top:max(16px,env(safe-area-inset-top));
+  right:clamp(12px,3vw,28px);
+  width:min(420px,calc(100vw - 24px));
+  padding:14px 16px;
+  border:1px solid #52749a;
+  border-left:4px solid var(--accent);
+  border-radius:13px;
+  background:rgba(20,33,54,.97);
+  color:var(--text);
+  box-shadow:0 18px 50px #0008;
+  font-size:13px;
+  line-height:1.55;
+  opacity:0;
+  transform:translateY(-10px) scale(.985);
+  pointer-events:none;
+  backdrop-filter:blur(14px);
+  transition:opacity 180ms ease,transform 220ms var(--motion-ease);
+}
+.app-toast[data-kind="error"]{border-left-color:var(--danger)}
+.app-toast[data-kind="success"]{border-left-color:var(--success)}
+.app-toast.is-visible{opacity:1;transform:translateY(0) scale(1)}
+.app-toast[hidden]{display:none}
+@media(max-width:560px){
+ .app-toast{top:max(10px,env(safe-area-inset-top));right:10px;width:calc(100vw - 20px)}
+}
+@media(prefers-reduced-motion:reduce){.app-toast{transition:none}}
