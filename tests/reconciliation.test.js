@@ -143,6 +143,6 @@ test("seasonal spending returns calendar-month averages and descriptive interval
   assert.equal(result.seasonality[0].meanCents,11000);
   assert.equal(result.seasonality[0].sufficientSamples,true);
   assert.equal(result.seasonality[1].meanCents,20000);
-  assert.equal(result.confidence,"low");
+  assert.equal(result.confidence,"insufficient");
   assert.match(result.method,/descritivo/);
 });
