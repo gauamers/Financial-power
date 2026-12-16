@@ -73,3 +73,17 @@ test('OUTEXT mantém tipografia de campos limitada a toque móvel', () => {
   assert.match(css, /@media\(max-width:760px\) and \(pointer:coarse\)\{input,select,textarea\{font-size:max\(16px,1em\)\}\}/);
   assert.doesNotMatch(css, /^input,select,textarea\{font-size:max\(16px,1em\)\}/m);
 });
+
+test('não existem módulos-esqueleto ou ficheiros vazios apresentados como arquitectura activa', () => {
+  const unused = [
+    'js/modules.js','js/calculations.js','js/charts.js','js/finance.js',
+    'js/settings.js','js/storage.js','js/transactions.js','js/ui.js',
+    'js/validation.js','css/components.css'
+  ];
+  unused.forEach(file => assert.equal(fs.existsSync(path.join(root,file)), false, 'Ficheiro morto ainda presente: '+file));
+});
+test('todos os scripts locais carregados têm verificação de sintaxe no workflow', () => {
+  const workflow = fs.readFileSync(path.join(root,'.github/workflows/blank.yml'),'utf8');
+  const scripts = [...index.matchAll(/<script[^>]+src="([^"]+\.js)"/g)].map(x=>x[1]);
+  scripts.forEach(file => assert.ok(workflow.includes('node --check '+file), 'Script sem node --check: '+file));
+});

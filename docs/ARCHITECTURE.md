@@ -1,8 +1,8 @@
-# Arquitectura do Porquinho V16.4
+# Arquitectura do Porquinho V17.1
 
 ## 1. Ponto de entrada e ordem de execução
 
-`index.html` contém a estrutura sem blocos inline de CSS/JavaScript. Carrega seis folhas de estilo e quatro scripts clássicos em sequência. Os scripts não usam `async` nem `type="module"`: versões posteriores dependem de funções e objectos globais criados pelas versões anteriores.
+`index.html` contém a estrutura sem blocos inline de CSS/JavaScript. Carrega oito folhas de estilo e sete scripts clássicos em sequência. Os scripts não usam `async` nem `type="module"`: versões posteriores dependem de funções e objectos globais criados pelas versões anteriores.
 
 ### CSS
 | Ordem | Ficheiro | Origem / finalidade |
@@ -20,9 +20,12 @@
 | 1 | `js/app.js` | Núcleo V1–V12: estado, interface base, armazenamento, eventos e cálculos. |
 | 2 | `js/porquinho-v13.js` | Extensões de interface, contas domésticas, compras e ferramentas auxiliares. |
 | 3 | `js/porquinho-v15.js` | Arquivo, retenção, histórico, integridade e extensões V15. |
-| 4 | `js/porquinho-v16.js` | Análises distribuídas, previsão melhorada e simulador. |
+| 4 | `js/financial-engine.js` | Motor transversal, validação somente leitura, fotografia partilhada, previsão e simulação. |
+| 5 | `js/porquinho-v16.js` | Apresentação analítica distribuída e simulador. |
+| 6 | `js/responsive.js` | Recuperação de composição para dispositivos tácteis e viewports desktop. |
+| 7 | `js/navigation-hub.js` | Navegação, sidebar, temas e montagem dos módulos. |
 
-`js/modules.js` continua no repositório como registo de módulos, mas não é carregado pelo ponto de entrada. Converter o núcleo para ES Modules exigiria resolver as dependências globais e a ordem de inicialização; esta alteração evita essa migração arriscada.
+O registo ES Modules experimental e os ficheiros vazios reservados para futuras extracções foram removidos: não participavam na execução e sugeriam uma modularidade que ainda não existia. Não foi iniciada uma migração para ES Modules, pois o núcleo depende de APIs globais e da ordem clássica de inicialização.
 
 ## 2. Distribuição das análises
 
@@ -56,15 +59,15 @@ Os dados continuam locais ao navegador. Não existe sincronização remota nesta
 
 O núcleo `js/app.js` continua extenso e contém responsabilidades históricas entrelaçadas. Esta separação não equivale a uma extracção completa de domínio. Próximas etapas seguras:
 1. Mapear entradas e saídas públicas de armazenamento, cálculos, validação, transacções e gráficos.
-2. Criar testes de regressão para saldos, transferências, facturas, atrasados, metas e migrações.
-3. Extrair uma responsabilidade de cada vez atrás de interfaces compatíveis.
+2. Ampliar testes de regressão para migrações, cartões, recorrências, atrasados e recuperação de backups.
+3. Extrair uma responsabilidade de cada vez atrás de interfaces compatíveis, sem manter duas fontes de verdade.
 4. Só depois avaliar ES Modules e importações explícitas.
 
 Não preencher módulos reservados com duplicações da lógica existente. A fonte de verdade deve permanecer única.
 
 
-## 6. Motor financeiro transversal V16.5
+## 6. Motor financeiro transversal V17.1
 
-`js/financial-engine.js` passa a ser carregado depois das camadas V13/V15 e antes da análise V16. Produz uma fotografia única a partir do livro, fontes de renda, agenda de compromissos, contas domésticas, cartões, metas, orçamentos e parâmetros de Ajustes. A camada V16 consome a previsão desse motor; os seis módulos analíticos exibem indicadores ligados à mesma fotografia. A API disponibiliza também contextos e subscrição para futuras interfaces sem dependências circulares.
+`js/financial-engine.js` é carregado depois das camadas V13/V15 e antes da análise V16. Produz uma fotografia única a partir do livro, fontes de renda, agenda de compromissos, contas domésticas, cartões, metas, orçamentos e parâmetros de Ajustes. A camada V16 consome a previsão desse motor; os seis módulos analíticos exibem indicadores ligados à mesma fotografia. A API disponibiliza também contextos e subscrição para futuras interfaces sem dependências circulares.
 
 A validação não corrige nem apaga automaticamente registos. Os problemas são classificados e apresentados como alertas de qualidade; o estado original e as chaves de armazenamento são preservados. Consulte `docs/FINANCIAL_ENGINE.md` e execute a suite em `tests/financial-engine.test.js`.

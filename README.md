@@ -1,6 +1,6 @@
 # Porquinho · Financial Power
 
-**Porquinho V16.5** é uma aplicação financeira pessoal com registo local, planeamento, acompanhamento de compromissos e análise de liquidez.
+**Porquinho V17.1** é uma aplicação financeira pessoal com registo local, planeamento, acompanhamento de compromissos e análise de liquidez.
 
 ## Executar
 Abra `index.html` num navegador moderno ou sirva esta pasta por HTTP local. Não há dependências externas obrigatórias nem etapa de compilação.
@@ -29,11 +29,10 @@ O antigo destino independente **Financial Intelligence / FIG** foi retirado da n
 - `css/style.css` e `css/layers/`: estilos e camadas incrementais.
 - `js/app.js`: núcleo original da aplicação.
 - `js/porquinho-v13.js`, `js/porquinho-v15.js`, `js/porquinho-v16.js`: extensões versionadas na ordem original.
-- `js/modules.js`: registo de módulos preparado anteriormente; não é carregado nesta fase porque o núcleo depende de scripts clássicos e APIs globais.
 - `docs/ARCHITECTURE.md`: mapa de dependências e distribuição funcional.
 - `docs/FORECASTING.md`: motor de previsão e limitações.
 
-A divisão preserva a ordem dos scripts clássicos para não quebrar inicialização, migrações, armazenamento e integrações entre versões. A extracção de serviços internos será incremental, com testes de regressão.
+A aplicação preserva a ordem dos scripts clássicos para manter inicialização, migrações, armazenamento e integrações compatíveis. Os serviços financeiros permanecem centralizados em `js/financial-engine.js`; a extracção de responsabilidades do núcleo é incremental e protegida por testes de regressão.
 
 ## Previsões e limites
 O motor V16.4 combina compromissos e recebimentos calendarizados com histórico de despesas variáveis, ponderação por recência, controlo de valores extremos, tendência limitada e sazonalidade suavizada. Apresenta um cenário central e uma faixa conservadora/favorável de sensibilidade. A faixa não é um intervalo estatístico garantido e a projecção não é saldo bancário confirmado. Consulte `docs/FORECASTING.md`.
@@ -42,10 +41,10 @@ O motor V16.4 combina compromissos e recebimentos calendarizados com histórico 
 Os dados financeiros são armazenados localmente no navegador/dispositivo. Esta versão não sincroniza movimentos com um servidor ou conta. Limpar os dados do navegador pode apagar os registos locais. Exporte e guarde backups fora do dispositivo.
 
 ## Verificação técnica
-Os quatro ficheiros JavaScript passaram por `node --check`. Isso confirma sintaxe, mas não substitui testes funcionais de ponta a ponta nem a conferência dos dados com extractos bancários.
+Todos os scripts carregados pelo ponto de entrada passam por `node --check`. Os testes automatizados também cobrem integração, navegação, cenários financeiros, datas, duplicações, cartões e cache. Isso não substitui testes visuais em dispositivos reais nem a conferência dos dados com extractos bancários.
 
 
-## Motor financeiro transversal V16.5
+## Motor financeiro transversal V17.1
 
 Todos os módulos analíticos consomem o mesmo motor de dados. A fotografia partilhada relaciona liquidez, renda, movimentos, orçamentos, compromissos, cartões, metas e qualidade dos dados. A previsão usa estimadores robustos, tendência Theil–Sen, sazonalidade suavizada, análise de concentração e cenários de sensibilidade. Veja [docs/FINANCIAL_ENGINE.md](docs/FINANCIAL_ENGINE.md).
 

@@ -227,7 +227,13 @@
         issue(issues, 'bad', 'transfer_invalid_accounts', 'movements', tx.id, 'A transferência "' + label + '" tem origem/destino ausentes ou iguais.');
       }
       if (validDate(tx.date) && amount !== null && amount > 0 && ['income', 'expense', 'transfer'].includes(tx.type)) {
-        const fingerprint = [tx.type, tx.date, amount, normalizedText(tx.description)].join('|');
+        const accountIdentity = tx.type === 'transfer'
+          ? String(tx.fromAccount || '') + '>' + String(tx.toAccount || '')
+          : String(tx.account || '');
+        const classification = tx.type === 'expense'
+          ? String(tx.categoryId || '')
+          : tx.type === 'income' ? String(tx.incomeSourceId || '') : '';
+        const fingerprint = [tx.type, tx.date, amount, normalizedText(tx.description), accountIdentity, classification].join('|');
         if (fingerprints.has(fingerprint)) {
           issue(issues, 'warn', 'possible_duplicate_transaction', 'movements', tx.id, 'Possível duplicação de "' + label + '". Os dois registos foram mantidos; confirme antes de eliminar qualquer um.');
         } else fingerprints.set(fingerprint, tx.id || index);
@@ -368,9 +374,11 @@
     const state = stateInput && typeof stateInput === 'object' ? stateInput : {};
     const adapters = adaptersInput || {};
     const options = optionsInput || {};
-    const today = validDate(options.asOf) ? options.asOf : (validDate(typeof adapters.today === 'function' ? adapters.today() : '') ? adapters.today() : new Date().toISOString().slice(0, 10));
+    const adapterToday = validDate(options.asOf) ? '' : (typeof adapters.today === 'function' ? adapters.today() : '');
+    const today = validDate(options.asOf) ? options.asOf : (validDate(adapterToday) ? adapterToday : new Date().toISOString().slice(0, 10));
     const current = monthOf(today);
-    const selected = validMonth(options.selectedMonth) ? options.selectedMonth : (validMonth(typeof adapters.selectedMonth === 'function' ? adapters.selectedMonth() : '') ? adapters.selectedMonth() : current);
+    const adapterSelectedMonth = validMonth(options.selectedMonth) ? '' : (typeof adapters.selectedMonth === 'function' ? adapters.selectedMonth() : '');
+    const selected = validMonth(options.selectedMonth) ? options.selectedMonth : (validMonth(adapterSelectedMonth) ? adapterSelectedMonth : current);
     const issues = [];
     const quality = validateState(state, today);
     quality.issues.forEach(x => issues.push(x));
@@ -899,9 +907,14 @@
       return { valid: false, reason: 'A previsão partilhada ainda não está disponível.', months: [] };
     }
     const input = assumptions || {};
-    const incomeChange = clamp(finite(input.incomePercent, 0), -100, 300) / 100;
-    const variableChange = clamp(finite(input.variablePercent, 0), -100, 300) / 100;
-    const fixedChange = clamp(finite(input.commitmentPercent, 0), -100, 300) / 100;
+    const appliedAssumptions = {
+      incomePercent: clamp(finite(input.incomePercent, 0), -100, 300),
+      variablePercent: clamp(finite(input.variablePercent, 0), -100, 300),
+      commitmentPercent: clamp(finite(input.commitmentPercent, 0), -100, 300)
+    };
+    const incomeChange = appliedAssumptions.incomePercent / 100;
+    const variableChange = appliedAssumptions.variablePercent / 100;
+    const fixedChange = appliedAssumptions.commitmentPercent / 100;
     const start = Number(snapshot.forecast.startingAvailableCents) || 0;
     let balance = start, lower = start, upper = start;
     const months = snapshot.forecast.months.map(row => {
@@ -915,7 +928,7 @@
       return { ...row, income, variable, obligations, net, balance, lowerBalance: lower, upperBalance: upper };
     });
     return {
-      valid: true, assumptions: { incomePercent: input.incomePercent || 0, variablePercent: input.variablePercent || 0, commitmentPercent: input.commitmentPercent || 0 },
+      valid: true, assumptions: appliedAssumptions,
       months, endingBalanceCents: months.length ? months[months.length - 1].balance : start,
       minimumConservativeBalanceCents: months.reduce((min, x) => Math.min(min, x.lowerBalance), start),
       firstShortfallMonth: months.find(x => x.lowerBalance < 0)?.month || null

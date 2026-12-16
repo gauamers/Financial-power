@@ -172,3 +172,105 @@ test('motor não altera o estado recebido', () => {
   Engine.analyze(state, adapters(), { asOf: '2026-12-15' });
   assert.equal(JSON.stringify(state), before);
 });
+
+test('datas vazias, corrompidas e calendários bissextos não derrubam a análise', () => {
+  const empty = Engine.analyze(null, {}, { asOf: '2024-02-29', selectedMonth: '2024-02' });
+  assert.equal(empty.forecast.months.length, 12);
+  assert.equal(empty.liquidity.availableCents, 0);
+  assert.ok(empty.quality.missing.includes('movimentações confirmadas'));
+  const state = fixture({
+    transactions: [
+      { id: 'leap', type: 'income', date: '2024-02-29', amountCents: 2500, account: 'checking' },
+      { id: 'invalid-leap', type: 'income', date: '2025-02-29', amountCents: 9000, account: 'checking' }
+    ]
+  });
+  const result = Engine.analyze(state, adapters(), { asOf: '2024-02-29', selectedMonth: '2024-02' });
+  assert.equal(result.liquidity.checkingCents, 102500);
+  assert.equal(result.spending.actualIncomeCents, 2500);
+  assert.ok(result.quality.issues.some(x => x.code === 'transaction_invalid_date'));
+});
+
+test('duplicação provável distingue contas, categorias e rotas de transferência', () => {
+  const state = fixture({
+    transactions: [
+      { id: 'a', type: 'expense', date: '2026-12-10', amountCents: 2500, account: 'checking', categoryId: 'alimentacao', description: 'Mercado' },
+      { id: 'b', type: 'expense', date: '2026-12-10', amountCents: 2500, account: 'savings', categoryId: 'alimentacao', description: 'Mercado' },
+      { id: 'c', type: 'expense', date: '2026-12-10', amountCents: 2500, account: 'checking', categoryId: 'moradia', description: 'Mercado' },
+      { id: 'd', type: 'expense', date: '2026-12-10', amountCents: 2500, account: 'checking', categoryId: 'alimentacao', description: 'Mercado' },
+      { id: 't1', type: 'transfer', date: '2026-12-11', amountCents: 5000, fromAccount: 'checking', toAccount: 'savings', description: 'Reserva' },
+      { id: 't2', type: 'transfer', date: '2026-12-11', amountCents: 5000, fromAccount: 'savings', toAccount: 'checking', description: 'Reserva' }
+    ]
+  });
+  const result = Engine.analyze(state, adapters(), { asOf: '2026-12-15' });
+  assert.equal(result.quality.issues.filter(x => x.code === 'possible_duplicate_transaction').length, 1);
+  assert.equal(result.spending.actualExpenseCents, 10000);
+  assert.equal(result.spending.transferCents, 10000);
+});
+
+test('cartão afecta consumo e dívida, mas não subtrai a compra novamente do saldo em caixa', () => {
+  const state = fixture({
+    transactions: [
+      { id: 'card-purchase', type: 'expense', date: '2026-12-10', amountCents: 5000, account: 'credit:card1', categoryId: 'alimentacao', description: 'Compra no cartão' }
+    ],
+    advancedFinance: {
+      preferences: { essentialCategoryIds: ['alimentacao'] },
+      creditCards: [{ id: 'card1', name: 'Cartão', active: true }]
+    }
+  });
+  const result = Engine.analyze(state, adapters({
+    cardOutstanding: () => 5000,
+    invoice: () => ({ key: 'invoice-card1-2026-12', dueDate: '2026-12-25', remaining: 5000 })
+  }), { asOf: '2026-12-15' });
+  assert.equal(result.liquidity.checkingCents, 100000);
+  assert.equal(result.liquidity.cardDebtCents, 5000);
+  assert.equal(result.spending.actualExpenseCents, 5000);
+  assert.equal(result.forecast.months[0].obligations, 5000);
+});
+
+test('adaptadores de data e competência são consultados uma única vez por análise', () => {
+  let todayCalls = 0, monthCalls = 0;
+  const result = Engine.analyze(fixture(), adapters({
+    today: () => (++todayCalls === 1 ? '2026-12-15' : '2027-01-15'),
+    selectedMonth: () => (++monthCalls === 1 ? '2026-12' : '2027-01')
+  }));
+  assert.equal(todayCalls, 1);
+  assert.equal(monthCalls, 1);
+  assert.equal(result.asOf, '2026-12-15');
+  assert.equal(result.selectedMonth, '2026-12');
+});
+
+test('simulação informa os limites efectivamente aplicados e não os valores crus', () => {
+  const state = fixture();
+  const snapshot = Engine.analyze(state, adapters(), { asOf: '2026-12-15' });
+  const before = JSON.stringify(snapshot);
+  const simulated = Engine.simulateScenario(snapshot, {
+    incomePercent: -500, variablePercent: 999, commitmentPercent: Number.NaN
+  });
+  assert.equal(simulated.valid, true);
+  assert.deepEqual(simulated.assumptions, {
+    incomePercent: -100, variablePercent: 300, commitmentPercent: 0
+  });
+  assert.equal(JSON.stringify(snapshot), before);
+  assert.equal(simulated.months[0].income, 0);
+});
+
+test('motor vivo conserva cache, invalida uma vez e notifica apenas assinantes activos', () => {
+  let current = fixture(), calls = 0, notifications = 0;
+  const engine = Engine.createLiveEngine({
+    getState: () => { calls++; return current; },
+    adapters: adapters()
+  });
+  const first = engine.getSnapshot();
+  assert.equal(engine.getSnapshot(), first);
+  assert.equal(calls, 1);
+  const unsubscribe = engine.subscribe(() => { notifications++; });
+  current = fixture({ settings: { opening: { checking: 200000, savings: 0 }, salary: { amountCents: 0 } } });
+  engine.invalidate('test-change');
+  const refreshed = engine.refresh('test-refresh');
+  assert.notEqual(refreshed, first);
+  assert.equal(refreshed.liquidity.checkingCents, 200000);
+  assert.equal(notifications, 1);
+  unsubscribe();
+  engine.refresh('after-unsubscribe');
+  assert.equal(notifications, 1);
+});
