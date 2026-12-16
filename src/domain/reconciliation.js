@@ -132,7 +132,7 @@ export function rolloverOverdueUtilityBills(state,asOfDate) {
     additions.push(child);bills.push(child);queue.push(child);
     updates.set(bill.id,{...bill,status:"rolled-over",rolledOverTo:id,rolledOverCents:remaining,remainingCents:remaining});
   }
-  if(!additions.length)return {...state,result:{created:0}};
+  if(!additions.length&&!updates.size)return {...state,result:{created:0}};
   const nextBills=[...original,...additions].map(bill=>updates.get(bill.id)??bill);
   const next=appendAudit({...state,financialWorkspace:{...state.financialWorkspace,utilityBills:nextBills}},"utility-bills-rolled-over","utilityBills",null,{created:additions.length,asOfDate,ids:additions.map(item=>item.id)});
   return {...next,result:{created:additions.length}};
