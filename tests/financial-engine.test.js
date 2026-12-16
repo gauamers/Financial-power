@@ -275,3 +275,76 @@ test('motor vivo conserva cache, invalida uma vez e notifica apenas assinantes a
   engine.refresh('after-unsubscribe');
   assert.equal(notifications, 1);
 });
+
+
+test('transferência inválida entre a mesma conta é sinalizada e não altera o saldo líquido', () => {
+  const state = fixture({
+    transactions: [
+      { id: 'bad-transfer', type: 'transfer', date: '2026-12-10', amountCents: 12000, fromAccount: 'checking', toAccount: 'checking', description: 'Transferência inválida' }
+    ]
+  });
+  const result = Engine.analyze(state, adapters(), { asOf: '2026-12-15' });
+  assert.equal(result.liquidity.checkingCents, 100000);
+  assert.ok(result.quality.issues.some(x => x.code === 'transfer_invalid_accounts'));
+});
+
+test('compromissos repetidos com a mesma chave não duplicam o fluxo projectado', () => {
+  const result = Engine.analyze(fixture(), adapters({
+    projectedOccurrences: () => [
+      { kind: 'subscription', key: 'same-subscription', date: '2026-12-22', title: 'Internet', amountCents: 10000 },
+      { kind: 'subscription', key: 'same-subscription', date: '2026-12-22', title: 'Internet duplicada', amountCents: 10000 }
+    ]
+  }), { asOf: '2026-12-15' });
+  assert.equal(result.forecast.months[0].commitmentItems.filter(x => x.id === 'same-subscription').length, 1);
+  assert.equal(result.forecast.months[0].obligations, 10000);
+});
+
+test('compromisso vencido permanece identificável e é trazido para a data de referência', () => {
+  const result = Engine.analyze(fixture(), adapters({
+    projectedOccurrences: () => [
+      { kind: 'planned', key: 'late-bill', date: '2026-12-01', title: 'Conta atrasada', amountCents: 7500 }
+    ]
+  }), { asOf: '2026-12-15' });
+  const event = result.routines.events.find(x => x.id === 'late-bill');
+  assert.equal(event.date, '2026-12-15');
+  assert.equal(event.originalDate, '2026-12-01');
+  assert.equal(event.overdue, true);
+  assert.equal(result.routines.overdueCount, 1);
+});
+
+test('piso de reserva e metas protegidas nunca criam disponibilidade artificial', () => {
+  const state = fixture({
+    settings: { opening: { checking: -5000, savings: 30000 }, salary: { amountCents: 0 } },
+    goals: [{ id: 'g', name: 'Reserva', active: true, savedCents: 10000, targetCents: 20000 }]
+  });
+  const result = Engine.analyze(state, adapters({ reserveFloor: () => 50000 }), { asOf: '2026-12-15' });
+  assert.equal(result.liquidity.checkingCents, -5000);
+  assert.equal(result.liquidity.savingsCents, 30000);
+  assert.equal(result.liquidity.backedGoalsCents, 10000);
+  assert.equal(result.liquidity.availableCents, 0);
+  assert.equal(result.liquidity.trackedNetWorthCents, 25000);
+});
+
+test('orçamento sinaliza excesso já realizado mesmo sem histórico suficiente para previsão', () => {
+  const state = fixture({
+    transactions: [
+      { id: 'over-budget', type: 'expense', date: '2026-12-10', amountCents: 10000, account: 'checking', categoryId: 'alimentacao', description: 'Mercado' }
+    ],
+    budgets: { '2026-12': { alimentacao: 5000 } }
+  });
+  const result = Engine.analyze(state, adapters(), { asOf: '2026-12-15', selectedMonth: '2026-12' });
+  const row = result.spending.budgetRows.find(x => x.id === 'alimentacao');
+  assert.equal(row.actual, 10000);
+  assert.ok(row.overrun >= 5000);
+  assert.equal(row.overrun, Math.max(0, row.projected - row.limit));
+});
+
+test('entrada pendente nunca aumenta a liquidez confirmada', () => {
+  const state = fixture({
+    pendingIncome: [{ id: 'pending-cash', status: 'pending', date: '2026-12-24', amountCents: 90000 }]
+  });
+  const result = Engine.analyze(state, adapters(), { asOf: '2026-12-15' });
+  assert.equal(result.liquidity.checkingCents, 100000);
+  assert.equal(result.liquidity.availableCents, 140000);
+  assert.equal(result.income.pendingUnconfirmedCents, 90000);
+});
