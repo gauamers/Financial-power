@@ -201,7 +201,7 @@ export const WORKSPACE_PANELS = Object.freeze({
   "credit-assets": [
     PANEL("Dívidas e passivos", "Registe saldo, taxa, pagamento mínimo e estratégia de amortização.", "liabilities", [
       F("name", "Credor ou dívida", "text", null, true), F("balanceCents", "Saldo devedor", "money", null, true),
-      F("interestPercent", "Juros ao mês (%)", "number"), F("minimumPaymentCents", "Pagamento mínimo", "money"),
+      F("annualInterestPercent", "Juros anuais (%)", "number"), F("interestPercent", "Juros mensais legados (%)", "number"), F("minimumPaymentCents", "Pagamento mínimo", "money"),
       F("dueDate", "Próximo vencimento", "date"), F("strategy", "Estratégia", "select", [["avalanche","Maior juro primeiro"],["snowball","Menor saldo primeiro"],["fixed","Pagamento fixo"]]),
       F("notes", "Condições")
     ]),
@@ -344,6 +344,13 @@ function renderRecurringBatchTool() {
  const today = new Date().toISOString().slice(0,10);
  return '<section class="workspace-card workspace-calculator"><header class="workspace-card-head"><div><p class="eyebrow">GERAÇÃO DE OCORRÊNCIAS</p><h2>Regularizar recorrências vencidas</h2><p>Gera todos os períodos em falta até à data escolhida. Os movimentos ficam pendentes e não alteram o saldo antes da confirmação.</p></div></header><label class="workspace-field">Gerar até <input id="recurrence-through-date" type="date" value="' + today + '"></label><button type="button" class="primary-button" data-generate-due-recurrences>Gerar períodos devidos</button><div id="recurrence-generation-result" class="workspace-result" aria-live="polite"></div></section>';
 }
+
+function renderDebtAmortizationTool(state) {
+  const debts=(state.financialWorkspace?.liabilities??[]).filter(item=>Number(item.balanceCents)>0);
+  const total=debts.reduce((sum,item)=>sum+Number(item.balanceCents||0),0);
+  return '<section class="workspace-card workspace-calculator"><header class="workspace-card-head"><div><p class="eyebrow">PLANO DE AMORTIZAÇÃO</p><h2>Avalanche versus bola de neve</h2><p>Simule a ordem de quitação sem alterar saldos, registar pagamentos ou presumir taxas que não foram informadas.</p></div></header><div class="workspace-calculator-source"><span>Dívidas activas: <b>'+debts.length+'</b></span><span>Saldo total: <b>'+money(total)+'</b></span></div><div class="workspace-form-grid"><label class="workspace-field">Valor extra mensal (R$)<input id="debt-extra-payment" type="number" min="0" step="0.01" value="0"></label><label class="workspace-field">Estratégia<select id="debt-strategy"><option value="avalanche">Avalanche · maior juro primeiro</option><option value="snowball">Bola de neve · menor saldo primeiro</option></select></label></div><button type="button" class="primary-button" data-simulate-debt>Simular amortização</button><div id="debt-simulation-result" class="workspace-result" aria-live="polite"><span>Adicione as dívidas e execute a simulação.</span></div></section>';
+}
+
 function renderStockOperationsTool(state) {
  const grouped = new Map();
  for (const row of state.financialWorkspace.productStock ?? []) {
@@ -361,7 +368,8 @@ export function renderWorkspace(state, moduleId, month) {
   const extra = moduleId === "intelligence" ? renderForecastTool(state) :
     moduleId === "budget" ? renderBudgetTool(state, month) :
     moduleId === "routines" ? renderRecurringBatchTool() :
-    moduleId === "shopping" ? renderStockOperationsTool(state) : "";
+    moduleId === "shopping" ? renderStockOperationsTool(state) :
+    moduleId === "credit-assets" ? renderDebtAmortizationTool(state) : "";
   const description = {
     overview: "Recebimentos, fechos e acontecimentos que complementam o resumo do livro financeiro.",
     intelligence: "Ferramentas para testar decisões, observar tendências e quantificar riscos.",
