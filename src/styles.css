@@ -716,3 +716,14 @@ input[type="radio"]:checked::before{transform:scale(1)}
 .learning-area-section>header{margin:0 0 12px}
 .learning-area-section>header h3{margin:0;color:#e4efff;font-size:16px}
 @media(max-width:620px){.learning-area summary{padding:12px}.learning-field-guides li{padding:9px}}
+
+
+/* Sincroniza o gatilho com o deslocamento integral da gaveta. */
+:root{--module-drawer-width:min(340px,86vw)}
+.module-nav{width:var(--module-drawer-width)!important;transition:transform 500ms cubic-bezier(.2,.72,.18,1)!important}
+.module-drawer[open]:not(.is-closing) .menu-toggle{transform:translateX(var(--module-drawer-width))!important}
+.module-drawer.is-closing .menu-toggle{transform:translateX(0)!important}
+.module-drawer[open] .module-nav{padding-top:26px!important}
+@media(max-width:560px){.module-drawer[open] .module-nav{padding-top:18px!important}}
+.module-drawer .menu-toggle{transition:transform 500ms cubic-bezier(.2,.72,.18,1),background-color 180ms ease,border-color 180ms ease!important;will-change:transform}
+@media(prefers-reduced-motion:reduce){.module-nav,.module-drawer .menu-toggle{transition:none!important;will-change:auto}}
