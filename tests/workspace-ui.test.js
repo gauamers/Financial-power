@@ -36,3 +36,21 @@ test("new operational collections survive normalisation defaults", () => {
     assert.deepEqual(workspace[key], []);
   }
 });
+
+test("intelligence module renders actionable spending analysis from confirmed expenses only", () => {
+  const state = createEmptyState();
+  state.transactions = [
+    { id:"a", type:"expense", status:"confirmed", amountCents:1200, date:"2026-12-03", categoryId:"food", accountId:"cash" },
+    { id:"b", type:"expense", status:"confirmed", amountCents:4800, date:"2026-12-11", categoryId:"home", accountId:"cash" },
+    { id:"c", type:"expense", status:"pending", amountCents:9900, date:"2026-12-12", categoryId:"home", accountId:"cash" },
+    { id:"d", type:"transfer", status:"confirmed", amountCents:7000, date:"2026-12-13", categoryId:"home", accountId:"cash" }
+  ];
+  const html = renderWorkspace(state, "intelligence", "2026-12");
+  assert.match(html, /Ticket médio/);
+  assert.match(html, /Pequenos gastos/);
+  assert.match(html, /Ranking de categorias/);
+  assert.match(html, /Resumo semanal/);
+  assert.match(html, /Evolução das despesas/);
+  assert.match(html, /R\$\s?60,00|60,00/);
+  assert.doesNotMatch(html, /99,00/);
+});
