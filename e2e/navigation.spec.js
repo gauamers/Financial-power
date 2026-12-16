@@ -318,3 +318,46 @@ test("overview displays responsive financial charts and progress gauges", async 
   expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport);
   expect(errors).toEqual([]);
 });
+
+
+test("operational category editor uses the custom fixed catalogue and saves a selected category", async ({ page }) => {
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.goto("/");
+  await page.locator("#menu-toggle").click();
+  await page.locator('#module-nav [data-module="intelligence"]').click();
+  const card=page.locator('[data-workspace-collection="workspace.analysisReviews"]');
+  await card.locator('[data-workspace-add="workspace.analysisReviews"]').click();
+  const form=page.locator("#workspace-form");
+  await chooseCustomSelect(form,'[name="category"]',"groceries");
+  await expect(form.locator('[name="category"]')).toHaveValue("groceries");
+  await expect(form.locator('[name="category"]').locator("xpath=..").locator(".custom-select-trigger")).toContainText("Supermercado e mercearia");
+  expect(errors).toEqual([]);
+});
+
+test("global financial profile persists and configures forecast and emergency reserve behaviour", async ({ page }) => {
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.goto("/");
+  await page.locator("#menu-toggle").click();
+  await page.locator('#module-nav [data-module="administration"]').click();
+  const form=page.locator("#global-profile-form");
+  await chooseCustomSelect(form,'[name="employmentStatus"]',"unemployed");
+  await chooseCustomSelect(form,'[name="financialMode"]',"emergency");
+  await chooseCustomSelect(form,'[name="discipline"]',"emergency");
+  await chooseCustomSelect(form,'[name="forecastMonths"]',"12");
+  await chooseCustomSelect(form,'[name="emergencyMonths"]',"6");
+  await form.locator('[name="referenceNetIncome"]').fill("1800");
+  await form.locator('button[type="submit"]').click();
+  await expect(page.locator("#app-notice")).toContainText("Configuração global actualizada");
+  await page.reload();
+  await page.locator("#menu-toggle").click();
+  await page.locator('#module-nav [data-module="administration"]').click();
+  await expect(page.locator('#global-profile-form [name="discipline"]')).toHaveValue("emergency");
+  await expect(page.locator('#global-profile-form [name="referenceNetIncome"]')).toHaveValue("1800.00");
+  await page.locator("#menu-toggle").click();
+  await page.locator('#module-nav [data-module="intelligence"]').click();
+  await expect(page.locator("#forecast-horizon")).toHaveValue("12");
+  await expect(page.locator("#forecast-scenario")).toHaveValue("conservative");
+  expect(errors).toEqual([]);
+});
