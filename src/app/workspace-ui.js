@@ -339,11 +339,29 @@ function renderBudgetTool(state, month) {
     '<button type="button" class="primary-button" data-add="budget">+ Criar orçamento</button></section>';
 }
 
+
+function renderRecurringBatchTool() {
+ const today = new Date().toISOString().slice(0,10);
+ return '<section class="workspace-card workspace-calculator"><header class="workspace-card-head"><div><p class="eyebrow">GERAÇÃO DE OCORRÊNCIAS</p><h2>Regularizar recorrências vencidas</h2><p>Gera todos os períodos em falta até à data escolhida. Os movimentos ficam pendentes e não alteram o saldo antes da confirmação.</p></div></header><label class="workspace-field">Gerar até <input id="recurrence-through-date" type="date" value="' + today + '"></label><button type="button" class="primary-button" data-generate-due-recurrences>Gerar períodos devidos</button><div id="recurrence-generation-result" class="workspace-result" aria-live="polite"></div></section>';
+}
+function renderStockOperationsTool(state) {
+ const grouped = new Map();
+ for (const row of state.financialWorkspace.productStock ?? []) {
+  const current = grouped.get(row.productId) ?? {name:row.productName,quantity:0,minimum:row.minimumQuantity??0,unit:row.unit??""};
+  current.quantity += Number(row.quantityDelta??0);
+  current.minimum = Number(row.minimumQuantity??current.minimum);
+  grouped.set(row.productId,current);
+ }
+ const rows = [...grouped.values()].map(item => '<div class="budget-meter"><div><strong>' + esc(item.name) + '</strong><b>' + item.quantity + ' ' + esc(item.unit) + '</b></div><small>' + (item.quantity <= item.minimum ? 'Repor agora' : 'Stock disponível') + ' · mínimo ' + item.minimum + '</small></div>').join("");
+ return '<section class="workspace-card workspace-calculator"><header class="workspace-card-head"><div><p class="eyebrow">MOVIMENTAÇÃO DE STOCK</p><h2>Abastecimento e consumo</h2><p>Compras de reposição geram despesa no livro e histórico de preços. O consumo reduz a quantidade sem criar despesa fictícia.</p></div></header>' + (rows ? '<div class="budget-meter-list">' + rows + '</div>' : '<div class="workspace-empty"><strong>Stock ainda não registado.</strong><span>Registe a primeira entrada de produtos.</span></div>') + '<button type="button" class="primary-button" data-stock-purchase>Registar abastecimento</button><button type="button" class="secondary-button" data-stock-consumption>Registar consumo</button></section>';
+}
 export function renderWorkspace(state, moduleId, month) {
   if (!MODULES.some(module => module.id === moduleId)) return "";
   const panels = (WORKSPACE_PANELS[moduleId] ?? []).map(spec => renderPanel(state, spec)).join("");
   const extra = moduleId === "intelligence" ? renderForecastTool(state) :
-    moduleId === "budget" ? renderBudgetTool(state, month) : "";
+    moduleId === "budget" ? renderBudgetTool(state, month) :
+    moduleId === "routines" ? renderRecurringBatchTool() :
+    moduleId === "shopping" ? renderStockOperationsTool(state) : "";
   const description = {
     overview: "Recebimentos, fechos e acontecimentos que complementam o resumo do livro financeiro.",
     intelligence: "Ferramentas para testar decisões, observar tendências e quantificar riscos.",

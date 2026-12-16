@@ -75,7 +75,8 @@ export function purchaseOnCreditCard(state,cardId,{amountCents,date,description,
 function cardAvailable(card,transactions){
   const spent=transactions.filter(t=>t.cardId===card.id&&t.type==="expense"&&t.status==="confirmed").reduce((n,t)=>n+t.amountCents,0);
   const paid=transactions.filter(t=>t.cardId===card.id&&t.cardPayment&&t.status==="confirmed").reduce((n,t)=>n+t.amountCents,0);
-  return Math.max(0,card.limitCents-spent+paid);
+  const reserved=transactions.filter(t=>t.cardId===card.id&&t.type==="expense"&&t.status==="pending"&&t.installmentPlanId).reduce((n,t)=>n+t.amountCents,0);
+  return Math.max(0,card.limitCents-spent+paid-reserved);
 }
 export function recordProjectExpense(state,projectId,{amountCents,date,accountId,description}){
   const project=state.projects.find(p=>p.id===projectId);

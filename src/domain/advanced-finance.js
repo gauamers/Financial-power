@@ -14,7 +14,8 @@ export function createCreditCard(input) {
 export function cardAvailableLimit(card, transactions) {
   const used = transactions.filter(t => t.cardId === card.id && t.status === "confirmed" && t.type === "expense").reduce((n,t)=>n+t.amountCents,0);
   const payments = transactions.filter(t => t.cardId === card.id && t.cardPayment === true && t.status === "confirmed").reduce((n,t)=>n+t.amountCents,0);
-  return Math.max(0, card.limitCents - Math.max(0, used-payments));
+  const reserved = transactions.filter(t => t.cardId === card.id && t.status === "pending" && t.type === "expense" && t.installmentPlanId).reduce((n,t)=>n+t.amountCents,0);
+  return Math.max(0, card.limitCents - Math.max(0, used-payments) - reserved);
 }
 export function createAsset(input) {
   return { id: input.id ?? id(), name: text(input.name,"Nome do activo"), kind: input.kind ?? "other", acquiredAt: date(input.acquiredAt), acquisitionValueCents: cents(input.acquisitionValueCents), currentValueCents: cents(input.currentValueCents ?? input.acquisitionValueCents), notes: String(input.notes ?? "").slice(0,500), active: input.active !== false };
@@ -22,6 +23,33 @@ export function createAsset(input) {
 export function updateAssetValuation(asset, valueCents, valuationDate) {
   const valuation={date:date(valuationDate),valueCents:cents(valueCents)};
   return { ...asset, currentValueCents:valuation.valueCents, valuationDate:valuation.date, valuationHistory:[...(asset.valuationHistory??[]),valuation] };
+}
+
+export function cardCycleForDate(card, purchaseDate) {
+  if (!isISODate(purchaseDate)) throw new TypeError("Data da compra inválida.");
+  const date = new Date(purchaseDate + "T00:00:00.000Z");
+  const closeDay = card.closingDay;
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth();
+  const closeThisMonth = new Date(Date.UTC(year, month, Math.min(closeDay, new Date(Date.UTC(year, month + 1, 0)).getUTCDate())));
+  const closing = date <= closeThisMonth ? closeThisMonth : new Date(Date.UTC(year, month + 1, Math.min(closeDay, new Date(Date.UTC(year, month + 2, 0)).getUTCDate())));
+  const previousMonth = new Date(Date.UTC(closing.getUTCFullYear(), closing.getUTCMonth() - 1, 1));
+  const previousCloseDay = Math.min(closeDay, new Date(Date.UTC(previousMonth.getUTCFullYear(), previousMonth.getUTCMonth() + 1, 0)).getUTCDate());
+  const cycleStart = new Date(Date.UTC(previousMonth.getUTCFullYear(), previousMonth.getUTCMonth(), previousCloseDay + 1));
+  let dueYear = closing.getUTCFullYear();
+  let dueMonth = closing.getUTCMonth();
+  if (card.dueDay <= closing.getUTCDate()) { dueMonth++; if (dueMonth > 11) { dueMonth = 0; dueYear++; } }
+  const due = new Date(Date.UTC(dueYear, dueMonth, Math.min(card.dueDay, new Date(Date.UTC(dueYear, dueMonth + 1, 0)).getUTCDate())));
+  return { startDate: isoCardDate(cycleStart), closingDate: isoCardDate(closing), dueDate: isoCardDate(due) };
+}
+function isoCardDate(value) { return value.toISOString().slice(0, 10); }
+
+export function cardStatementForDate(card, transactions, purchaseDate) {
+  const cycle = cardCycleForDate(card, purchaseDate);
+  const purchases = transactions.filter(tx => tx.cardId === card.id && tx.type === "expense" &&
+    tx.status === "confirmed" && tx.date >= cycle.startDate && tx.date <= cycle.closingDate)
+    .reduce((sum, tx) => sum + tx.amountCents, 0);
+  return { ...cycle, purchasesCents: purchases, availableLimitCents: cardAvailableLimit(card, transactions) };
 }
 export function cardStatement(card,transactions,month){
   if(!/^\d{4}-\d{2}$/.test(month)) throw new TypeError("Mês da factura inválido.");

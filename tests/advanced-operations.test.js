@@ -1,0 +1,70 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createEmptyState } from "../src/domain/financial-state.js";
+import { addCreditCard, addRecurrence } from "../src/application/advanced-commands.js";
+import { listDueRecurrenceDates, generateAllDueRecurrences, createInstallmentPlan, recordStockMovement, stockPosition, forecastCashFlow } from "../src/domain/advanced-operations.js";
+import { cardCycleForDate, cardStatementForDate, cardAvailableLimit } from "../src/domain/advanced-finance.js";
+
+test("monthly recurrence generation catches every missed period without month-end drift", () => {
+  let state = addRecurrence(createEmptyState(), { id:"rent",name:"Aluguel",amountCents:90000,accountId:"cash",startDate:"2026-01-31",frequency:"monthly" });
+  assert.deepEqual(listDueRecurrenceDates(state.recurrenceRules[0],"2026-04-30"),["2026-01-31","2026-02-28","2026-03-31","2026-04-30"]);
+  state=generateAllDueRecurrences(state,"2026-04-30");
+  assert.equal(state.result.generated,4);
+  assert.ok(state.transactions.every(tx=>tx.status==="pending"));
+  state=generateAllDueRecurrences(state,"2026-04-30");
+  assert.equal(state.result.generated,0);
+  assert.equal(state.transactions.length,4);
+});
+test("recurrence generation respects end date and future periods",()=>{
+ const rule={id:"r",name:"Internet",active:true,startDate:"2026-12-10",endDate:"2027-01-10",frequency:"monthly"};
+ assert.deepEqual(listDueRecurrenceDates(rule,"2027-06-01"),["2026-12-10","2027-01-10"]);
+});
+test("installment plans split total with exact cent remainder and create pending ledger entries",()=>{
+ let state=addCreditCard(createEmptyState(),{id:"card",name:"Principal",limitCents:1000000,closingDay:20,dueDay:5});
+ state=createInstallmentPlan(state,{id:"plan",cardId:"card",description:"Computador",totalCents:100001,installmentCount:3,monthlyInterestPercent:1,firstDueDate:"2026-12-31"});
+ const rows=state.transactions.filter(tx=>tx.installmentPlanId==="plan");
+ assert.equal(rows.length,3);
+ assert.deepEqual(rows.map(tx=>tx.amountCents),[34334,34334,34333]);
+ assert.deepEqual(rows.map(tx=>tx.date),["2026-12-31","2027-01-31","2027-02-28"]);
+ assert.ok(rows.every(tx=>tx.status==="pending"));
+ assert.equal(rows.reduce((sum,tx)=>sum+tx.amountCents,0),103001);
+ assert.equal(state.financialWorkspace.purchasePlans[0].transactionIds.length,3);
+});
+test("installment plan refuses to exceed card limit and rejects invalid interest",()=>{
+ const state=addCreditCard(createEmptyState(),{id:"card",name:"Principal",limitCents:50000,closingDay:20,dueDay:5});
+ assert.throws(()=>createInstallmentPlan(state,{cardId:"card",description:"TV",totalCents:60000,installmentCount:6,firstDueDate:"2026-12-20"}),/limite disponível/);
+ assert.throws(()=>createInstallmentPlan(state,{cardId:"card",description:"TV",totalCents:10000,installmentCount:2,monthlyInterestPercent:-1,firstDueDate:"2026-12-20"}),/taxa mensal/);
+});
+test("stock purchases create ledger expense and price history, consumption cannot make stock negative",()=>{
+ let state=createEmptyState();
+ state=recordStockMovement(state,{productId:"rice",productName:"Arroz",quantity:4,movement:"purchase",minimumQuantity:1,unit:"kg",date:"2026-12-10",unitPriceCents:550,store:"Mercado",accountId:"cash"});
+ assert.equal(stockPosition(state.financialWorkspace.productStock,"rice").quantity,4);
+ assert.equal(state.transactions[0].amountCents,2200);
+ assert.equal(state.financialWorkspace.priceHistory.length,1);
+ state=recordStockMovement(state,{productId:"rice",productName:"Arroz",quantity:3,movement:"consumption",minimumQuantity:1,unit:"kg",date:"2026-12-12"});
+ assert.equal(stockPosition(state.financialWorkspace.productStock,"rice").quantity,1);
+ assert.equal(stockPosition(state.financialWorkspace.productStock,"rice").needsRestock,true);
+ assert.throws(()=>recordStockMovement(state,{productId:"rice",productName:"Arroz",quantity:2,movement:"consumption",date:"2026-12-13"}),/stock negativo/);
+});
+test("forecast excludes pending transactions and transfers and reports limited evidence",()=>{
+ const state=createEmptyState();
+ state.transactions=[
+ {id:"a",type:"income",status:"confirmed",amountCents:100000,date:"2026-12-01",accountId:"cash"},
+ {id:"b",type:"expense",status:"confirmed",amountCents:30000,date:"2026-12-02",accountId:"cash"},
+ {id:"c",type:"income",status:"pending",amountCents:900000,date:"2026-12-03",accountId:"cash"},
+ {id:"d",type:"transfer",status:"confirmed",amountCents:500000,date:"2026-12-04",accountId:"cash",destinationAccountId:"cash2"}];
+ const result=forecastCashFlow(state,{months:3,incomePercent:-10,expensePercent:20});
+ assert.equal(result.projection.length,3);
+ assert.equal(result.confidence,"low");
+ assert.equal(result.averageIncomeCents,Math.round(100000/6));
+ assert.equal(result.averageExpenseCents,Math.round(30000/6));
+});
+
+test("card cycle calculates closing and due dates and holds capacity for future instalments", () => {
+ const card={id:"c",closingDay:20,dueDay:5,limitCents:100000};
+ assert.deepEqual(cardCycleForDate(card,"2026-12-20"),{startDate:"2026-11-21",closingDate:"2026-12-20",dueDate:"2027-01-05"});
+ assert.deepEqual(cardCycleForDate(card,"2026-12-21"),{startDate:"2026-12-21",closingDate:"2027-01-20",dueDate:"2027-02-05"});
+ const tx=[{cardId:"c",type:"expense",status:"pending",installmentPlanId:"p",amountCents:25000,date:"2027-01-05"}];
+ assert.equal(cardAvailableLimit(card,tx),75000);
+ assert.equal(cardStatementForDate(card,[], "2026-12-01").purchasesCents,0);
+});

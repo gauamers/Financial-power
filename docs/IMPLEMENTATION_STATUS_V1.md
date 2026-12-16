@@ -14,10 +14,15 @@
 - Interface substituída por áreas operacionais com formulários específicos nas quinze áreas, colecções locais, criação/edição/exclusão com registo de auditoria e estados vazios accionáveis.
 - Simulador de trajectória baseado na média dos três meses mais recentes e nas hipóteses de variação de rendimento/despesa.
 - Acções antes confinadas aos domínios expostas na interface para despesas de projectos e reavaliação de activos.
+- Geração em lote, idempotente e pendente de todos os períodos vencidos de recorrências, com tratamento de datas de fim de mês.
+- Planos de parcelamento no cartão com taxa mensal simples explícita, distribuição exacta de centavos, parcelas pendentes e reserva do limite.
+- Ciclos de cartão calculados por data de compra, com fecho e vencimento.
+- Stock com movimentos de entrada/consumo, impedimento de saldo negativo, despesa ligada ao livro nas compras e histórico de preços.
+- Motor de previsão com janela histórica de 12 meses, médias móveis recentes, cenários de variação e indicação de confiança conforme os meses com actividade.
 
 ## Ainda não concluído
 
-A distribuição e preservação não equivalem à reimplementação de cada acção. Ainda precisam de trabalho próprio: edição/exclusão com auditoria; ciclos completos de cartões, facturas, juros e parcelas; reconciliação de leituras/atrasos domésticos; gestão de preços e stock; geração automática de recorrências; inteligência e previsões completas; reconciliação campo a campo dos esquemas não reconhecidos; e testes ponta a ponta para todos os fluxos.
+A distribuição e preservação não equivalem à reimplementação de cada acção. Permanecem em aberto: edição/reversão auditável de movimentos financeiros canónicos; liquidação de parcelas e alocação de pagamentos por factura; juros rotativos/compostos e encargos reais; reconciliação de leituras e atrasos domésticos; gestão de stock por lote/validade e ajustes auditáveis; inteligência sazonal e intervalos estatísticos; reconciliação campo a campo dos esquemas V16/V17 ainda não reconhecidos; e validação manual em dispositivos físicos.
 
 O payload legado integral permanece em `financialWorkspace.legacySource`. Dados não convertidos não são inventados nem silenciosamente descartados.
 
@@ -36,4 +41,17 @@ Os cartões “Conteúdos originais identificados”, as listas de cabeçalhos, 
 
 As áreas operacionais usam formulários associados às colecções de trabalho. Registos destas colecções podem ser criados, editados e excluídos; cada alteração acrescenta uma entrada ao auditLog. O simulador de inteligência apresenta cenários de saldo a partir da média dos últimos três meses, com variações parametrizáveis. Orçamentos mostram consumo calculado por despesas confirmadas. Projectos permitem lançar despesas no livro universal e activos permitem registar reavaliações.
 
-Limites desta fase: os formulários genéricos das colecções históricas não substituem toda a lógica específica de cada acção V16.3. A previsão é uma estimativa simples, não um modelo sazonal/estatístico avançado. Ainda faltam os ciclos completos de facturas e juros, geração automática de todas as recorrências vencidas, reconciliação de todos os campos legados não reconhecidos e ensaios manuais em dispositivos físicos. Os testes de navegador cobrem os quinze módulos e os principais fluxos adicionados, mas não equivalem a validação física em todos os telemóveis.
+Limites desta fase: os formulários genéricos das colecções históricas não substituem toda a lógica específica de cada acção V16.3. A previsão é uma estimativa simples, não um modelo sazonal/estatístico avançado. Ainda faltam os ciclos completos de facturas e juros, geração automática de todas as recorrências vencidas, reconciliação de todos os campos legados não reconhecidos e ensaios manuais em dispositivos físicos. Os testes de navegador cobrem os quinze módulos e os fluxos automatizados disponíveis, mas não equivalem a validação física em todos os telemóveis.
+
+
+## Actualização de operações avançadas · 16/12/2026
+
+A área Rotinas agora permite gerar em lote todas as ocorrências vencidas até uma data escolhida. As ocorrências são idempotentes e permanecem pendentes para confirmação; a operação não credita nem debita o saldo automaticamente. O motor trata frequências diárias, semanais, quinzenais, mensais, trimestrais e anuais, incluindo datas ancoradas no fim do mês.
+
+A área Crédito e património permite criar planos de parcelamento com cálculo de juros simples mensal declarado, distribuição exacta dos centavos e reserva de limite para parcelas futuras. Os ciclos de cartão são determinados pela data de compra e pelos dias de fecho/vencimento. Compras parceladas são lançamentos pendentes no livro e não entram no saldo confirmado.
+
+A área Compras e abastecimento permite registar entradas e consumo de stock. Compras geram uma despesa confirmada e uma observação no histórico de preços; consumo reduz stock sem inventar uma despesa adicional. Quantidade negativa é bloqueada.
+
+A previsão usa até doze meses de movimentos confirmados, exclui transferências e pendências, projecta até 36 meses e indica quando a amostra é insuficiente ou fraca. Não deve ser interpretada como aconselhamento nem como previsão estatística garantida.
+
+Ainda exige validação adicional: alocação de pagamentos a facturas específicas, taxas de juros compostos/rotativos e encargos reais de emissores, importação de facturas externas, contagem de stock por lote/validade e reconciliação semântica dos campos V16/V17 não reconhecidos. Os dados legados brutos continuam preservados para não perder conteúdo.

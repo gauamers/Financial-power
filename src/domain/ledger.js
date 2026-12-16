@@ -38,6 +38,11 @@ export function createTransaction(input) {
     shoppingItemId: input.shoppingItemId ?? null,
     projectId: input.projectId ?? null,
     assetId: input.assetId ?? null,
+    installmentPlanId: input.installmentPlanId ?? null,
+    installmentNumber: input.installmentNumber ?? null,
+    installmentCount: input.installmentCount ?? null,
+    stockProductId: input.stockProductId ?? null,
+    utilityBillId: input.utilityBillId ?? null,
     createdAt: input.createdAt ?? new Date().toISOString()
   });
 }

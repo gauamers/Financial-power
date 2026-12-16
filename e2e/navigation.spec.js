@@ -177,3 +177,53 @@ test("project expenses and asset revaluations are available as domain operations
   expect(audit).toContain("project-expense");
   expect(audit).toContain("asset-revalued");
 });
+
+test("recurrence batch generation creates pending occurrences only once", async ({ page }) => {
+ await page.goto("/");
+ await page.locator("#menu-toggle").click();
+ await page.locator('#module-nav [data-module="routines"]').click();
+ await expect(page.locator("[data-generate-due-recurrences]")).toBeVisible();
+ await page.locator("#recurrence-through-date").fill("2026-12-16");
+ await page.locator("[data-generate-due-recurrences]").click();
+ await expect(page.locator("#recurrence-generation-result")).toContainText("ocorrência(s) pendente(s)");
+});
+
+test("shopping stock purchase writes a ledger expense and price history", async ({ page }) => {
+ await page.goto("/");
+ await page.locator("#menu-toggle").click();
+ await page.locator('#module-nav [data-module="shopping"]').click();
+ await page.locator('[data-workspace-add="workspace.marketProducts"]').click();
+ await page.locator('#workspace-form [name="name"]').fill("Arroz");
+ await page.locator('#workspace-form [name="unit"]').selectOption("kg");
+ await page.locator('#workspace-form button[type="submit"]').click();
+ await page.locator("[data-stock-purchase]").click();
+ await page.locator('#stock-form [name="quantity"]').fill("2");
+ await page.locator('#stock-form [name="price"]').fill("5.50");
+ await page.locator('#stock-form [name="date"]').fill("2026-12-16");
+ await page.locator("#stock-form button[type=submit]").click();
+ const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("financial-power.v1")));
+ expect(stored.transactions.some(tx => tx.stockProductId && tx.amountCents === 1100)).toBeTruthy();
+ expect(stored.financialWorkspace.priceHistory).toHaveLength(1);
+});
+
+test("credit card installment plan reserves capacity and creates pending instalments", async ({ page }) => {
+ await page.goto("/");
+ await page.locator("#menu-toggle").click();
+ await page.locator('#module-nav [data-module="credit-assets"]').click();
+ await page.locator('[data-add="credit-assets"]').click();
+ await page.locator('#record-form [name="name"]').fill("Cartão principal");
+ await page.locator('#record-form [name="limit"]').fill("10000");
+ await page.locator('#record-form [name="closingDay"]').fill("20");
+ await page.locator('#record-form [name="dueDay"]').fill("5");
+ await page.locator('#record-form .primary-button').click();
+ await page.locator("[data-installment-card]").click();
+ await page.locator('#installment-form [name="description"]').fill("Computador");
+ await page.locator('#installment-form [name="total"]').fill("300");
+ await page.locator('#installment-form [name="count"]').fill("3");
+ await page.locator('#installment-form [name="interest"]').fill("1");
+ await page.locator('#installment-form [name="date"]').fill("2026-12-20");
+ await page.locator('#installment-form .primary-button').click();
+ const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("financial-power.v1")));
+ expect(stored.transactions.filter(tx => tx.installmentPlanId)).toHaveLength(3);
+ expect(stored.transactions.filter(tx => tx.installmentPlanId).every(tx => tx.status === "pending")).toBeTruthy();
+});
