@@ -1,7 +1,7 @@
 import { createEmptyState, CURRENT_SCHEMA_VERSION } from "../domain/core/financial-state.js";
 import { normalizeFinancialWorkspace, validateFinancialWorkspace } from "../domain/operations/financial-workspace.js";
 import { validateAccounts } from "../domain/core/accounts.js";
-import { isISODate } from "../domain/core/ledger.js";
+import { isISODate, isPaymentMethod } from "../domain/core/ledger.js";
 import { previewLegacyImport } from "../domain/migration/legacy-import.js";
 
 const KEY = "financial-power.v1";
@@ -63,6 +63,7 @@ export function validateState(data) {
         !["pending", "confirmed", "cancelled"].includes(tx.status)) throw new Error("Tipo ou estado de movimentação inválido.");
     if (!Number.isSafeInteger(tx.amountCents) || tx.amountCents <= 0 ||
         !isISODate(tx.date) || !accountIds.has(tx.accountId)) throw new Error("Movimentação contém valor, data ou conta inválida.");
+    if (!isPaymentMethod(tx.paymentMethod ?? null)) throw new Error("Movimentação contém meio de pagamento inválido.");
     if (tx.type === "transfer" &&
         (!accountIds.has(tx.destinationAccountId) || tx.destinationAccountId === tx.accountId)) {
       throw new Error("Transferência com destino inválido.");
