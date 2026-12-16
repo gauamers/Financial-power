@@ -320,7 +320,7 @@ test("overview displays responsive financial charts and progress gauges", async 
 });
 
 
-test("operational category editor uses the custom fixed catalogue and saves a selected category", async ({ page }) => {
+test("operational category editor uses the custom fixed catalogue and persists a selected category", async ({ page }) => {
   const errors=[];
   page.on("pageerror",error=>errors.push(error.message));
   await page.goto("/");
@@ -332,6 +332,11 @@ test("operational category editor uses the custom fixed catalogue and saves a se
   await chooseCustomSelect(form,'[name="category"]',"groceries");
   await expect(form.locator('[name="category"]')).toHaveValue("groceries");
   await expect(form.locator('[name="category"]').locator("xpath=..").locator(".custom-select-trigger")).toContainText("Supermercado e mercearia");
+  await form.locator('[name="title"]').fill("Teste de categoria controlada");
+  await form.locator('[name="date"]').evaluate(input=>{input.value="2026-12-16";input.dispatchEvent(new Event("change",{bubbles:true}));});
+  await form.locator('button[type="submit"]').click();
+  await expect(card.locator(".workspace-record")).toContainText("Teste de categoria controlada");
+  await expect(card.locator(".workspace-record")).toContainText("Supermercado e mercearia");
   expect(errors).toEqual([]);
 });
 
