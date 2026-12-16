@@ -73,7 +73,11 @@ export function applyCardFinanceCharges(state,cardId,throughDate) {
     const feeDate=new Date(statement.dueDate+"T00:00:00.000Z");
     feeDate.setUTCDate(feeDate.getUTCDate()+1);
     const feeISO=feeDate.toISOString().slice(0,10);
-    if(lateFee>0&&throughDate>=feeISO){
+    const balanceAt=(cutoff,inclusive=true)=>{
+      const eligible=transactions.filter(tx=>inclusive?tx.date<=cutoff:tx.date<cutoff);
+      return cardStatements(card,eligible).find(row=>row.id===statement.id)?.remainingCents??0;
+    };
+    if(lateFee>0&&throughDate>=feeISO&&balanceAt(statement.dueDate,true)>0){
       const id="card-late-fee-"+card.id+"-"+statement.closingDate;
       if(!transactions.some(tx=>tx.id===id)){
         transactions.push(createTransaction({id,type:"expense",status:"confirmed",amountCents:lateFee,date:feeISO,accountId:card.accountId,description:"Encargo por atraso · "+card.name,categoryId:"interest-fees",cardId,cardFinanceCharge:true,statementCycleId:statement.id}));
@@ -85,15 +89,15 @@ export function applyCardFinanceCharges(state,cardId,throughDate) {
     period.setUTCDate(1);
     period.setUTCMonth(period.getUTCMonth()+1);
     while(period.toISOString().slice(0,10)<=throughDate){
+      const periodISO=period.toISOString().slice(0,10);
       const periodKey=period.toISOString().slice(0,7);
       const id="card-revolving-interest-"+card.id+"-"+statement.closingDate+"-"+periodKey;
       if(!transactions.some(tx=>tx.id===id)){
-        const current=cardStatements(card,transactions).find(row=>row.id===statement.id);
-        const balance=current?.remainingCents??0;
+        const balance=balanceAt(periodISO,false);
         if(balance<=0)break;
         const interest=Math.round(balance*monthlyRate/100);
         if(interest>0){
-          transactions.push(createTransaction({id,type:"expense",status:"confirmed",amountCents:interest,date:period.toISOString().slice(0,10),accountId:card.accountId,description:"Juros rotativos "+periodKey+" · "+card.name,categoryId:"interest-fees",cardId,cardFinanceCharge:true,statementCycleId:statement.id}));
+          transactions.push(createTransaction({id,type:"expense",status:"confirmed",amountCents:interest,date:periodISO,accountId:card.accountId,description:"Juros rotativos "+periodKey+" · "+card.name,categoryId:"interest-fees",cardId,cardFinanceCharge:true,statementCycleId:statement.id}));
           created++;
         }
       }
