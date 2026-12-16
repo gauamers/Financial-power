@@ -1,4 +1,5 @@
 import { MODULES } from "./module-registry.js";
+import { getCardCycleStatements, analyseSeasonalSpending, inventoryExpiryReport } from "../domain/reconciliation.js";
 
 const F = (key, label, type = "text", options = null, required = false) =>
   Object.freeze({ key, label, type, options, required });
@@ -392,14 +393,48 @@ function renderStockOperationsTool(state) {
  const rows = [...grouped.values()].map(item => '<div class="budget-meter"><div><strong>' + esc(item.name) + '</strong><b>' + item.quantity + ' ' + esc(item.unit) + '</b></div><small>' + (item.quantity <= item.minimum ? 'Repor agora' : 'Stock disponível') + ' · mínimo ' + item.minimum + '</small></div>').join("");
  return '<section class="workspace-card workspace-calculator"><header class="workspace-card-head"><div><p class="eyebrow">MOVIMENTAÇÃO DE STOCK</p><h2>Abastecimento e consumo</h2><p>Compras de reposição geram despesa no livro e histórico de preços. O consumo reduz a quantidade sem criar despesa fictícia.</p></div></header>' + (rows ? '<div class="budget-meter-list">' + rows + '</div>' : '<div class="workspace-empty"><strong>Stock ainda não registado.</strong><span>Registe a primeira entrada de produtos.</span></div>') + '<button type="button" class="primary-button" data-stock-purchase>Registar abastecimento</button><button type="button" class="secondary-button" data-stock-consumption>Registar consumo</button></section>';
 }
+function renderReconciliationTools(state,moduleId,month){
+ const ws=state.financialWorkspace??{};
+ if(moduleId==="intelligence"){
+  const report=analyseSeasonalSpending(state.transactions??[],{throughMonth:month,months:36});
+  const rows=report.seasonality.filter(item=>item.samples>0).map(item=>'<div class="budget-meter"><div><strong>'+new Date(Date.UTC(2020,item.monthNumber-1,1)).toLocaleDateString("pt-BR",{month:"long",timeZone:"UTC"})+'</strong><b>'+money(item.meanCents)+'</b></div><small>'+item.samples+' ano(s) · '+(item.lower95Cents===null?"intervalo indisponível":money(item.lower95Cents)+" a "+money(item.upper95Cents))+'</small></div>').join("");
+  return '<section class="workspace-card workspace-calculator"><header class="workspace-card-head"><div><p class="eyebrow">SAZONALIDADE · 36 MESES</p><h2>Padrões anuais de despesa</h2><p>Médias por mês do calendário. Intervalos aproximados de 95%, apenas descritivos; três observações por mês são o mínimo para exibição.</p></div><span class="workspace-count">'+report.observations+'</span></header>'+(rows?'<div class="budget-meter-list">'+rows+'</div>':'<div class="workspace-empty"><strong>Histórico insuficiente.</strong><span>São necessários registos confirmados ao longo do tempo. Não serão fabricadas tendências.</span></div>')+'<p class="muted">Confiabilidade actual: '+esc(report.confidence)+' · '+esc(report.method)+'</p></section>';
+ }
+ if(moduleId==="credit-assets"){
+  const cards=(state.creditCards??[]).map(card=>{
+   const statements=getCardCycleStatements(card,state.transactions??[]);
+   const rows=statements.slice(-4).reverse().map(item=>'<div class="budget-meter"><div><strong>Fecho '+esc(item.closingDate)+'</strong><b>'+money(item.remainingCents)+'</b></div><small>Vencimento '+esc(item.dueDate)+' · Compras '+money(item.purchasesCents)+' · Encargos '+money(item.chargesCents)+' · Pago '+money(item.paidCents)+'</small></div>').join("");
+   return '<article class="workspace-record"><div class="workspace-record-top"><strong>'+esc(card.name)+'</strong><button type="button" class="secondary-button" data-apply-card-charges="'+esc(card.id)+'">Calcular encargos até hoje</button></div><div class="workspace-record-details"><span>Rotativo: '+Number(card.revolvingMonthlyPercent??0)+'% ao mês · Multa: '+money(card.lateFeeCents??0)+'</span></div>'+(rows||'<p class="muted">Ainda não há facturas com compras confirmadas.</p>')+'</article>';
+  }).join("");
+  return '<section class="workspace-card workspace-calculator"><header class="workspace-card-head"><div><p class="eyebrow">RECONCILIAÇÃO DE FACTURAS</p><h2>Ciclos, pagamentos e encargos</h2><p>Os pagamentos são alocados por ciclo; juros e multas só são lançados quando solicitados e ficam identificados no livro.</p></div></header>'+(cards||'<div class="workspace-empty">Cadastre um cartão para acompanhar facturas.</div>')+'</section>';
+ }
+ if(moduleId==="commitments"){
+  const bills=(ws.utilityBills??[]).filter(item=>item.dueDate&&item.dueDate<new Date().toISOString().slice(0,10)&&item.status!=="paid"&&!item.rolledOverTo).length;
+  const readings=(ws.meterReadings??[]).slice(-6).reverse().map(item=>'<div class="budget-meter"><div><strong>'+esc(item.utility)+' · '+esc(item.meterId??"contador")+'</strong><b>'+esc(item.readingValue??item.currentReading??"")+' '+esc(item.unit??"")+'</b></div><small>'+esc(item.readingDate??item.readAt??"")+' · Consumo: '+esc(item.consumption??"não calculado")+'</small></div>').join("");
+  return '<section class="workspace-card workspace-calculator"><header class="workspace-card-head"><div><p class="eyebrow">CONTADORES E CICLOS</p><h2>Leituras e reconciliação de consumo</h2><p>Leituras sucessivas calculam consumo; a factura pode ser comparada com a leitura e com a estimativa tarifária.</p></div></header><div class="workspace-record-actions"><button type="button" class="primary-button" data-record-meter>Registar leitura</button><button type="button" class="secondary-button" data-rollover-bills>Transportar contas vencidas ('+bills+')</button></div>'+(readings||'<p class="muted">Nenhuma leitura registada.</p>')+'<div id="meter-action-result" class="workspace-result" aria-live="polite"></div></section>';
+ }
+ if(moduleId==="shopping"){
+  const today=new Date().toISOString().slice(0,10);
+  const expiry=inventoryExpiryReport(ws.inventoryBatches??[],today,30);
+  const rows=expiry.slice(0,12).map(item=>'<div class="budget-meter"><div><strong>'+esc(item.productName)+' · '+esc(item.batchCode)+'</strong><b>'+Number(item.quantityRemaining)+' '+esc(item.unit)+'</b></div><small>Validade '+esc(item.expiryDate)+' · '+esc(item.expiryState)+'</small></div>').join("");
+  return '<section class="workspace-card workspace-calculator"><header class="workspace-card-head"><div><p class="eyebrow">INVENTÁRIO POR LOTE</p><h2>Validades e consumo FEFO</h2><p>As saídas consomem primeiro os lotes válidos com vencimento mais próximo. Lotes expirados não são seleccionados.</p></div><span class="workspace-count">'+(ws.inventoryBatches??[]).length+'</span></header><div class="workspace-record-actions"><button type="button" class="primary-button" data-receive-batch>Receber lote</button><button type="button" class="secondary-button" data-consume-batch>Consumir stock</button></div>'+(rows||'<p class="muted">Nenhum lote cadastrado ou próximo da validade.</p>')+'</section>';
+ }
+ if(moduleId==="cashflow"){
+  const rows=(state.transactions??[]).filter(tx=>tx.status==="confirmed").slice(-12).reverse().map(tx=>'<article class="workspace-record"><div class="workspace-record-top"><strong>'+esc(tx.description||tx.id)+'</strong><button type="button" class="danger-button" data-reverse-transaction="'+esc(tx.id)+'">Reverter</button></div><div class="workspace-record-details"><span>'+esc(tx.date)+' · '+esc(tx.type)+' · '+money(tx.amountCents)+'</span></div></article>').join("");
+  return '<section class="workspace-card workspace-calculator"><header class="workspace-card-head"><div><p class="eyebrow">AUDITORIA DO LIVRO</p><h2>Reversão rastreável</h2><p>Movimentações confirmadas podem ser anuladas com motivo obrigatório; o registo original e a trilha de auditoria permanecem preservados.</p></div></header>'+(rows||'<p class="muted">Nenhuma movimentação confirmada.</p>')+'</section>';
+ }
+ return "";
+}
+
 export function renderWorkspace(state, moduleId, month) {
   if (!MODULES.some(module => module.id === moduleId)) return "";
   const panels = (WORKSPACE_PANELS[moduleId] ?? []).map(spec => renderPanel(state, spec)).join("");
-  const extra = moduleId === "intelligence" ? renderIntelligenceAnalyticsTool(state, month) + renderForecastTool(state) :
+  const extra = moduleId === "intelligence" ? renderIntelligenceAnalyticsTool(state, month) + renderForecastTool(state) + renderReconciliationTools(state,moduleId,month) :
     moduleId === "budget" ? renderBudgetTool(state, month) :
     moduleId === "routines" ? renderRecurringBatchTool() :
     moduleId === "shopping" ? renderStockOperationsTool(state) :
-    moduleId === "credit-assets" ? renderDebtAmortizationTool(state) : "";
+    moduleId === "credit-assets" ? renderDebtAmortizationTool(state) + renderReconciliationTools(state,moduleId,month) :
+    ["commitments","shopping","cashflow"].includes(moduleId) ? renderReconciliationTools(state,moduleId,month) : "";
   const description = {
     overview: "Recebimentos, fechos e acontecimentos que complementam o resumo do livro financeiro.",
     intelligence: "Ferramentas para testar decisões, observar tendências e quantificar riscos.",
