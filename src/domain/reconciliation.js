@@ -195,7 +195,7 @@ export function receiveInventoryBatch(state,{productId,productName,batchCode,qua
   const totalCents=Math.round(quantity*unitCostCents);
   if(!Number.isSafeInteger(totalCents)||totalCents<=0)throw new RangeError("Custo total inválido.");
   const batch={id:uid(),productId,productName,batchCode:String(batchCode).trim(),quantityReceived:quantity,quantityRemaining:quantity,unit,receivedDate,expiryDate,unitCostCents,store:String(store??""),minimumQuantity,createdAt:new Date().toISOString()};
-  const transaction=createTransaction({id:"inventory-purchase-"+batch.id,type:"expense",status:"confirmed",amountCents:totalCents,date:receivedDate,accountId,description:"Entrada de stock · "+productName+" · Lote "+batch.batchCode,categoryId:"shopping",stockProductId:productId});
+  const transaction=createTransaction({id:"inventory-purchase-"+batch.id,type:"expense",status:"confirmed",amountCents:totalCents,date:receivedDate,accountId,description:"Entrada de stock · "+productName+" · Lote "+batch.batchCode,categoryId:"shopping",stockProductId:productId,batchId:batch.id});
   const movement={id:uid(),productId,productName,quantityDelta:quantity,movement:"purchase",batchId:batch.id,batchCode:batch.batchCode,minimumQuantity,unit,date:receivedDate,unitPriceCents:unitCostCents,store,transactionId:transaction.id,createdAt:new Date().toISOString()};
   const next=appendAudit({...state,transactions:[...state.transactions,transaction],financialWorkspace:{...state.financialWorkspace,inventoryBatches:[...batches,batch],productStock:[...state.financialWorkspace.productStock,movement]}},"inventory-batch-received","inventoryBatches",batch.id,{productId,batchCode:batch.batchCode,quantity,expiryDate,transactionId:transaction.id});
   return {...next,result:{batch,transaction,movement}};
@@ -233,8 +233,33 @@ export function reverseTransactionWithAudit(state,transactionId,reason) {
   if(tx.status!=="confirmed")throw new Error("Só movimentações confirmadas podem ser revertidas.");
   const note=String(reason??"").trim();
   if(note.length<3)throw new TypeError("Informe o motivo da reversão.");
-  const transactions=state.transactions.map(item=>item.id===transactionId?{...item,status:"cancelled",reversedAt:new Date().toISOString(),reversalReason:note}:item);
-  const next=appendAudit({...state,transactions},"transaction-reversed","transactions",transactionId,{reason:note,original:{...tx}});
+  if(tx.batchId){
+    const consumed=(state.financialWorkspace?.productStock??[]).some(row=>(row.batchAllocations??[]).some(allocation=>allocation.batchId===tx.batchId));
+    if(consumed)throw new Error("Este lote já teve consumo registado. Faça um acerto de inventário em vez de reverter a compra original.");
+  }
+  const now=new Date().toISOString();
+  const transactions=state.transactions.map(item=>item.id===transactionId?{...item,status:"cancelled",reversedAt:now,reversalReason:note}:item);
+  let financialWorkspace=state.financialWorkspace;
+  if(tx.utilityBillId){
+    const bills=(financialWorkspace?.utilityBills??[]).map(bill=>{
+      if(bill.id!==tx.utilityBillId)return bill;
+      const payments=(bill.payments??[]).map(payment=>payment.transactionId===transactionId?{...payment,status:"reversed",reversedAt:now,reversalReason:note}:payment);
+      const paidCents=payments.filter(payment=>payment.status!=="reversed").reduce((total,payment)=>total+Number(payment.amountCents||0),0);
+      const total=Number(bill.actualAmountCents??bill.amountCents??0);
+      const remainingCents=Math.max(0,total-paidCents);
+      const status=remainingCents===0?"paid":bill.rolledOverTo?"rolled-over":bill.dueDate&&bill.dueDate<now.slice(0,10)?"overdue":paidCents>0?"partial":"open";
+      return {...bill,payments,paidCents,remainingCents,status};
+    });
+    financialWorkspace={...financialWorkspace,utilityBills:bills};
+  }
+  if(tx.batchId){
+    financialWorkspace={
+      ...financialWorkspace,
+      inventoryBatches:(financialWorkspace.inventoryBatches??[]).map(batch=>batch.id===tx.batchId?{...batch,status:"reversed",quantityRemaining:0,reversedAt:now,reversalReason:note}:batch),
+      productStock:(financialWorkspace.productStock??[]).map(row=>row.batchId===tx.batchId?{...row,status:"reversed",reversedAt:now}:row)
+    };
+  }
+  const next=appendAudit({...state,transactions,financialWorkspace},"transaction-reversed","transactions",transactionId,{reason:note,original:{...tx}});
   return next;
 }
 
@@ -243,13 +268,35 @@ export function editTransactionWithAudit(state,transactionId,input,reason) {
   if(!tx)throw new Error("Movimentação não encontrada.");
   if(tx.status!=="confirmed")throw new Error("Só movimentações confirmadas podem ser editadas.");
   if(state.transactions.some(item=>item.replacesTransactionId===transactionId||item.reversesTransactionId===transactionId))throw new Error("Esta movimentação já foi substituída ou revertida.");
+  if(tx.batchId)throw new Error("Entradas de lote não podem ser editadas isoladamente. Reverta o lote e registe a entrada correcta.");
   const note=String(reason??"").trim();
   if(note.length<3)throw new TypeError("Informe o motivo da edição.");
   const replacement=createTransaction({...tx,...input,id:uid(),status:"confirmed"});
   if(!state.accounts.some(account=>account.id===replacement.accountId))throw new Error("Conta de origem inexistente.");
   if(replacement.type==="transfer"&&!state.accounts.some(account=>account.id===replacement.destinationAccountId))throw new Error("Conta de destino inexistente.");
+  let financialWorkspace=state.financialWorkspace;
+  if(tx.utilityBillId){
+    let found=false;
+    const bills=(financialWorkspace?.utilityBills??[]).map(bill=>{
+      if(bill.id!==tx.utilityBillId)return bill;
+      const payments=(bill.payments??[]);
+      const originalPayment=payments.find(payment=>payment.transactionId===transactionId);
+      if(!originalPayment)throw new Error("O pagamento associado à factura não foi encontrado. Reconcilie a factura antes de editar.");
+      found=true;
+      const paidWithoutOriginal=payments.filter(payment=>payment.transactionId!==transactionId&&payment.status!=="reversed").reduce((total,payment)=>total+Number(payment.amountCents||0),0);
+      const total=Number(bill.actualAmountCents??bill.amountCents??0);
+      if(replacement.amountCents>total-paidWithoutOriginal)throw new RangeError("O novo valor ultrapassa o saldo disponível da factura.");
+      const updatedPayments=payments.map(payment=>payment.transactionId===transactionId?{...payment,transactionId:replacement.id,id:replacement.id,amountCents:replacement.amountCents,date:replacement.date}:payment);
+      const paidCents=paidWithoutOriginal+replacement.amountCents;
+      const remainingCents=Math.max(0,total-paidCents);
+      const status=remainingCents===0?"paid":bill.rolledOverTo?"rolled-over":bill.dueDate&&bill.dueDate<replacement.date?"overdue":paidCents>0?"partial":"open";
+      return {...bill,payments:updatedPayments,paidCents,remainingCents,status};
+    });
+    if(!found)throw new Error("A factura associada não existe. Reconcilie os dados antes de editar.");
+    financialWorkspace={...financialWorkspace,utilityBills:bills};
+  }
   const old={...tx,status:"cancelled",replacedAt:new Date().toISOString(),replacementReason:note};
-  const next=appendAudit({...state,transactions:[...state.transactions.map(item=>item.id===transactionId?old:item),{...replacement,replacesTransactionId:transactionId,editReason:note}]},"transaction-edited","transactions",transactionId,{reason:note,original:{...tx},replacement:{...replacement}});
+  const next=appendAudit({...state,financialWorkspace,transactions:[...state.transactions.map(item=>item.id===transactionId?old:item),{...replacement,replacesTransactionId:transactionId,editReason:note}]},"transaction-edited","transactions",transactionId,{reason:note,original:{...tx},replacement:{...replacement}});
   return next;
 }
 
