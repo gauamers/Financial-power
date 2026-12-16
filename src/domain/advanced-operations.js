@@ -261,7 +261,10 @@ export function simulateDebtAmortization(liabilities, {
   if (!Number.isInteger(maxMonths) || maxMonths < 1 || maxMonths > 1200) throw new RangeError("Horizonte de simulação inválido.");
   const debts = liabilities.filter(item => Number(item.balanceCents) > 0).map(item => {
     if (!Number.isSafeInteger(item.balanceCents) || item.balanceCents < 0) throw new RangeError("Saldo de dívida inválido.");
-    const annualRate = Number.isFinite(Number(item.annualInterestPercent))
+    const hasAnnualRate = item.annualInterestPercent !== null &&
+      item.annualInterestPercent !== undefined && item.annualInterestPercent !== "" &&
+      Number.isFinite(Number(item.annualInterestPercent));
+    const annualRate = hasAnnualRate
       ? Number(item.annualInterestPercent)
       : Number(item.interestPercent ?? 0) * 12;
     const minimum = Number(item.minimumPaymentCents ?? 0);
