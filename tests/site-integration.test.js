@@ -9,7 +9,7 @@ const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 test('index.html carrega todas as folhas CSS locais', () => {
   const links = [...index.matchAll(/<link[^>]+href="([^"]+\.css)"/g)].map(x => x[1]);
-  assert.equal(links.length, 6);
+  assert.equal(links.length, 7);
   links.forEach(file => assert.ok(fs.existsSync(path.join(root, file)), 'CSS inexistente: ' + file));
 });
 
@@ -20,7 +20,8 @@ test('ordem de scripts preserva dependências e motor transversal', () => {
     'js/porquinho-v13.js',
     'js/porquinho-v15.js',
     'js/financial-engine.js',
-    'js/porquinho-v16.js'
+    'js/porquinho-v16.js',
+    'js/responsive.js'
   ]);
   scripts.forEach(file => assert.ok(fs.existsSync(path.join(root, file)), 'JavaScript inexistente: ' + file));
 });
@@ -28,4 +29,35 @@ test('ordem de scripts preserva dependências e motor transversal', () => {
 test('a página declara a versão publicada e não usa a vista independente do FIG', () => {
   assert.match(index, /name="porquinho-version" content="16\.5"/);
   assert.doesNotMatch(index, /id="view-intelligence"/);
+});
+
+test('OUTEXT declara viewport seguro e carrega a camada responsiva por último', () => {
+  assert.match(index, /name="viewport" content="width=device-width, initial-scale=1\.0, viewport-fit=cover"/);
+  assert.match(index, /href="css\/responsive\.css"/);
+  assert.match(index, /src="js\/responsive\.js"/);
+  assert.ok(index.indexOf('js/responsive.js') > index.indexOf('js/porquinho-v16.js'));
+});
+
+test('OUTEXT cobre reflow móvel, horizontal, tablet, quadrado, desktop compacto e ultrawide', () => {
+  const css = fs.readFileSync(path.join(root, 'css/responsive.css'), 'utf8');
+  [
+    'max-width:380px',
+    'max-width:600px',
+    'max-height:520px',
+    'orientation:landscape',
+    'min-aspect-ratio:9/10',
+    'max-width:900px',
+    'min-width:1701px',
+    '.outext-touch-desktop'
+  ].forEach(rule => assert.ok(css.includes(rule), 'Regra OUTEXT ausente: ' + rule));
+  assert.doesNotMatch(css, /user-scalable=no|maximum-scale\s*=\s*1|zoom\s*:/i);
+});
+
+test('OUTEXT recupera a composição móvel sem depender do user-agent', () => {
+  const js = fs.readFileSync(path.join(root, 'js/responsive.js'), 'utf8');
+  assert.match(js, /pointer:\s*coarse/);
+  assert.match(js, /hover:\s*none/);
+  assert.match(js, /screen\.width/);
+  assert.match(js, /outext-touch-desktop/);
+  assert.doesNotMatch(js, /navigator\.userAgent/);
 });
