@@ -567,3 +567,47 @@ button, .nav-item, .workspace-choice{touch-action:manipulation}
 .calendar-month:hover{border-color:var(--accent);background:#294362}
 .calendar-month.is-selected{background:var(--accent);border-color:var(--accent);color:#102033;font-weight:850}
 .custom-month-calendar{width:min(300px,calc(100vw - 48px))}
+
+
+/* Controlos nativos permanecem como fonte de dados, nunca como interface visível. */
+.native-select-source{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;padding:0!important;margin:0!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)!important;overflow:hidden!important}
+.custom-select-field{position:relative;display:block;width:100%;min-width:0}
+.custom-select-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#142238,#0d192a);color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer;transition:border-color .2s ease,box-shadow .2s ease,background .2s ease}
+.custom-select-trigger:hover,.custom-select-trigger[aria-expanded="true"]{border-color:#6d91bd;background:linear-gradient(145deg,#1b304c,#12223a);box-shadow:0 0 0 3px #75b8ff16}
+.custom-select-chevron{color:var(--accent);font-size:18px;line-height:1;transition:transform .2s ease}
+.custom-select-trigger[aria-expanded="true"] .custom-select-chevron{transform:rotate(180deg)}
+.custom-select-menu{position:absolute;z-index:120;top:calc(100% + 8px);left:0;right:0;max-height:min(330px,48vh);overflow:auto;padding:5px;border:1px solid #496b98;border-radius:15px;background:linear-gradient(155deg,#1c2b42,#111d2e);box-shadow:0 22px 55px #000b;scrollbar-width:thin;scrollbar-color:#506d92 transparent;animation:calendar-arrive .16s ease both}
+.custom-select-menu[hidden]{display:none}
+.custom-select-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:11px 13px;border:0;border-bottom:1px solid #ffffff0d;border-radius:9px;background:transparent;color:#e7effb;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.custom-select-option:last-child{border-bottom:0}
+.custom-select-option:hover,.custom-select-option:focus-visible{background:#29415f;color:#fff;outline:none}
+.custom-select-option.is-selected{background:#223a54;color:#b9dcff;font-weight:700}
+.custom-option-check{display:grid;place-items:center;width:22px;height:22px;flex:0 0 22px;border:1px solid #7eb5ed;border-radius:50%;color:#9ecbff;font-size:12px}
+.custom-select-option:disabled{opacity:.4;cursor:not-allowed}
+
+/* Checkboxes e radio buttons desenhados pelo próprio sistema. */
+input[type="checkbox"],input[type="radio"]{-webkit-appearance:none;appearance:none;display:inline-grid;place-content:center;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px;padding:0!important;margin:0 2px 0 0;border:1.5px solid #607b9d!important;border-radius:6px!important;background:linear-gradient(145deg,#142238,#0d192a)!important;box-shadow:inset 0 1px 2px #0005!important;cursor:pointer;vertical-align:middle;flex:0 0 20px;transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+input[type="checkbox"]::before{content:"";width:10px;height:6px;border:solid #102033;border-width:0 0 2px 2px;transform:rotate(-45deg) scale(0);transition:transform .14s ease}
+input[type="checkbox"]:checked{background:linear-gradient(145deg,#b9dcff,#78b6ed)!important;border-color:#a8d2fb!important;box-shadow:0 0 0 3px #75b8ff1c!important}
+input[type="checkbox"]:checked::before{transform:rotate(-45deg) scale(1)}
+input[type="radio"]{border-radius:50%!important}
+input[type="radio"]::before{content:"";width:8px;height:8px;border-radius:50%;background:#102033;transform:scale(0);transition:transform .14s ease}
+input[type="radio"]:checked{background:linear-gradient(145deg,#b9dcff,#78b6ed)!important;border-color:#a8d2fb!important}
+input[type="radio"]:checked::before{transform:scale(1)}
+.workspace-choice{display:flex;align-items:center;gap:10px;min-height:48px}
+.workspace-choice input{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;flex:0 0 20px}
+.workspace-choice span{flex:1;min-width:0}
+.workspace-field>input[type="checkbox"]{align-self:start;margin-top:4px}
+.custom-date-field .custom-date-display{min-height:46px;border-radius:12px;background:linear-gradient(145deg,#142238,#0d192a);color:var(--text)}
+.custom-month-field{width:100%}
+.custom-month-display{min-height:46px;border-radius:12px;font-size:13px}
+.dialog input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),.dialog textarea{min-height:44px;border-radius:11px;background:linear-gradient(145deg,#142238,#0d192a)}
+.dialog textarea{min-height:104px}
+.dialog input[type="file"]{display:none!important}
+@media(max-width:560px){
+ .custom-select-menu{max-height:42vh;border-radius:14px}
+ .custom-select-option{min-height:52px;font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){
+ .custom-select-trigger,.custom-select-chevron,.custom-select-menu,input[type="checkbox"],input[type="radio"]{transition:none!important;animation:none!important}
+}
