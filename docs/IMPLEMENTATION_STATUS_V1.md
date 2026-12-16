@@ -82,3 +82,8 @@ A importação V16.3 também converte o perfil salarial legado em fonte de renda
 - Módulo 02: painel analítico operacional com ticket médio, pequenos gastos dos últimos 30 dias, variação mensal, ranking de categorias, resumo em blocos semanais e evolução de seis meses. Apenas despesas confirmadas entram nos cálculos; transferências e pendências são excluídas.
 - Foram acrescentados testes de renderização analítica que verificam a exclusão de movimentos pendentes e transferências.
 - A verificação automática foi configurada em GitHub Actions para executar os testes e verificações sintácticas em pushes e pull requests. Ainda não foi possível confirmar uma execução do workflow nesta sessão.
+
+- Módulo 08: contas domésticas agora permitem pagamentos parciais ou integrais, por conta não creditícia ou cartão activo, com cada pagamento ligado a um movimento confirmado no livro universal.
+- O saldo em aberto e o estado da conta doméstica são recalculados após cada pagamento; pagamentos acima do saldo e identificadores duplicados são recusados.
+- Foram acrescentados testes para pagamentos parciais, liquidação total, prevenção de duplicidade e pagamento com cartão.
+- Ainda falta transportar automaticamente saldos domésticos vencidos para ciclos seguintes e reconciliar leituras de contador com valores facturados.
