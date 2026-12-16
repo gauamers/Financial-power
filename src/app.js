@@ -62,8 +62,7 @@ case"goal":next=addGoal(state,{name:v.name,targetCents:cents("target"),reserveAc
 case"card":next=addCreditCard(state,{name:v.name,limitCents:cents("limit"),closingDay:Number(v.closingDay),dueDay:Number(v.dueDay)});break;
 case"asset":next=acquireAsset(state,{name:v.name,kind:v.kind,acquiredAt:v.acquiredAt,acquisitionValueCents:cents("acquisitionValue"),currentValueCents:cents("currentValue"),accountId:v.accountId});break;
 case"project":next=addProject(state,{name:v.name,budgetCents:cents("budget"),startDate:v.startDate,targetDate:v.targetDate||null});break;
-case"asset":next=addAsset(state,{name:v.name,kind:v.kind,acquiredAt:v.acquiredAt,acquisitionValueCents:cents("acquisitionValue"),currentValueCents:cents("currentValue")});break;
-case"project":next=addProject(state,{name:v.name,budgetCents:cents("budget"),startDate:v.startDate,targetDate:v.targetDate||null});break;
+
 }state=next;save();render();}catch(err){$("#form-error").textContent=err.message;}};}
 function moduleContent(id){
 const bal=calculateBalances(state.accounts,state.transactions);const total=Object.values(bal).reduce((a,b)=>a+b,0);
