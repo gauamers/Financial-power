@@ -9,7 +9,19 @@ const add=(state,key,value,action)=>appendAudit({...state,[key]:[...state[key],v
 export function addCreditCard(state,input) {
   const account={id:uid(),name:input.name+" · Cartão",type:"credit",openingBalanceCents:0,currency:"BRL",archivedAt:null};
   const card=createCreditCard({...input,accountId:account.id});
-  return add({...state,accounts:[...state.accounts,account]},"creditCards",card,"card-created");
+  const cards=card.isPrimary
+    ? state.creditCards.map(existing=>({...existing,isPrimary:false}))
+    : state.creditCards;
+  return add({...state,accounts:[...state.accounts,account],creditCards:cards},"creditCards",card,"card-created");
+}
+export function setCreditCardActive(state,cardId,active) {
+  const card=state.creditCards.find(item=>item.id===cardId);
+  if(!card) throw new Error("Cartão não encontrado.");
+  if(typeof active!=="boolean") throw new TypeError("Estado do cartão inválido.");
+  return appendAudit({
+    ...state,
+    creditCards:state.creditCards.map(item=>item.id===cardId?{...item,active}:item)
+  },active?"card-reactivated":"card-archived","creditCards",cardId,{name:card.name});
 }
 export function addAsset(state,input) { return add(state,"assets",createAsset(input),"asset-created"); }
 export function addRecurrence(state,input) { return add(state,"recurrenceRules",createRecurrenceRule(input),"recurrence-created"); }
