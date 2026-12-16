@@ -179,6 +179,7 @@ function displayValue(record, field) {
   const value = record[field.key];
   if (value === undefined || value === null || value === "") return "";
   if (field.type === "money") return money(value);
+  if (field.type === "category") return TRANSACTION_CATEGORIES.find(option => option[0] === value)?.[1] ?? String(value);
   if (field.type === "checkbox") return value ? "Sim" : "Não";
   if (field.type === "multiselect" && field.options) {
     const selected = Array.isArray(value) ? value : [];
@@ -283,16 +284,19 @@ function renderIntelligenceAnalyticsTool(state, month) {
 
 function renderForecastTool(state) {
   const tx = (state.transactions ?? []).filter(item => item.status === "confirmed" && item.type !== "transfer");
+  const configuredHorizon = Number(state.financialWorkspace?.settings?.forecastMonths ?? 6);
+  const profileIncome = state.financialWorkspace?.preferences?.referenceNetIncomeCents;
+  const horizons = [3,6,12,18,24,36];
   const now = new Date();
   const monthKey = now.toISOString().slice(0,7);
   const income = tx.filter(item => item.type === "income").reduce((sum,item) => sum + item.amountCents,0);
   const expense = tx.filter(item => item.type === "expense").reduce((sum,item) => sum + item.amountCents,0);
   return '<section class="workspace-card workspace-calculator"><header class="workspace-card-head"><div><p class="eyebrow">SIMULAÇÃO DINÂMICA</p><h2>Previsão e teste de resistência</h2><p>Parta das movimentações confirmadas e aplique hipóteses sem gravar alterações no saldo.</p></div></header>' +
-    '<div class="workspace-form-grid"><label class="workspace-field">Horizonte<select id="forecast-horizon"><option value="3">3 meses</option><option value="6" selected>6 meses</option><option value="12">12 meses</option></select></label>' +
+    '<div class="workspace-form-grid"><label class="workspace-field">Horizonte<select id="forecast-horizon">' + horizons.map(value => '<option value="'+value+'"'+(value===configuredHorizon?" selected":"")+' >'+value+' meses</option>').join("") + '</select></label>' +
     '<label class="workspace-field">Cenário<select id="forecast-scenario"><option value="conservative">Conservador</option><option value="moderate" selected>Moderado</option><option value="optimistic">Optimista</option></select></label>' +
     '<label class="workspace-field">Variação de rendimento (%)<input id="forecast-income" type="number" value="0" step="any"></label>' +
     '<label class="workspace-field">Variação de despesas (%)<input id="forecast-expense" type="number" value="0" step="any"></label></div>' +
-    '<div class="workspace-calculator-source"><span>Receitas confirmadas desde o início do mês: <b>' + money(income) + '</b></span><span>Despesas confirmadas desde o início do mês: <b>' + money(expense) + '</b></span><span>Referência: ' + esc(monthKey) + '</span></div>' +
+    '<div class="workspace-calculator-source"><span>Receitas confirmadas desde o início do mês: <b>' + money(income) + '</b></span><span>Despesas confirmadas desde o início do mês: <b>' + money(expense) + '</b></span><span>Referência: ' + esc(monthKey) + '</span>'+(Number.isSafeInteger(profileIncome)&&profileIncome>0?'<span>Rendimento de referência do perfil: <b>'+money(profileIncome)+'</b></span>':'<span>Sem rendimento de referência definido no perfil.</span>')+'</div>' +
     '<button type="button" class="primary-button" data-calculate-forecast>Calcular trajectória</button><div id="forecast-result" class="workspace-result" aria-live="polite"><span>Seleccione as premissas e execute a simulação.</span></div></section>';
 }
 
