@@ -224,7 +224,8 @@ test('cartão afecta consumo e dívida, mas não subtrai a compra novamente do s
   assert.equal(result.liquidity.checkingCents, 100000);
   assert.equal(result.liquidity.cardDebtCents, 5000);
   assert.equal(result.spending.actualExpenseCents, 5000);
-  assert.equal(result.forecast.months[0].obligations, 5000);
+  assert.equal(result.forecast.months[0].obligations, 15000); // R$ 100 da rotina + R$ 50 da factura do cartão
+  assert.equal(result.forecast.months[0].commitmentsByKind['card-invoice'], 5000);
 });
 
 test('adaptadores de data e competência são consultados uma única vez por análise', () => {
