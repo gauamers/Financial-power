@@ -109,7 +109,7 @@ test('compromissos de calendário, utilidades, cartão e anuais convergem numa s
   }), { asOf: '2026-12-15' });
   const row = result.forecast.months[0];
   assert.equal(row.obligations, 53000);
-  assert.equal(row.commitmentItems.length, 4);
+  assert.equal(row.commitmentItems.length, 5);
   assert.equal(row.commitmentsByKind['card-invoice'], 15000);
   assert.equal(row.commitmentsByKind.annual, 20000);
 });

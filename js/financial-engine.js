@@ -302,13 +302,18 @@
     const med = median(values);
     const mad = median(values.map(x => Math.abs(x - med)));
     const robustScale = 1.4826 * mad;
-    const cap = robustScale > 0 ? Math.max(robustScale * 2.8, med * 0.08) : null;
+    const maxValue = Math.max(...values);
+    // Degenerate MAD (for example, eleven identical months and one spike) must not disable outlier control.
+    const cap = robustScale > 0
+      ? Math.max(robustScale * 2.8, med * 0.08)
+      : (med > 0 && maxValue > med * 3 ? med * 2 : null);
     const clean = values.map(x => cap === null ? x : clamp(x, Math.max(0, med - cap), med + cap));
     const weights = clean.map((_, i) => Math.pow(0.88, samples.length - 1 - i));
     const weightTotal = weights.reduce((a, b) => a + b, 0) || 1;
     const base = clean.reduce((sum, value, i) => sum + value * weights[i], 0) / weightTotal;
 
-    const recent = samples.slice(-8).map((sample, i) => ({ x: samples.length - Math.min(8, samples.length) + i, y: Math.max(0, Number(sample.value)) }));
+    const recentStart = samples.length - Math.min(8, samples.length);
+    const recent = samples.slice(-8).map((sample, i) => ({ x: recentStart + i, y: clean[recentStart + i] }));
     const slopes = [];
     for (let i = 0; i < recent.length; i++) {
       for (let j = i + 1; j < recent.length; j++) {
@@ -322,7 +327,9 @@
     const trendFactor = clamp(1 + trendPercent * Math.min(horizon, 8) * 0.65, 0.75, 1.25);
 
     const targetMonthNumber = String(targetMonth || '').slice(5, 7);
-    const sameSeason = samples.filter(x => String(x.month || '').slice(5, 7) === targetMonthNumber).map(x => Math.max(0, Number(x.value)));
+    const sameSeason = samples.map((sample, i) => ({ sample, value: clean[i] }))
+      .filter(x => String(x.sample.month || '').slice(5, 7) === targetMonthNumber)
+      .map(x => x.value);
     let seasonalFactor = 1;
     if (sameSeason.length >= 2 && base > 0) {
       const shrink = sameSeason.length / (sameSeason.length + 4);
@@ -424,7 +431,14 @@
     const protectedGoalNominal = goalRows.reduce((n, x) => n + x.savedCents, 0);
     const backedGoal = Math.min(protectedGoalNominal, Math.max(0, savings));
     const unbackedGoal = Math.max(0, protectedGoalNominal - backedGoal);
-    if (unbackedGoal > 0) issue(issues, 'bad', 'goals_exceed_savings', 'vault', null, 'As metas protegem ' + protectedGoalNominal + ' cêntimos, mas o saldo positivo do Cofre cobre apenas ' + backedGoal + '.');
+    if (unbackedGoal > 0) {
+      const detail = 'As metas protegem ' + protectedGoalNominal + ' cêntimos, mas o saldo positivo do Cofre cobre apenas ' + backedGoal + '.';
+      issue(issues, 'bad', 'goals_exceed_savings', 'vault', null, detail);
+      issue(quality.issues, 'bad', 'goals_exceed_savings', 'vault', null, detail);
+      quality.errorCount++;
+      quality.status = 'needs-review';
+      quality.score = clamp(quality.score - 7, 0, 100);
+    }
     const reserveFloorRaw = typeof adapters.reserveFloor === 'function' ? adapters.reserveFloor() : 0;
     const reserveFloor = Math.max(0, nonNegativeCents(reserveFloorRaw) || 0);
     const liquidBeforeReserve = checking + Math.max(0, savings - backedGoal);
@@ -840,7 +854,7 @@
         forecast: forecastRows, income, liquidity, quality, signals: moduleSignals('routines')
       },
       income: {
-        relatedModules: RELATED_MODULES.income, sources: sourceRows, concentration: concentrationRows,
+        relatedModules: RELATED_MODULES.income, income, sources: sourceRows, concentration: concentrationRows,
         expectedMonthlyCents: monthlyIncomeExpected, commitments: routines,
         liquidity, forecast: forecastRows, quality, signals: moduleSignals('income')
       },
