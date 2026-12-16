@@ -119,7 +119,7 @@ export function rolloverOverdueUtilityBills(state,asOfDate) {
     processed.add(bill.id);
     if(!isISODate(bill.dueDate)||bill.dueDate>=asOfDate||bill.status==="paid")continue;
     const existingChild=bills.find(item=>item.carriedFromBillId===bill.id||item.rolledOverFrom===bill.id);
-    if(existingChild){queue.push(existingChild);continue;}
+    if(existingChild){updates.set(bill.id,{...bill,status:"rolled-over",rolledOverTo:existingChild.id,rolledOverCents:existingChild.amountCents??0});queue.push(existingChild);continue;}
     const payments=Array.isArray(bill.payments)?bill.payments:[];
     const total=Number(bill.actualAmountCents??bill.amountCents??0);
     const paid=sum(payments);
@@ -133,7 +133,7 @@ export function rolloverOverdueUtilityBills(state,asOfDate) {
     updates.set(bill.id,{...bill,status:"rolled-over",rolledOverTo:id,rolledOverCents:remaining,remainingCents:remaining});
   }
   if(!additions.length)return {...state,result:{created:0}};
-  const nextBills=original.map(bill=>updates.get(bill.id)??bill).concat(additions);
+  const nextBills=[...original,...additions].map(bill=>updates.get(bill.id)??bill);
   const next=appendAudit({...state,financialWorkspace:{...state.financialWorkspace,utilityBills:nextBills}},"utility-bills-rolled-over","utilityBills",null,{created:additions.length,asOfDate,ids:additions.map(item=>item.id)});
   return {...next,result:{created:additions.length}};
 }
