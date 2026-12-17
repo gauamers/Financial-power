@@ -3,7 +3,7 @@ import { calculateBalances, summarize } from "./domain/core/ledger.js";
 import { loadState, saveState, exportBackup, restoreBackup, diagnoseState } from "./infrastructure/storage.js";
 import { createEmptyState, appendAudit } from "./domain/core/financial-state.js";
 import { MODULES, assertModuleRegistry } from "./app/module-registry.js";
-import { renderLearningCenter, filterLearningCenter } from "./app/learning-center.js?v=learning-guides-20261216-r2";
+import { renderLearningCenter, filterLearningCenter, getLearningCatalog, fieldGuidance } from "./app/learning-center.js?v=learning-guides-20261216-r2";
 import { EMPLOYMENT_TYPES, DISCIPLINE_MODES, TRANSACTION_CATEGORIES, EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS } from "./domain/finance-catalog.js";
 import { readFinancialProfile, updateFinancialProfile } from "./domain/financial-profile.js";
 import { renderWorkspace, getWorkspacePanel, getWorkspaceItems } from "./app/workspace-ui.js?v=workspace-visuals-20261216-r8";
@@ -241,8 +241,254 @@ enhanceSelectInputs(document);
 enhanceDateInputs(document);
 enhanceMonthInputs(document);
 
-function openModuleMenu(){if(document.body.classList.contains("module-menu-open"))return;rankModuleNavigation();document.body.classList.add("module-menu-open");$("#module-panel").setAttribute("aria-hidden","false");$("#menu-toggle").setAttribute("aria-expanded","true");$("#menu-toggle").setAttribute("aria-label","Menu de módulos aberto");$("#menu-close").focus({preventScroll:true});}
-function closeModuleMenu(returnFocus=false){if(!document.body.classList.contains("module-menu-open"))return;document.body.classList.remove("module-menu-open");$("#module-panel").setAttribute("aria-hidden","true");$("#menu-toggle").setAttribute("aria-expanded","false");$("#menu-toggle").setAttribute("aria-label","Abrir menu de módulos");if(returnFocus)$("#menu-toggle").focus({preventScroll:true});}
+const MODULE_USAGE_KEY="spantial.module-usage.v1";
+const MODULE_RECENT_KEY="spantial.module-recent.v1";
+const TUTORIAL_RECENT_KEY="spantial.tutorial-recent.v1";
+const learningCatalog=getLearningCatalog();
+let commandView="modules";
+let commandTutorial=null;
+let tutorialFilter="tracks";
+const MODULE_GROUPS=[
+ {title:"Panorama e inteligência",description:"Leia a situação actual e explore o que pode acontecer.",ids:["overview","intelligence"]},
+ {title:"Rendimentos e movimentos",description:"Organize entradas, fontes de trabalho e movimentações.",ids:["cashflow","occasional-income","income-work"]},
+ {title:"Planeamento e compromissos",description:"Distribua limites, acompanhe obrigações e datas recorrentes.",ids:["budget","commitments","routines","calendar"]},
+ {title:"Protecção e património",description:"Cuide das reservas, metas, crédito e bens.",ids:["financial-protection","vault","goals-projects","credit-assets"]},
+ {title:"Compras e administração",description:"Planeie aquisições e mantenha o sistema íntegro.",ids:["shopping","administration"]}
+];
+const MODULE_DESCRIPTIONS={
+ overview:"O panorama, os indicadores e a actividade financeira.",
+ intelligence:"Previsões, cenários, anomalias e análise de decisões.",
+ cashflow:"O livro de receitas, despesas e transferências.",
+ "occasional-income":"Recebimentos pontuais, reembolsos e entradas avulsas.",
+ "income-work":"Empregos, salários, propostas e rendimentos autónomos.",
+ "financial-protection":"Reservas de emergência e planos de protecção.",
+ budget:"Limites, envelopes e distribuição do dinheiro.",
+ commitments:"Contas, vencimentos e obrigações financeiras.",
+ routines:"Assinaturas, recorrências e reposições programadas.",
+ calendar:"Datas críticas, recebimentos e vencimentos.",
+ shopping:"Listas, produtos, stock e comparação de compras.",
+ vault:"Contas, reservas, aportes e levantamentos.",
+ "goals-projects":"Metas, etapas, custos e projectos.",
+ "credit-assets":"Cartões, empréstimos, activos e património.",
+ administration:"Configurações, categorias, backups e integridade."
+};
+function readStoredArray(key){try{const value=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(value)?value:[];}catch{return [];}}
+function readModuleUsage(){try{const value=JSON.parse(localStorage.getItem(MODULE_USAGE_KEY)||"{}");return value&&typeof value==="object"?value:{};}catch{return {};}}
+function registerModuleVisit(id){
+ try{
+  const usage=readModuleUsage();usage[id]=Math.min(1000000,Number(usage[id]||0)+1);localStorage.setItem(MODULE_USAGE_KEY,JSON.stringify(usage));
+  const recent=readStoredArray(MODULE_RECENT_KEY).filter(item=>item.id!==id);
+  recent.unshift({id,visitedAt:new Date().toISOString()});localStorage.setItem(MODULE_RECENT_KEY,JSON.stringify(recent.slice(0,8)));
+ }catch{}
+}
+function rememberTutorial(tutorial){
+ try{
+  const recent=readStoredArray(TUTORIAL_RECENT_KEY).filter(item=>!(item.kind===tutorial.kind&&item.id===tutorial.id));
+  recent.unshift({kind:tutorial.kind,id:tutorial.id,title:tutorial.title,moduleId:tutorial.moduleId,visitedAt:new Date().toISOString()});
+  localStorage.setItem(TUTORIAL_RECENT_KEY,JSON.stringify(recent.slice(0,8)));
+ }catch{}
+}
+function moduleById(id){return MODULES.find(module=>module.id===id);}
+function renderModuleCard(module){
+ const index=MODULES.findIndex(item=>item.id===module.id);
+ const usage=readModuleUsage();
+ const visits=Number(usage[module.id]||0);
+ return '<button type="button" class="command-module-card" data-module="'+esc(module.id)+'" data-searchable="'+esc((module.label+" "+(MODULE_DESCRIPTIONS[module.id]||"")).toLocaleLowerCase("pt-BR"))+'">'+
+  '<span class="command-module-icon">'+navIcons[index]+'</span><span class="command-module-copy"><strong>'+esc(module.label)+'</strong><small>'+esc(MODULE_DESCRIPTIONS[module.id]||"Área de organização financeira.")+'</small></span>'+
+  (visits>=3?'<span class="command-module-frequent" title="'+visits+' utilizações">Frequente</span>':'')+'<span class="command-module-arrow">↗</span></button>';
+}
+function renderModulesView(){
+ const groups=MODULE_GROUPS.map(group=>{
+  const usage=readModuleUsage();
+  const modules=group.ids.map(moduleById).filter(Boolean).sort((a,b)=>Number(usage[b.id]||0)-Number(usage[a.id]||0)||MODULES.indexOf(a)-MODULES.indexOf(b));
+  return '<section class="command-module-group"><header><div><h3>'+esc(group.title)+'</h3><p>'+esc(group.description)+'</p></div><span>'+String(modules.length).padStart(2,"0")+'</span></header><div class="command-module-grid">'+modules.map(renderModuleCard).join("")+'</div></section>';
+ }).join("");
+ const recent=readStoredArray(MODULE_RECENT_KEY).map(item=>moduleById(item.id)).filter(Boolean).slice(0,4);
+ return '<section class="command-welcome"><div><p class="command-kicker">AMBIENTE DE TRABALHO</p><h3>Escolha onde deseja continuar.</h3><p>Os módulos estão agrupados por finalidade. O menu não altera o seu registo financeiro.</p></div><div class="command-welcome-art"><span>SP</span><i></i><b></b><em></em></div></section>'+
+  (recent.length?'<section class="command-recent-strip"><div class="command-section-title"><span>RETOMAR</span><small>Visitados recentemente</small></div><div class="command-recent-chips">'+recent.map(module=>'<button type="button" data-module="'+esc(module.id)+'"><span>'+navIcons[MODULES.indexOf(module)]+'</span>'+esc(module.label)+'</button>').join("")+'</div></section>':"")+
+  '<div class="command-section-title command-groups-title"><span>EXPLORAR MÓDULOS</span><small>15 áreas · 5 grupos</small></div>'+groups;
+}
+function tutorialCard(kind,item){
+ const module=moduleById(item.moduleId);
+ const tag=kind==="module"?"GUIA DE MÓDULO":kind==="topic"?"TUTORIAL PRÁTICO":"GUIA DE ÁREA";
+ const steps=kind==="area"?(item.panel?.fields?.length||0)+3:kind==="module"?(item.panels?.[0]?.fields?.length||0)+3:(item.panel?.fields?.length||0)+3;
+ return '<button type="button" class="command-tutorial-card" data-tutorial-kind="'+kind+'" data-tutorial-id="'+esc(item.id)+'" data-searchable="'+esc((item.title+" "+item.summary+" "+(module?.label||"")).toLocaleLowerCase("pt-BR"))+'">'+
+  '<span class="command-tutorial-card-top"><span class="command-tutorial-symbol">'+(kind==="module"?"▦":kind==="topic"?"✧":"⌁")+'</span><span class="command-tutorial-tag">'+tag+'</span><span class="command-tutorial-arrow">↗</span></span>'+
+  '<strong>'+esc(item.title)+'</strong><small>'+esc(item.summary||"Percurso guiado para compreender esta parte do sistema.")+'</small>'+
+  '<span class="command-tutorial-meta"><span>'+esc(module?.label||"SPANTIAL")+'</span><span>'+steps+' etapas aproximadas</span></span></button>';
+}
+function renderTutorialCatalog(){
+ let items=[];
+ if(tutorialFilter==="tracks")items=learningCatalog.moduleGuides.map(item=>tutorialCard("module",item));
+ else if(tutorialFilter==="topics")items=learningCatalog.topicGuides.map(item=>tutorialCard("topic",item));
+ else if(tutorialFilter==="areas")items=learningCatalog.areaGuides.map(item=>tutorialCard("area",item));
+ else items=[
+  ...learningCatalog.moduleGuides.map(item=>tutorialCard("module",item)),
+  ...learningCatalog.topicGuides.map(item=>tutorialCard("topic",item)),
+  ...learningCatalog.areaGuides.map(item=>tutorialCard("area",item))
+ ];
+ const count=tutorialFilter==="tracks"?learningCatalog.moduleGuides.length:tutorialFilter==="topics"?learningCatalog.topicGuides.length:tutorialFilter==="areas"?learningCatalog.areaGuides.length:learningCatalog.moduleGuides.length+learningCatalog.topicGuides.length+learningCatalog.areaGuides.length;
+ return '<section class="command-tutorial-hero"><div><p class="command-kicker">APRENDER FAZENDO</p><h3>Não fique só a ler instruções.</h3><p>Veja uma prévia semelhante à área real, percorra os campos e entenda o que preencher. Os exemplos são fictícios e nunca são guardados.</p></div><div class="command-tutorial-orbit"><span>✦</span><i></i><b></b></div></section>'+
+  '<div class="command-tutorial-toolbar"><div class="command-tutorial-filters">'+
+   '<button type="button" data-tutorial-filter="tracks" class="'+(tutorialFilter==="tracks"?"is-active":"")+'">Por módulo</button>'+
+   '<button type="button" data-tutorial-filter="topics" class="'+(tutorialFilter==="topics"?"is-active":"")+'">Situações práticas</button>'+
+   '<button type="button" data-tutorial-filter="areas" class="'+(tutorialFilter==="areas"?"is-active":"")+'">Todas as áreas</button>'+
+   '<button type="button" data-tutorial-filter="all" class="'+(tutorialFilter==="all"?"is-active":"")+'">Tudo</button>'+
+  '</div><label class="command-tutorial-search"><span>⌕</span><input id="command-tutorial-search" type="search" placeholder="Pesquisar por módulo, tarefa ou área…"></label></div>'+
+  '<div class="command-results-caption"><span>'+count+' percursos disponíveis</span><span>PASSO A PASSO · DEMONSTRAÇÃO VISUAL</span></div>'+
+  '<div class="command-tutorial-grid" id="command-tutorial-grid">'+items.join("")+'</div>'+
+  '<p class="command-tutorial-note" id="command-tutorial-empty" hidden>Nenhum tutorial corresponde à pesquisa. Experimente outro termo.</p>';
+}
+function getTutorial(kind,id){
+ if(kind==="module")return learningCatalog.moduleGuides.find(item=>item.id===id);
+ if(kind==="topic")return learningCatalog.topicGuides.find(item=>item.id===id);
+ return learningCatalog.areaGuides.find(item=>item.id===id);
+}
+function createTutorial(kind,id){
+ const item=getTutorial(kind,id);if(!item)return null;
+ const module=moduleById(item.moduleId);
+ const panel=kind==="area"?item.panel:kind==="module"?(item.panels?.[0]??null):(item.panel??null);
+ return {
+  kind,id:item.id,title:item.title,summary:item.summary||item.method||"",
+  body:kind==="module"?item.method:kind==="topic"?item.body:(item.panel?.description||item.summary),
+  moduleId:item.moduleId,moduleLabel:module?.label||"SPANTIAL",panel,
+  steps:null,index:0
+ };
+}
+function startTutorial(kind,id){
+ const tutorial=createTutorial(kind,id);if(!tutorial)return;
+ rememberTutorial(tutorial);commandTutorial=tutorial;commandView="tutorials";renderCommandCenter();
+}
+function tutorialSteps(tutorial){
+ const fields=tutorial.panel?.fields??[];
+ const steps=[
+  {type:"intro",title:"Entenda o objectivo",body:tutorial.body||tutorial.summary},
+  {type:"preview",title:"Conheça a área",body:tutorial.panel?"Esta é uma representação demonstrativa de «"+tutorial.panel.title+"». Os nomes e a ordem dos campos vêm da definição operacional desta área.":"Este percurso explica a finalidade do módulo e como o utilizar."}
+ ];
+ fields.forEach((field,index)=>steps.push({type:"field",title:field.label,body:fieldGuidance(field),field,index}));
+ steps.push({type:"finish",title:"Pronto para experimentar",body:"Agora que conhece a finalidade da área e o significado dos campos, pode abrir o módulo real. A demonstração usou apenas exemplos fictícios; nenhum dado foi gravado."});
+ return steps;
+}
+function tutorialSample(field,index){
+ const key=(String(field.key||"")+" "+String(field.label||"")).toLocaleLowerCase("pt-BR");
+ if(field.type==="money"||/valor|preço|custo|renda|salário|saldo|limite|montante|despesa|receita/.test(key))return "R$ "+(index%2?"1.250,00":"1.850,00");
+ if(field.type==="date"||/data|prazo|vencimento/.test(key))return "17/12/2026";
+ if(field.type==="month"||/mês/.test(key))return "Dezembro de 2026";
+ if(field.type==="number"||/quantidade|horas|percentual|percentagem|meses|parcelas|dia/.test(key))return /hora/.test(key)?"30":"12";
+ if(field.type==="checkbox")return "Activo · exemplo";
+ if(field.type==="multiselect")return "Opções demonstrativas";
+ if(field.type==="select"||field.type==="category")return field.options?.[0]?.[1]||"Seleccionar uma opção";
+ if(field.type==="textarea")return "Exemplo ilustrativo. Registe aqui o contexto, os detalhes e as observações relevantes.";
+ if(/empresa|cliente|origem|fonte/.test(key))return "Organização demonstrativa";
+ if(/cargo|função|serviço|profissão/.test(key))return "Assistente administrativo";
+ if(/nome|descrição|título|identificação|produto/.test(key))return "Exemplo de "+String(field.label||"registo").toLocaleLowerCase("pt-BR");
+ if(/benefício/.test(key))return "Transporte e alimentação (exemplo)";
+ return "Texto demonstrativo";
+}
+function renderTutorialDemo(tutorial,focusIndex){
+ const panel=tutorial.panel;
+ if(!panel)return '<div class="tutorial-demo-empty"><span>✧</span><strong>Visão geral do módulo</strong><p>Este percurso apresenta princípios e decisões. Escolha um guia de área para acompanhar um formulário campo a campo.</p></div>';
+ const fields=panel.fields??[];
+ return '<div class="tutorial-demo-window"><div class="tutorial-demo-windowbar"><span></span><span></span><span></span><small>SPANTIAL / '+esc(tutorial.moduleLabel)+'</small><b>PRÉVIA FICTÍCIA</b></div>'+
+  '<div class="tutorial-demo-content"><div class="tutorial-demo-breadcrumb">ÁREA OPERACIONAL <i>›</i> '+esc(tutorial.moduleLabel)+'</div><div class="tutorial-demo-title"><div><p class="eyebrow">FORMULÁRIO DEMONSTRATIVO</p><h3>'+esc(panel.title)+'</h3><p>'+esc(panel.description)+'</p></div><span class="tutorial-demo-plus">＋</span></div>'+
+  '<div class="tutorial-demo-fields">'+fields.map((field,index)=>'<div class="tutorial-demo-field '+(focusIndex===index?"is-focused":"")+'" data-demo-field="'+index+'"><span class="tutorial-demo-field-label">'+esc(field.label)+(field.required?'<i>Obrigatório</i>':'')+'</span><div class="tutorial-demo-input"><span>'+esc(tutorialSample(field,index))+'</span><b>'+(field.type==="select"||field.type==="category"?"⌄":field.type==="date"||field.type==="month"?"◷":field.type==="money"?"R$":"")+'</b></div>'+(focusIndex===index?'<small class="tutorial-demo-focus-label">CAMPO EM EXPLICAÇÃO</small>':'')+'</div>').join("")+'</div>'+
+  '<div class="tutorial-demo-bottom"><span>Exemplo ilustrativo · não será guardado</span><span>RASCUNHO DE DEMONSTRAÇÃO</span></div></div></div>';
+}
+function renderTutorialPlayer(){
+ const tutorial=commandTutorial;const steps=tutorialSteps(tutorial);const index=Math.max(0,Math.min(tutorial.index,steps.length-1));tutorial.index=index;
+ const step=steps[index];const focus=step.type==="field"?step.index:-1;const progress=(index+1)/steps.length*100;
+ const coachTitle=step.type==="field"?"O que preencher neste campo":step.type==="finish"?"Aplique o que aprendeu":step.type==="preview"?"Veja como a área está organizada":"Antes de começar";
+ const sideContent=step.type==="field"?
+  '<p>'+esc(step.body)+'</p><div class="tutorial-coach-example"><span>EXEMPLO FICTÍCIO</span><strong>'+esc(tutorialSample(step.field,step.index))+'</strong></div><p class="tutorial-coach-tip">O valor acima serve apenas para demonstrar o formato. Substitua-o por informação real quando estiver no módulo.</p>':
+  '<p>'+esc(step.body)+'</p>'+(step.type==="finish"?'<ul class="tutorial-finish-list"><li>Revise o significado de cada campo.</li><li>Use valores reais ou deixe o campo por preencher.</li><li>Confirme os dados antes de guardar.</li></ul>':'<div class="tutorial-coach-tip">'+(step.type==="intro"?"Este percurso acompanha uma área real do SPANTIAL. Avance para ver a interface e depois compreender cada campo.":"Os campos apresentados são os mesmos definidos para esta área no sistema. A prévia não cria registos nem altera o seu orçamento.")+'</div>');
+ return '<div class="tutorial-player"><div class="tutorial-player-top"><button type="button" class="tutorial-back-link" data-command-action="tutorial-back">← Voltar aos tutoriais</button><span>'+esc(tutorial.moduleLabel)+' / PERCURSO GUIADO</span></div>'+
+  '<div class="tutorial-progress-line"><span style="width:'+progress.toFixed(2)+'%"></span></div>'+
+  '<div class="tutorial-player-heading"><div><p class="command-kicker">ETAPA '+String(index+1).padStart(2,"0")+' DE '+String(steps.length).padStart(2,"0")+'</p><h3>'+esc(tutorial.title)+'</h3><p>'+esc(tutorial.summary)+'</p></div><span class="tutorial-step-count">'+Math.round(progress)+'%</span></div>'+
+  '<div class="tutorial-player-grid"><section class="tutorial-screen-column"><div class="tutorial-screen-caption"><span><i></i> COMO APARECE NO SISTEMA</span><b>PRÉ-VISUALIZAÇÃO</b></div>'+renderTutorialDemo(tutorial,focus)+'</section>'+
+  '<aside class="tutorial-coach"><span class="tutorial-coach-index">GUIA '+String(index+1).padStart(2,"0")+'</span><p class="eyebrow">'+esc(coachTitle)+'</p><h4>'+esc(step.title)+'</h4>'+sideContent+
+  '<div class="tutorial-coach-controls">'+(index>0?'<button type="button" class="tutorial-prev" data-command-action="tutorial-prev">Anterior</button>':'<span></span>')+
+  (index<steps.length-1?'<button type="button" class="tutorial-next" data-command-action="tutorial-next">Continuar <b>→</b></button>':'<button type="button" class="tutorial-next" data-command-action="tutorial-launch">Abrir área real <b>↗</b></button>')+'</div></aside></div>'+
+  '<div class="tutorial-disclaimer"><span>ⓘ</span> Os dados apresentados são hipotéticos. Nada será adicionado, editado ou guardado durante este tutorial.</div></div>';
+}
+function renderRecentView(){
+ const recentModules=readStoredArray(MODULE_RECENT_KEY).map(item=>moduleById(item.id)).filter(Boolean);
+ const recentTutorials=readStoredArray(TUTORIAL_RECENT_KEY);
+ const moduleCards=recentModules.length?recentModules.map(renderModuleCard).join(""):'<p class="command-empty">Os módulos visitados aparecerão aqui à medida que utiliza o SPANTIAL.</p>';
+ const tutorialCards=recentTutorials.length?recentTutorials.map(item=>'<button type="button" class="command-recent-tutorial" data-tutorial-kind="'+esc(item.kind)+'" data-tutorial-id="'+esc(item.id)+'"><span>✧</span><div><strong>'+esc(item.title)+'</strong><small>'+esc(moduleById(item.moduleId)?.label||"Tutorial guiado")+'</small></div><b>↗</b></button>').join(""):'<p class="command-empty">Os tutoriais iniciados ficarão disponíveis neste espaço.</p>';
+ return '<section class="command-recent-view"><div class="command-section-title"><span>MÓDULOS RECENTES</span><small>Continue a trabalhar</small></div><div class="command-module-grid">'+moduleCards+'</div><div class="command-section-title command-recent-heading"><span>TUTORIAIS RETOMÁVEIS</span><small>Continue a aprender</small></div><div class="command-recent-tutorial-list">'+tutorialCards+'</div></section>';
+}
+function renderCommandCenter(){
+ const layer=$("#command-layer");if(!layer)return;
+ $("#command-center").setAttribute("aria-hidden",String(!document.body.classList.contains("command-menu-open")));
+ const tabs=$("#command-tabs");
+ tabs.hidden=Boolean(commandTutorial);
+ tabs.querySelectorAll("[data-command-view]").forEach(button=>{
+  const selected=button.dataset.commandView===commandView;
+  button.classList.toggle("is-active",selected);button.setAttribute("aria-selected",String(selected));
+ });
+ const content=$("#command-content");
+ if(commandTutorial){
+  $("#command-heading").textContent="Aprender fazendo";
+  $("#command-subheading").textContent="Percurso interactivo com uma prévia da área e explicação campo a campo.";
+  content.innerHTML=renderTutorialPlayer();
+ }else{
+  const headings={modules:["O que deseja fazer?","Escolha um módulo, retome um trabalho ou explore o sistema."],tutorials:["Aprenda a utilizar o SPANTIAL","Tutoriais visuais, percursos guiados e explicações para cada área."],recent:["Continue de onde parou","Os módulos e tutoriais que abriu recentemente ficam reunidos aqui."]};
+  $("#command-heading").textContent=headings[commandView][0];
+  $("#command-subheading").textContent=headings[commandView][1];
+  content.innerHTML=commandView==="modules"?renderModulesView():commandView==="tutorials"?renderTutorialCatalog():renderRecentView();
+ }
+}
+function setCommandView(name){commandTutorial=null;commandView=name;renderCommandCenter();}
+function openCommandCenter(){
+ if(document.body.classList.contains("command-menu-open"))return;
+ commandTutorial=null;commandView="modules";document.body.classList.add("command-menu-open");
+ $("#command-layer").setAttribute("aria-hidden","false");$("#command-center").setAttribute("aria-hidden","false");
+ $("#menu-toggle").setAttribute("aria-expanded","true");renderCommandCenter();
+ $("#command-close").focus({preventScroll:true});
+}
+function closeCommandCenter(returnFocus=true){
+ if(!document.body.classList.contains("command-menu-open"))return;
+ document.body.classList.remove("command-menu-open");$("#command-layer").setAttribute("aria-hidden","true");
+ $("#command-center").setAttribute("aria-hidden","true");$("#menu-toggle").setAttribute("aria-expanded","false");
+ if(returnFocus)$("#menu-toggle").focus({preventScroll:true});
+}
+function launchTutorialModule(){
+ if(!commandTutorial)return;
+ const tutorial=commandTutorial;const moduleId=tutorial.moduleId;const collection=tutorial.panel?.collection;
+ active=moduleId||"overview";learningOpen=false;registerModuleVisit(active);closeCommandCenter(false);commandTutorial=null;render();
+ if(collection){
+  requestAnimationFrame(()=>{
+   const selector="workspace."+collection;
+   const card=[...document.querySelectorAll("[data-workspace-collection]")].find(item=>item.getAttribute("data-workspace-collection")===selector);
+   if(!card)return;
+   card.scrollIntoView({behavior:"smooth",block:"center"});card.classList.add("tutorial-target");
+   const add=card.querySelector("[data-workspace-add]");
+   if(add){add.focus({preventScroll:true});}
+   window.setTimeout(()=>card.classList.remove("tutorial-target"),2600);
+  });
+ }
+}
+function filterTutorialCards(query){
+ const term=String(query||"").trim().toLocaleLowerCase("pt-BR");let visible=0;
+ document.querySelectorAll("#command-tutorial-grid .command-tutorial-card").forEach(card=>{
+  const show=!term||card.dataset.searchable.includes(term);card.hidden=!show;if(show)visible++;
+ });
+ const empty=$("#command-tutorial-empty");if(empty)empty.hidden=visible!==0;
+}
+function handleCommandContentClick(event){
+ const moduleButton=event.target.closest("[data-module]");
+ if(moduleButton){active=moduleButton.dataset.module;learningOpen=false;registerModuleVisit(active);closeCommandCenter();render();return;}
+ const filterButton=event.target.closest("[data-tutorial-filter]");
+ if(filterButton){tutorialFilter=filterButton.dataset.tutorialFilter;renderCommandCenter();return;}
+ const tutorialButton=event.target.closest("[data-tutorial-kind]");
+ if(tutorialButton){startTutorial(tutorialButton.dataset.tutorialKind,tutorialButton.dataset.tutorialId);return;}
+ const action=event.target.closest("[data-command-action]")?.dataset.commandAction;
+ if(action==="tutorial-back"){commandTutorial=null;renderCommandCenter();}
+ if(action==="tutorial-prev"&&commandTutorial){commandTutorial.index=Math.max(0,commandTutorial.index-1);renderCommandCenter();}
+ if(action==="tutorial-next"&&commandTutorial){commandTutorial.index=Math.min(tutorialSteps(commandTutorial).length-1,commandTutorial.index+1);renderCommandCenter();}
+ if(action==="tutorial-launch")launchTutorialModule();
+}
+
 
 function workspaceField(field,record={}){
  const value=record[field.key]??(field.type==="multiselect"?[]:"");
@@ -409,17 +655,23 @@ function renderGlobalSettings(){
 
 function render(){if(learningOpen){document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));$("#page-title").textContent="Centro de aprendizagem";$("#page-subtitle").textContent="Tutoriais gerais, guias por módulo e procedimentos financeiros.";view.innerHTML=renderLearningCenter();$("#learning-search").addEventListener("input",e=>filterLearningCenter(e.target.value));return;}document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.module===active));$("#page-title").textContent=recoveryBlocked?"Recuperação":titles[active];$("#page-subtitle").textContent=recoveryBlocked?"Os dados guardados não passaram na validação.": "Dados ligados ao mesmo livro financeiro e estado canónico.";if(recoveryBlocked){view.innerHTML=panel("Recuperação necessária",'<p>'+esc(loaded.warning)+'</p><p>Importe um backup JSON válido para desbloquear a gravação. O conteúdo original permanece no armazenamento.</p><label class="file-button">Seleccionar backup<input id="recovery-file" type="file" accept="application/json,.json"></label>');$("#recovery-file").onchange=importFile;return;}view.innerHTML=moduleContent(active)+renderWorkspace(state,active,month)+(active==="administration"?renderGlobalSettings():"");wireWorkspaceActions();$("#global-profile-form")?.addEventListener("submit",event=>{event.preventDefault();const values=Object.fromEntries(new FormData(event.currentTarget).entries());state=updateFinancialProfile(state,values);save();notify("Configuração global actualizada.");render();});view.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>openForm(b.dataset.add));view.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>openQuickAction(b.dataset.quick,b.dataset.id));view.querySelector("[data-add-asset]")?.addEventListener("click",()=>openForm("asset"));view.querySelector("[data-add-project]")?.addEventListener("click",()=>openForm("project"));$("#export")?.addEventListener("click",()=>{const url=URL.createObjectURL(exportBackup(state));const a=document.createElement("a");a.href=url;a.download="porquinho-backup.json";a.click();URL.revokeObjectURL(url);});$("#import-file")?.addEventListener("change",importFile);$("#month-filter").value=month;$("#month-filter").nextElementSibling.textContent=new Date(month+"-01T12:00:00").toLocaleDateString("pt-BR",{month:"long",year:"numeric"});}
 async function importFile(e){const file=e.target.files?.[0];if(!file)return;try{const raw=await file.text();const parsed=JSON.parse(raw);let restored;if([1,2,3,4].includes(parsed.schemaVersion))restored=restoreBackup(parsed);else{const preview=previewLegacyImport(parsed);restored=validateLegacyImport(preview);localStorage.setItem("financial-power.recovery-backup.v1",raw);saveState(restored);}state=restored;recoveryBlocked=false;save();active="administration";render();}catch(err){notify("Importação recusada: "+err.message);}}
-const MODULE_USAGE_KEY="spantial.module-usage.v1";
-function readModuleUsage(){try{const value=JSON.parse(localStorage.getItem(MODULE_USAGE_KEY)||"{}");return value&&typeof value==="object"?value:{};}catch{return {};}}
-function rankModuleNavigation(){const usage=readModuleUsage();const buttons=[...$("#module-nav").querySelectorAll("[data-module]")];buttons.forEach(button=>{button.dataset.usage=Number(usage[button.dataset.module]||0)>=3?"frequent":"";});buttons.sort((a,b)=>Number(usage[b.dataset.module]||0)-Number(usage[a.dataset.module]||0)||MODULES.findIndex(m=>m.id===a.dataset.module)-MODULES.findIndex(m=>m.id===b.dataset.module));buttons.forEach(button=>$("#module-nav").append(button));}
-function registerModuleVisit(id){try{const usage=readModuleUsage();usage[id]=Math.min(1000000,Number(usage[id]||0)+1);localStorage.setItem(MODULE_USAGE_KEY,JSON.stringify(usage));}catch{}}
-$("#module-nav").innerHTML=MODULES.map((m,i)=>'<button class="nav-item" data-module="'+m.id+'" title="'+m.label+'" aria-label="'+m.label+'"><span class="nav-icon">'+navIcons[i]+'</span><span class="nav-label">'+m.label+'</span><span class="nav-usage" aria-hidden="true"></span></button>').join("");
-$("#module-nav").addEventListener("click",e=>{const b=e.target.closest("[data-module]");if(b){learningOpen=false;active=b.dataset.module;registerModuleVisit(active);rankModuleNavigation();closeModuleMenu(true);render();}});
-$("#menu-toggle").addEventListener("click",openModuleMenu);
-$("#menu-close").addEventListener("click",()=>closeModuleMenu(true));
-$("#nav-scrim").addEventListener("click",()=>closeModuleMenu(true));
-$("#learning-center-toggle").addEventListener("click",()=>{learningOpen=true;closeModuleMenu();render();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModuleMenu(true);});
+$("#menu-toggle").addEventListener("click",openCommandCenter);
+$("#command-close").addEventListener("click",()=>closeCommandCenter(true));
+$("#nav-scrim").addEventListener("click",()=>closeCommandCenter(true));
+$("#command-tabs").addEventListener("click",event=>{const tab=event.target.closest("[data-command-view]");if(tab)setCommandView(tab.dataset.commandView);});
+$("#command-content").addEventListener("click",handleCommandContentClick);
+$("#command-content").addEventListener("input",event=>{if(event.target.id==="command-tutorial-search")filterTutorialCards(event.target.value);});
+document.addEventListener("keydown",event=>{
+ if(!document.body.classList.contains("command-menu-open"))return;
+ if(event.key==="Escape"){event.preventDefault();closeCommandCenter(true);return;}
+ if(event.key==="Tab"){
+  const focusable=[...$("#command-center").querySelectorAll('button:not([disabled]),input:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(item=>item.offsetParent!==null);
+  if(!focusable.length)return;
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+ }
+});
 $("#month-filter").value=month;$("#month-filter").addEventListener("change",e=>{month=e.target.value||month;render();});
 $("#today").textContent=new Intl.DateTimeFormat("pt-BR",{dateStyle:"medium"}).format(new Date());
 if(loaded.status==="legacy-imported"||loaded.status==="migrated")$("#storage-status").textContent="Dados migrados";
