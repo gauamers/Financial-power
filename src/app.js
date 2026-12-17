@@ -3,7 +3,7 @@ import { calculateBalances, summarize } from "./domain/core/ledger.js";
 import { loadState, saveState, exportBackup, restoreBackup, diagnoseState } from "./infrastructure/storage.js";
 import { createEmptyState, appendAudit } from "./domain/core/financial-state.js";
 import { MODULES, assertModuleRegistry } from "./app/module-registry.js";
-import { renderLearningCenter, filterLearningCenter, getLearningCatalog, fieldGuidance } from "./app/learning-center.js?v=learning-guides-20261216-r2";
+import { renderLearningCenter, filterLearningCenter, getLearningCatalog, fieldGuidance } from "./app/learning-center.js?v=learning-guides-20261217-r1";
 import { EMPLOYMENT_TYPES, DISCIPLINE_MODES, TRANSACTION_CATEGORIES, EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS } from "./domain/finance-catalog.js";
 import { readFinancialProfile, updateFinancialProfile } from "./domain/financial-profile.js";
 import { renderWorkspace, getWorkspacePanel, getWorkspaceItems } from "./app/workspace-ui.js?v=workspace-visuals-20261216-r8";
