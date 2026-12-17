@@ -86,11 +86,11 @@ test("guided tutorial previews real fields and opens the corresponding operation
   await expect(player).toContainText("Renda e trabalho");
   await player.locator('[data-command-action="tutorial-next"]').click();
   await expect(player.locator(".tutorial-demo-content")).toContainText("Propostas e contratos");
-  await expect(player.locator(".tutorial-demo-field")).toHaveCount(8);
+  await expect(player.locator(".tutorial-demo-field")).toHaveCount(9);
   await player.locator('[data-command-action="tutorial-next"]').click();
   await expect(player.locator(".tutorial-demo-field.is-focused")).toHaveCount(1);
   await expect(player.locator(".tutorial-demo-field.is-focused")).toContainText("Empresa ou cliente");
-  for(let index=0;index<8;index++) await player.locator('[data-command-action="tutorial-next"]').click();
+  for(let index=0;index<9;index++) await player.locator('[data-command-action="tutorial-next"]').click();
   await expect(player).toContainText("Pronto para experimentar");
   await player.locator('[data-command-action="tutorial-launch"]').click();
   await expect(page.locator("#page-title")).toHaveText("Renda e trabalho");
