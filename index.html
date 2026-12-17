@@ -6,13 +6,12 @@
   <meta name="theme-color" content="#0d1420">
   <meta name="description" content="FINANCIAL Power, sistema pessoal de organização financeira.">
   <title>FINANCIAL Power · 1.0</title>
-  <link rel="stylesheet" href="./src/styles.css?v=drawer-rebuilt-20261216-r1">
+  <link rel="stylesheet" href="./src/styles.css?v=command-center-20261217-r1">
 </head>
 <body>
-  <button class="nav-scrim" id="nav-scrim" type="button" aria-label="Fechar menu de módulos"></button>
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand-group"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Abrir menu de módulos" aria-controls="module-panel" aria-expanded="false"><span></span><span></span><span></span></button><a class="brand" href="#resumo" aria-label="FINANCIAL Power início"><span>FINANCIAL <b>Power</b></span></a></div><aside class="module-panel" id="module-panel" aria-hidden="true"><header class="module-panel-header"><div class="module-panel-identity"><span class="module-panel-mark">FP</span><span><strong>FINANCIAL <b>Power</b></strong><small>ESPAÇO FINANCEIRO</small></span></div><button class="menu-close" id="menu-close" type="button" aria-label="Fechar menu de módulos">×</button></header><div class="module-panel-caption"><span>NAVEGAÇÃO</span><span>15 MÓDULOS</span></div><nav class="module-nav" aria-label="Módulos principais" id="module-nav">
+      <div class="brand-group"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Abrir menu principal" aria-controls="command-center" aria-expanded="false"><span></span><span></span><span></span></button><a class="brand" href="#resumo" aria-label="FINANCIAL Power início"><span>FINANCIAL <b>Power</b></span></a></div><div class="topbar-meta"><span class="status-dot"></span><span id="storage-status">Dados locais</span><time id="today"></time></div>
       <button class="nav-item active" data-module="overview" aria-label="Visão geral"><span class="nav-icon">⌂</span><span class="nav-label">Visão geral</span></button>
       <button class="nav-item" data-module="intelligence" aria-label="Inteligência financeira"><span class="nav-icon">◈</span><span class="nav-label">Inteligência financeira</span></button>
       <button class="nav-item" data-module="cashflow" aria-label="Fluxo financeiro"><span class="nav-icon">⇄</span><span class="nav-label">Fluxo financeiro</span></button>
@@ -29,13 +28,31 @@
       <button class="nav-item" data-module="credit-assets" aria-label="Crédito e património"><span class="nav-icon">▤</span><span class="nav-label">Crédito e património</span></button>
       <button class="nav-item" data-module="administration" aria-label="Administração e integridade"><span class="nav-icon">⚙</span><span class="nav-label">Administração e integridade</span></button>
       </nav><div class="module-panel-footer"><span class="module-panel-status"></span><span>Os módulos partilham o mesmo livro financeiro.</span></div></aside>
-      <button type="button" class="learning-center-toggle" id="learning-center-toggle" aria-label="Abrir tutoriais"><span aria-hidden="true">?</span><b>Aprender</b></button><div class="topbar-meta"><span class="status-dot"></span><span id="storage-status">Dados locais</span><time id="today"></time></div>
     </header>
     <main id="main-content" tabindex="-1">
       <section class="page-heading"><div><p class="eyebrow">PAINEL FINANCEIRO</p><h1 id="page-title">Resumo</h1><p class="muted" id="page-subtitle">Uma leitura clara da sua situação financeira.</p></div><label class="month-picker">Período <input id="month-filter" type="month"></label></section>
       <section id="view" aria-live="polite"></section>
     </main>
     <footer><span>FINANCIAL Power <b>1.0.0</b></span><span>Processamento local · Sem conta · Sem sincronização externa</span></footer>
+  </div>
+  <div class="command-layer" id="command-layer" aria-hidden="true">
+    <button class="command-backdrop" id="nav-scrim" type="button" aria-label="Fechar menu principal"></button>
+    <section class="command-center" id="command-center" role="dialog" aria-modal="true" aria-labelledby="command-heading" aria-hidden="true">
+      <header class="command-header">
+        <div class="command-heading-group">
+          <span class="command-emblem">S</span>
+          <div><p class="command-overline">SPANTIAL · CENTRAL DE COMANDO</p><h2 id="command-heading">O que deseja fazer?</h2><p id="command-subheading">Escolha um módulo, continue de onde parou ou aprenda cada etapa.</p></div>
+        </div>
+        <button class="command-close" id="command-close" type="button" aria-label="Fechar menu principal">×</button>
+      </header>
+      <nav class="command-tabs" id="command-tabs" aria-label="Secções do menu">
+        <button type="button" class="command-tab is-active" data-command-view="modules" aria-selected="true"><span>▦</span> Módulos</button>
+        <button type="button" class="command-tab" data-command-view="tutorials" aria-selected="false"><span>✧</span> Tutoriais</button>
+        <button type="button" class="command-tab" data-command-view="recent" aria-selected="false"><span>◷</span> Recentes</button>
+      </nav>
+      <div class="command-content" id="command-content"></div>
+      <footer class="command-footer"><span><i></i> Seus dados permanecem neste dispositivo</span><span>SPANTIAL · ORGANIZAÇÃO FINANCEIRA</span></footer>
+    </section>
   </div>
   <script type="module" src="./src/app.js?v=operational-workspaces-20261216-r17"></script>
 </body>
