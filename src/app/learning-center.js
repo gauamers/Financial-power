@@ -33,7 +33,7 @@ const TOPIC_GUIDES=[
 function escapeHtml(value){
  return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }
-function fieldGuidance(field){
+export function fieldGuidance(field){
  const key=field.key??"";
  const type=field.type??"text";
  if(type==="money"||/amount|price|cost|balance|limit|target|value|income|expense|payment/i.test(key))return "Informe o montante em reais (R$), sem misturar valores de outros campos. O sistema guarda o valor em centavos para evitar erros de arredondamento.";
@@ -68,4 +68,26 @@ export function filterLearningCenter(query){
  const term=String(query||"").trim().toLocaleLowerCase("pt-BR");
  document.querySelectorAll("[data-learning-item]").forEach(item=>{item.hidden=Boolean(term)&&!item.textContent.toLocaleLowerCase("pt-BR").includes(term);});
  document.querySelectorAll("[data-learning-module]").forEach(section=>{section.hidden=Boolean(term)&&!section.querySelector("[data-learning-item]:not([hidden])");});
+}
+
+
+/* Catálogo reutilizável pelo menu e pelos percursos tutoriais interactivos. */
+export function getLearningCatalog(){
+ const moduleGuides=MODULE_GUIDES.map(([id,title,summary,method,tags])=>({
+  id,title,summary,method,tags,moduleId:id,
+  panels:(WORKSPACE_PANELS[id]??[])
+ }));
+ const topicGuides=TOPIC_GUIDES.map(([title,moduleId,body],index)=>({
+  id:"topic-"+index,title,moduleId,body,
+  summary:body,
+  panel:(WORKSPACE_PANELS[moduleId]??[])[0]??null
+ }));
+ const areaGuides=MODULES.flatMap(module=>(WORKSPACE_PANELS[module.id]??[]).map(panel=>({
+  id:module.id+"::"+panel.collection,
+  title:panel.title,
+  summary:panel.description,
+  moduleId:module.id,
+  panel
+ })));
+ return {moduleGuides,topicGuides,areaGuides};
 }
