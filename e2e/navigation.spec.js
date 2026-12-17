@@ -106,6 +106,7 @@ test("all 15 modules expose operational work areas instead of static inventory l
   const modules = await page.locator("#command-content .command-module-card[data-module]").evaluateAll(elements =>
     elements.map(element => element.dataset.module)
   );
+  await page.locator("#command-close").click();
   for (const id of modules) {
     await page.locator("#menu-toggle").click();
     await page.locator('#command-content .command-module-card[data-module="' + id + '"]').click();
