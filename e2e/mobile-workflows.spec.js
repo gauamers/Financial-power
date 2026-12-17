@@ -17,7 +17,7 @@ test("mobile navigation, meter reading and inventory batch workflows fit the vie
   expect(await overflow()).toBeTruthy();
 
   await page.locator("#menu-toggle").click();
-  await page.locator('#module-nav [data-module="commitments"]').click();
+  await page.locator('#command-content .command-module-card[data-module="commitments"]').click();
   await page.locator("[data-record-meter]").click();
   const meterDialog=page.locator("#meter-form");
   await expect(meterDialog).toBeVisible();
@@ -32,7 +32,7 @@ test("mobile navigation, meter reading and inventory batch workflows fit the vie
   await expect(page.locator("#view")).toContainText("Leituras e reconciliação de consumo");
 
   await page.locator("#menu-toggle").click();
-  await page.locator('#module-nav [data-module="shopping"]').click();
+  await page.locator('#command-content .command-module-card[data-module="shopping"]').click();
   await page.locator('[data-workspace-add="workspace.marketProducts"]').click();
   await page.locator('#workspace-form [name="name"]').fill("Arroz mobile");
   await chooseCustomSelect(page.locator("#workspace-form"), '[name="unit"]', "kg");
