@@ -24,88 +24,91 @@ const EXPECTED_MODULES = [
   "administration"
 ];
 
-test("opens the 15-module drawer and selects a module", async ({ page }) => {
-  const pageErrors = [];
-  page.on("pageerror", error => pageErrors.push(error.message));
-
+test("opens the central command menu and selects one of the 15 modules", async ({ page }) => {
+  const pageErrors=[];
+  page.on("pageerror",error=>pageErrors.push(error.message));
   await page.goto("/");
-  const drawer = page.locator("#module-drawer");
-  const trigger = page.locator("#menu-toggle");
-  const nav = page.locator("#module-nav");
-
+  const menu=page.locator("#command-center");
+  const trigger=page.locator("#menu-toggle");
   await expect(trigger).toBeVisible();
-  await expect(nav.locator("[data-module]")).toHaveCount(15);
-  await expect(drawer).toHaveJSProperty("open", false);
-
-  const actualModules = await nav.locator("[data-module]").evaluateAll(
-    elements => elements.map(element => element.getAttribute("data-module"))
-  );
-  expect(actualModules).toEqual(EXPECTED_MODULES);
-
+  await expect(trigger).toHaveAttribute("aria-expanded","false");
   await trigger.click();
-  await expect(drawer).toHaveJSProperty("open", true);
-  await expect(nav).toBeInViewport();
-
-  await expect.poll(async () => {
-    const bounds = await nav.boundingBox();
-    return bounds ? Math.abs(bounds.x) : Number.POSITIVE_INFINITY;
-  }).toBeLessThanOrEqual(1);
-
-  const drawerBounds = await nav.boundingBox();
-  expect(drawerBounds).not.toBeNull();
-
-  await nav.locator('[data-module="intelligence"]').click();
-  await expect(drawer).toHaveJSProperty("open", false);
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-hidden","false");
+  const cards=menu.locator(".command-module-card[data-module]");
+  await expect(cards).toHaveCount(15);
+  const actualModules=await cards.evaluateAll(elements=>elements.map(element=>element.getAttribute("data-module")));
+  expect(actualModules).toEqual([
+    "overview","intelligence","cashflow","occasional-income","income-work",
+    "budget","commitments","routines","calendar","financial-protection",
+    "vault","goals-projects","credit-assets","shopping","administration"
+  ]);
+  await menu.locator('.command-module-card[data-module="intelligence"]').click();
+  await expect(menu).toBeHidden();
+  await expect(trigger).toHaveAttribute("aria-expanded","false");
   await expect(page.locator("#page-title")).toHaveText("Inteligência financeira");
   await expect(page.locator("#view .workspace-area")).toBeVisible();
   await expect(page.locator("#view .workspace-card").first()).toBeVisible();
   await expect(page.locator("#view [data-workspace-add]").first()).toBeVisible();
-  await expect(page.locator("#view .distribution-panel")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
 
-test("closes by tapping outside and by Escape", async ({ page }) => {
+test("central menu closes through the close button, outside click and Escape", async ({ page }) => {
   await page.goto("/");
-  const drawer = page.locator("#module-drawer");
-  const trigger = page.locator("#menu-toggle");
-  const scrim = page.locator("#nav-scrim");
-
+  const menu=page.locator("#command-center");
+  const trigger=page.locator("#menu-toggle");
+  const backdrop=page.locator("#nav-scrim");
   await trigger.click();
-  await expect(drawer).toHaveJSProperty("open", true);
-
-  const viewport = page.viewportSize();
-  await scrim.click({
-    position: { x: viewport.width - 8, y: Math.floor(viewport.height / 2) }
-  });
-  await expect(drawer).toHaveJSProperty("open", false);
-
+  await expect(menu).toBeVisible();
+  await page.locator("#command-close").click();
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
   await trigger.click();
-  await expect(drawer).toHaveJSProperty("open", true);
+  await expect(menu).toBeVisible();
+  const viewport=page.viewportSize();
+  await backdrop.click({position:{x:viewport.width-8,y:Math.floor(viewport.height/2)}});
+  await expect(menu).toBeHidden();
+  await trigger.click();
+  await expect(menu).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(drawer).toHaveJSProperty("open", false);
+  await expect(menu).toBeHidden();
 });
 
-test("the drawer still opens from native HTML if application JavaScript is unavailable", async ({ page }) => {
-  await page.route("**/src/app.js*", route => route.abort());
+test("guided tutorial previews real fields and opens the corresponding operational area", async ({ page }) => {
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
   await page.goto("/");
-
-  const drawer = page.locator("#module-drawer");
-  const nav = page.locator("#module-nav");
-
-  await expect(nav.locator("[data-module]")).toHaveCount(15);
   await page.locator("#menu-toggle").click();
-  await expect(drawer).toHaveJSProperty("open", true);
-  await expect(nav).toBeInViewport();
+  await page.locator('[data-command-view="tutorials"]').click();
+  await page.locator('.command-tutorial-card[data-tutorial-kind="module"][data-tutorial-id="income-work"]').click();
+  const player=page.locator(".tutorial-player");
+  await expect(player).toBeVisible();
+  await expect(player).toContainText("Renda e trabalho");
+  await player.locator('[data-command-action="tutorial-next"]').click();
+  await expect(player.locator(".tutorial-demo-content")).toContainText("Propostas e contratos");
+  await expect(player.locator(".tutorial-demo-field")).toHaveCount(8);
+  await player.locator('[data-command-action="tutorial-next"]').click();
+  await expect(player.locator(".tutorial-demo-field.is-focused")).toHaveCount(1);
+  await expect(player.locator(".tutorial-demo-field.is-focused")).toContainText("Empresa ou cliente");
+  for(let index=0;index<8;index++) await player.locator('[data-command-action="tutorial-next"]').click();
+  await expect(player).toContainText("Pronto para experimentar");
+  await player.locator('[data-command-action="tutorial-launch"]').click();
+  await expect(page.locator("#page-title")).toHaveText("Renda e trabalho");
+  const target=page.locator('[data-workspace-collection="workspace.jobOffers"]');
+  await expect(target).toBeVisible();
+  await expect(target.locator("[data-workspace-add]")).toBeFocused();
+  expect(errors).toEqual([]);
 });
 
 test("all 15 modules expose operational work areas instead of static inventory lists", async ({ page }) => {
   await page.goto("/");
-  const modules = await page.locator("#module-nav [data-module]").evaluateAll(elements =>
+  await page.locator("#menu-toggle").click();
+  const modules = await page.locator("#command-content .command-module-card[data-module]").evaluateAll(elements =>
     elements.map(element => element.dataset.module)
   );
   for (const id of modules) {
     await page.locator("#menu-toggle").click();
-    await page.locator('#module-nav [data-module="' + id + '"]').click();
+    await page.locator('#command-content .command-module-card[data-module="' + id + '"]').click();
     const area = page.locator("#view [data-operational-module='" + id + "']");
     await expect(area).toBeVisible();
     expect(await area.locator(".workspace-card").count()).toBeGreaterThan(0);
@@ -117,7 +120,7 @@ test("all 15 modules expose operational work areas instead of static inventory l
 test("workspace records can be created, edited and deleted with an audit trail", async ({ page }) => {
   await page.goto("/");
   await page.locator("#menu-toggle").click();
-  await page.locator('#module-nav [data-module="intelligence"]').click();
+  await page.locator('#command-content .command-module-card[data-module="intelligence"]').click();
 
   const scenarios = page.locator('[data-workspace-collection="workspace.scenarios"]');
   await scenarios.locator('[data-workspace-add="workspace.scenarios"]').click();
@@ -147,7 +150,7 @@ test("workspace records can be created, edited and deleted with an audit trail",
 test("project expenses and asset revaluations are available as domain operations", async ({ page }) => {
   await page.goto("/");
   await page.locator("#menu-toggle").click();
-  await page.locator('#module-nav [data-module="goals-projects"]').click();
+  await page.locator('#command-content .command-module-card[data-module="goals-projects"]').click();
 
   await page.locator("[data-add-project]").click();
   await page.locator('#record-form [name="name"]').fill("Reforma da cozinha");
@@ -164,7 +167,7 @@ test("project expenses and asset revaluations are available as domain operations
   await expect(page.locator("#view")).toContainText("Consumido: R$ 75,00");
 
   await page.locator("#menu-toggle").click();
-  await page.locator('#module-nav [data-module="credit-assets"]').click();
+  await page.locator('#command-content .command-module-card[data-module="credit-assets"]').click();
   await page.locator("[data-add-asset]").click();
   await page.locator('#record-form [name="name"]').fill("Computador");
   await chooseCustomSelect(page.locator("#record-form"), '[name="kind"]', "equipment");
@@ -187,7 +190,7 @@ test("project expenses and asset revaluations are available as domain operations
 test("recurrence batch generation creates pending occurrences only once", async ({ page }) => {
  await page.goto("/");
  await page.locator("#menu-toggle").click();
- await page.locator('#module-nav [data-module="routines"]').click();
+ await page.locator('#command-content .command-module-card[data-module="routines"]').click();
  await expect(page.locator("[data-generate-due-recurrences]")).toBeVisible();
  await page.locator("#recurrence-through-date").fill("2026-12-16");
  await page.locator("[data-generate-due-recurrences]").click();
@@ -197,7 +200,7 @@ test("recurrence batch generation creates pending occurrences only once", async 
 test("shopping stock purchase writes a ledger expense and price history", async ({ page }) => {
  await page.goto("/");
  await page.locator("#menu-toggle").click();
- await page.locator('#module-nav [data-module="shopping"]').click();
+ await page.locator('#command-content .command-module-card[data-module="shopping"]').click();
  await page.locator('[data-workspace-add="workspace.marketProducts"]').click();
  await page.locator('#workspace-form [name="name"]').fill("Arroz");
  await chooseCustomSelect(page.locator("#workspace-form"), '[name="unit"]', "kg");
@@ -215,7 +218,7 @@ test("shopping stock purchase writes a ledger expense and price history", async 
 test("credit card installment plan reserves capacity and creates pending instalments", async ({ page }) => {
  await page.goto("/");
  await page.locator("#menu-toggle").click();
- await page.locator('#module-nav [data-module="credit-assets"]').click();
+ await page.locator('#command-content .command-module-card[data-module="credit-assets"]').click();
  await page.locator('[data-add="credit-assets"]').click();
  await page.locator('#record-form [name="name"]').fill("Cartão principal");
  await page.locator('#record-form [name="limit"]').fill("10000");
@@ -239,7 +242,7 @@ test("30-option checklist supports selection, persistence, editing and deletion"
   page.on("pageerror",error=>errors.push(error.message));
   await page.goto("/");
   await page.locator("#menu-toggle").click();
-  await page.locator('#module-nav [data-module="overview"]').click();
+  await page.locator('#command-content .command-module-card[data-module="overview"]').click();
   const card=page.locator('[data-workspace-collection="workspace.lifeAdminChecklist"]');
   await card.locator('[data-workspace-add="workspace.lifeAdminChecklist"]').click();
   const form=page.locator("#workspace-form");
@@ -269,7 +272,7 @@ test("30-option checklists fit the mobile viewport and remain usable", async ({ 
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
   await page.locator("#menu-toggle").click();
-  await page.locator('#module-nav [data-module="overview"]').click();
+  await page.locator('#command-content .command-module-card[data-module="overview"]').click();
   await page.locator('[data-workspace-add="workspace.lifeAdminChecklist"]').click();
   const form=page.locator("#workspace-form");
   await expect(form).toBeVisible();
@@ -288,7 +291,7 @@ test("invalid backup feedback uses a non-blocking accessible notice", async ({ p
   page.on("dialog",dialog=>{dialogs.push(dialog.type());return dialog.dismiss();});
   await page.goto("/");
   await page.locator("#menu-toggle").click();
-  await page.locator('#module-nav [data-module="administration"]').click();
+  await page.locator('#command-content .command-module-card[data-module="administration"]').click();
   await page.locator("#import-file").setInputFiles({
     name:"backup-invalido.json",
     mimeType:"application/json",
@@ -325,7 +328,7 @@ test("operational category editor uses the custom fixed catalogue and persists a
   page.on("pageerror",error=>errors.push(error.message));
   await page.goto("/");
   await page.locator("#menu-toggle").click();
-  await page.locator('#module-nav [data-module="intelligence"]').click();
+  await page.locator('#command-content .command-module-card[data-module="intelligence"]').click();
   const card=page.locator('[data-workspace-collection="workspace.analysisReviews"]');
   await card.locator('[data-workspace-add="workspace.analysisReviews"]').click();
   const form=page.locator("#workspace-form");
@@ -345,7 +348,7 @@ test("global financial profile persists and configures forecast and emergency re
   page.on("pageerror",error=>errors.push(error.message));
   await page.goto("/");
   await page.locator("#menu-toggle").click();
-  await page.locator('#module-nav [data-module="administration"]').click();
+  await page.locator('#command-content .command-module-card[data-module="administration"]').click();
   const form=page.locator("#global-profile-form");
   await chooseCustomSelect(form,'[name="employmentStatus"]',"unemployed");
   await chooseCustomSelect(form,'[name="financialMode"]',"emergency");
@@ -357,11 +360,11 @@ test("global financial profile persists and configures forecast and emergency re
   await expect(page.locator("#app-notice")).toContainText("Configuração global actualizada");
   await page.reload();
   await page.locator("#menu-toggle").click();
-  await page.locator('#module-nav [data-module="administration"]').click();
+  await page.locator('#command-content .command-module-card[data-module="administration"]').click();
   await expect(page.locator('#global-profile-form [name="discipline"]')).toHaveValue("emergency");
   await expect(page.locator('#global-profile-form [name="referenceNetIncome"]')).toHaveValue("1800.00");
   await page.locator("#menu-toggle").click();
-  await page.locator('#module-nav [data-module="intelligence"]').click();
+  await page.locator('#command-content .command-module-card[data-module="intelligence"]').click();
   await expect(page.locator("#forecast-horizon")).toHaveValue("12");
   await expect(page.locator("#forecast-scenario")).toHaveValue("conservative");
   await expect(page.locator("#forecast-income")).toHaveValue("-10");
@@ -376,7 +379,7 @@ test("global financial profile persists and configures forecast and emergency re
 test("ledger category choices follow transaction type and hide irrelevant transfer fields", async ({ page }) => {
   await page.goto("/");
   await page.locator("#menu-toggle").click();
-  await page.locator('#module-nav [data-module="cashflow"]').click();
+  await page.locator('#command-content .command-module-card[data-module="cashflow"]').click();
   await page.locator('[data-add="cashflow"]').click();
   const form=page.locator("#record-form");
   const category=form.locator('[name="categoryId"]');
