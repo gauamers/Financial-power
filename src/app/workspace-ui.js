@@ -208,13 +208,13 @@ function renderEditorField(field, record = {}) {
         (String(value) === String(option[0]) ? " selected" : "") + ">" + esc(option[1]) + "</option>").join("") +
       "</select>";
   } else if (field.type === "checkbox") {
-    control = '<input id="' + id + '" name="' + field.key + '" type="checkbox" value="true"' +
-      (value ? " checked" : "") + ">";
+    return '<label class="workspace-field workspace-field-checkbox"><input id="' + id + '" name="' + field.key + '" type="checkbox" value="true"' +
+      (value ? " checked" : "") + '><span>' + esc(field.label) + '</span></label>';
   } else if (field.type === "textarea") {
     control = '<textarea id="' + id + '" name="' + field.key + '" rows="3"' + required + ">" + esc(value) + "</textarea>";
   } else {
     const inputType = field.type === "money" ? "number" :
-      (["date","month","number"].includes(field.type) ? field.type : "text");
+      (["date","month","number","time"].includes(field.type) ? field.type : "text");
     let inputValue = value;
     if (field.type === "money") inputValue = value === "" ? "" : (Number(value) / 100).toFixed(2);
     control = '<input id="' + id + '" name="' + field.key + '" type="' + inputType + '"' +
