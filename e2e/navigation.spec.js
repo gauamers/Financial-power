@@ -508,6 +508,11 @@ test("checkbox labels stay beside their controls and preset work fields are sele
   await page.locator("#menu-toggle").click();
   await page.locator('#command-content .command-module-card[data-module="income-work"]').click();
 
+  const offers=page.locator('[data-workspace-collection="workspace.jobOffers"]');
+  await offers.locator('[data-workspace-add="workspace.jobOffers"]').click();
+  await expect(page.locator("#workspace-form .workspace-choice")).toHaveCount(11);
+  await page.locator("#workspace-close").click();
+
   const applications=page.locator('[data-workspace-collection="workspace.jobApplications"]');
   await applications.locator('[data-workspace-add="workspace.jobApplications"]').click();
   await expect(page.locator('#workspace-form select[name="channel"] option')).toHaveCount(8);
