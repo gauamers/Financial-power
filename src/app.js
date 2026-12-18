@@ -390,7 +390,7 @@ function tutorialSteps(tutorial){
  const panels=tutorial.panels??(tutorial.panel?[tutorial.panel]:[]);
  const steps=[{type:"intro",title:"Entenda o objectivo",body:tutorial.body||tutorial.summary,panel:panels[0]??null}];
  panels.forEach((panel,panelIndex)=>{
-  steps.push({type:"panel",title:"Conheça: "+panel.title,body:panel.description||"Esta secção organiza os registos desta área.",panel,panelIndex});
+  steps.push({type:"panel",title:"Conheça: "+panel.title,body:(panel.description||"Esta secção organiza os registos desta área.")+" Use «Adicionar» para criar um registo, «Editar» para corrigir um existente e «Excluir» apenas depois de conferir que ele não é mais necessário. Seleccione as opções predefinidas sempre que estiverem disponíveis.",panel,panelIndex});
   (panel.fields??[]).forEach((field,index)=>steps.push({
    type:"field",title:field.label,body:fieldGuidance(field),field,index,panel,panelIndex
   }));
@@ -534,9 +534,9 @@ function workspaceField(field,record={}){
  if(field.type==="category"||(["category","categoryId","categoryName","expenseCategory"].includes(field.key)&&!(field.type==="select"&&field.options?.length)))control='<select id="'+id+'" name="'+field.key+'"'+required+'><option value="">Seleccionar categoria</option>'+TRANSACTION_CATEGORIES.map(option=>'<option value="'+esc(option[0])+'"'+(String(value)===String(option[0])?" selected":"")+' >'+esc(option[1])+'</option>').join("")+'</select>';
  else if(field.type==="select")control='<select id="'+id+'" name="'+field.key+'"'+required+'><option value="">Seleccionar</option>'+(field.options??[]).map(o=>'<option value="'+esc(o[0])+'"'+(String(value)===String(o[0])?" selected":"")+'>'+esc(o[1])+'</option>').join("")+'</select>';
  else if(field.type==="multiselect"){const selected=new Set(Array.isArray(value)?value:[]);control='<div class="workspace-choice-list" role="group" aria-label="'+esc(field.label)+'">'+(field.options??[]).map((o,index)=>'<label class="workspace-choice" for="'+id+'-'+index+'"><input id="'+id+'-'+index+'" type="checkbox" name="'+field.key+'" value="'+esc(o[0])+'"'+(selected.has(o[0])?" checked":"")+'><span>'+esc(o[1])+'</span></label>').join("")+'</div>';}
- else if(field.type==="checkbox")control='<input id="'+id+'" name="'+field.key+'" type="checkbox" value="true"'+(value?" checked":"")+'>';
+ else if(field.type==="checkbox")return '<label class="workspace-field workspace-field-checkbox"><input id="'+id+'" name="'+field.key+'" type="checkbox" value="true"'+(value?" checked":"")+'><span>'+esc(field.label)+'</span></label>';
  else if(field.type==="textarea")control='<textarea id="'+id+'" name="'+field.key+'" rows="3"'+required+'>'+esc(value)+'</textarea>';
- else {const type=field.type==="money"?"number":(["date","month","number"].includes(field.type)?field.type:"text");const shown=field.type==="money"?(value===""?"":(Number(value)/100).toFixed(2)):value;control='<input id="'+id+'" name="'+field.key+'" type="'+type+'" value="'+esc(shown)+'"'+(field.type==="money"?' min="0" step="0.01" inputmode="decimal"':"")+(field.type==="number"?' step="any"':"")+required+'>';}
+ else {const type=field.type==="money"?"number":(["date","month","number","time"].includes(field.type)?field.type:"text");const shown=field.type==="money"?(value===""?"":(Number(value)/100).toFixed(2)):value;control='<input id="'+id+'" name="'+field.key+'" type="'+type+'" value="'+esc(shown)+'"'+(field.type==="money"?' min="0" step="0.01" inputmode="decimal"':"")+(field.type==="number"?' step="any"':"")+required+'>';}
  return field.type==="multiselect"?'<fieldset class="workspace-field workspace-multiselect"><legend>'+esc(field.label)+'</legend>'+control+'</fieldset>':'<label class="workspace-field" for="'+id+'">'+esc(field.label)+control+'</label>';
 }
 function openWorkspaceForm(collection,recordId=null){
