@@ -69,6 +69,8 @@ test("central menu closes through the close button, outside click and Escape", a
   const backdrop=page.locator("#nav-scrim");
   await trigger.click();
   await expect(menu).toBeVisible();
+  const scrimAlpha=await backdrop.evaluate(element=>Number.parseFloat(getComputedStyle(element).backgroundColor.match(/,\s*([\d.]+)\)$/)?.[1]||"0"));
+  expect(scrimAlpha).toBeGreaterThan(0.8);
   await page.locator("#command-close").click();
   await expect(menu).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -466,8 +468,11 @@ test("text size controls are adjustable and persist after reload", async ({ page
   await page.goto("/");
   const root=page.locator("html");
   await expect(root).toHaveAttribute("data-text-size","large");
+  const before=await page.locator(".page-heading h1").evaluate(element=>Number.parseFloat(getComputedStyle(element).fontSize));
   await page.locator("#text-size-up").click();
   await expect(root).toHaveAttribute("data-text-size","xlarge");
+  const after=await page.locator(".page-heading h1").evaluate(element=>Number.parseFloat(getComputedStyle(element).fontSize));
+  expect(after).toBeGreaterThan(before);
   await page.reload();
   await expect(root).toHaveAttribute("data-text-size","xlarge");
   await page.locator("#text-size-down").click();
