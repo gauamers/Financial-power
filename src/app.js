@@ -30,6 +30,32 @@ const $=(s,r=document)=>r.querySelector(s);
 const view=$("#view");
 const money=n=>formatMoney(n);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const TEXT_SIZE_KEY="spantial.readability-size.v1";
+const TEXT_SIZE_LEVELS=["normal","large","xlarge"];
+const TEXT_SIZE_LABELS={normal:"Texto padrão",large:"Texto grande",xlarge:"Texto muito grande"};
+let currentTextSize="large";
+try{
+ const saved=localStorage.getItem(TEXT_SIZE_KEY);
+ if(TEXT_SIZE_LEVELS.includes(saved))currentTextSize=saved;
+}catch{}
+function applyTextSize(level,persist=true){
+ if(!TEXT_SIZE_LEVELS.includes(level))return;
+ currentTextSize=level;
+ document.documentElement.dataset.textSize=level;
+ const label=$("#text-size-current");
+ if(label)label.textContent=TEXT_SIZE_LABELS[level];
+ const index=TEXT_SIZE_LEVELS.indexOf(level);
+ const down=$("#text-size-down"),up=$("#text-size-up");
+ if(down){down.disabled=index===0;down.setAttribute("aria-label","Diminuir tamanho do texto. Actual: "+TEXT_SIZE_LABELS[level]);}
+ if(up){up.disabled=index===TEXT_SIZE_LEVELS.length-1;up.setAttribute("aria-label","Aumentar tamanho do texto. Actual: "+TEXT_SIZE_LABELS[level]);}
+ if(persist){try{localStorage.setItem(TEXT_SIZE_KEY,level);}catch{}}
+}
+function shiftTextSize(direction){
+ const index=TEXT_SIZE_LEVELS.indexOf(currentTextSize);
+ const next=Math.max(0,Math.min(TEXT_SIZE_LEVELS.length-1,index+direction));
+ applyTextSize(TEXT_SIZE_LEVELS[next]);
+}
 let noticeTimer=null;
 function notify(message,kind="info"){
  let notice=$("#app-notice");
@@ -655,6 +681,9 @@ function renderGlobalSettings(){
 
 function render(){if(learningOpen){document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));$("#page-title").textContent="Centro de aprendizagem";$("#page-subtitle").textContent="Tutoriais gerais, guias por módulo e procedimentos financeiros.";view.innerHTML=renderLearningCenter();$("#learning-search").addEventListener("input",e=>filterLearningCenter(e.target.value));return;}document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.module===active));$("#page-title").textContent=recoveryBlocked?"Recuperação":titles[active];$("#page-subtitle").textContent=recoveryBlocked?"Os dados guardados não passaram na validação.": "Dados ligados ao mesmo livro financeiro e estado canónico.";if(recoveryBlocked){view.innerHTML=panel("Recuperação necessária",'<p>'+esc(loaded.warning)+'</p><p>Importe um backup JSON válido para desbloquear a gravação. O conteúdo original permanece no armazenamento.</p><label class="file-button">Seleccionar backup<input id="recovery-file" type="file" accept="application/json,.json"></label>');$("#recovery-file").onchange=importFile;return;}view.innerHTML=moduleContent(active)+renderWorkspace(state,active,month)+(active==="administration"?renderGlobalSettings():"");wireWorkspaceActions();$("#global-profile-form")?.addEventListener("submit",event=>{event.preventDefault();const values=Object.fromEntries(new FormData(event.currentTarget).entries());state=updateFinancialProfile(state,values);save();notify("Configuração global actualizada.");render();});view.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>openForm(b.dataset.add));view.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>openQuickAction(b.dataset.quick,b.dataset.id));view.querySelector("[data-add-asset]")?.addEventListener("click",()=>openForm("asset"));view.querySelector("[data-add-project]")?.addEventListener("click",()=>openForm("project"));$("#export")?.addEventListener("click",()=>{const url=URL.createObjectURL(exportBackup(state));const a=document.createElement("a");a.href=url;a.download="porquinho-backup.json";a.click();URL.revokeObjectURL(url);});$("#import-file")?.addEventListener("change",importFile);$("#month-filter").value=month;$("#month-filter").nextElementSibling.textContent=new Date(month+"-01T12:00:00").toLocaleDateString("pt-BR",{month:"long",year:"numeric"});}
 async function importFile(e){const file=e.target.files?.[0];if(!file)return;try{const raw=await file.text();const parsed=JSON.parse(raw);let restored;if([1,2,3,4].includes(parsed.schemaVersion))restored=restoreBackup(parsed);else{const preview=previewLegacyImport(parsed);restored=validateLegacyImport(preview);localStorage.setItem("financial-power.recovery-backup.v1",raw);saveState(restored);}state=restored;recoveryBlocked=false;save();active="administration";render();}catch(err){notify("Importação recusada: "+err.message);}}
+applyTextSize(currentTextSize,false);
+$("#text-size-down").addEventListener("click",()=>shiftTextSize(-1));
+$("#text-size-up").addEventListener("click",()=>shiftTextSize(1));
 $("#menu-toggle").addEventListener("click",openCommandCenter);
 $("#command-close").addEventListener("click",()=>closeCommandCenter(true));
 $("#nav-scrim").addEventListener("click",()=>closeCommandCenter(true));
