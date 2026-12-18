@@ -38,6 +38,7 @@ export function fieldGuidance(field){
  const type=field.type??"text";
  if(type==="money"||/amount|price|cost|balance|limit|target|value|income|expense|payment/i.test(key))return "Informe o montante em reais (R$), sem misturar valores de outros campos. O sistema guarda o valor em centavos para evitar erros de arredondamento.";
  if(type==="date")return "Escolha a data efectiva ou prevista conforme o nome do campo. Não use a data de registo como substituta do vencimento.";
+ if(type==="time")return "Seleccione o horário exacto de entrada ou saída. Registe o horário real quando estiver a conferir um turno já realizado.";
  if(type==="month")return "Seleccione o mês ao qual o planeamento ou movimento pertence.";
  if(type==="select"||type==="category"||["category","categoryId","categoryName","expenseCategory"].includes(key)){
   const options=(field.options??[]).map(option=>option[1]).filter(Boolean);
