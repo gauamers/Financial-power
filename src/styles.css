@@ -1492,3 +1492,6 @@ th,td{font-size:calc(13px * var(--spatial-text-scale))!important;line-height:1.5
  .workspace-field-checkbox{min-height:58px!important;padding:13px!important;gap:12px!important}
  .workspace-field-checkbox input[type="checkbox"]{width:25px!important;height:25px!important;flex-basis:25px!important}
 }
+
+/* Atributo hidden deve prevalecer sobre display definido por componentes. */
+[hidden]{display:none!important}
