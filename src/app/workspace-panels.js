@@ -1,4 +1,4 @@
-import { ADDITIONAL_WORKSPACE_PANELS } from "./expanded-workspace-panels.js?v=200-areas-20261216-r1";
+import { ADDITIONAL_WORKSPACE_PANELS } from "./expanded-workspace-panels.js?v=200-areas-20261218-r2";
 import { EXTENDED_WORKSPACE_PANELS } from "./extended-workspace-panels.js?v=200-areas-20261216-r1";
 
 const F = (key, label, type = "text", options = null, required = false) =>
