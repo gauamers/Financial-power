@@ -1159,7 +1159,7 @@ body.command-menu-open .command-center{transform:translateY(0) scale(1);opacity:
  --spatial-muted-strong:#c5d2e2;
  --spatial-text-scale:1.25;
 }
-html{font-size:calc((100%) * var(--spatial-text-scale));-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{font-size:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html[data-text-size="normal"]{--spatial-text-scale:1}
 html[data-text-size="large"]{--spatial-text-scale:1.25}
 html[data-text-size="xlarge"]{--spatial-text-scale:1.4}
