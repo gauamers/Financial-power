@@ -397,3 +397,85 @@ test("ledger category choices follow transaction type and hide irrelevant transf
   await expect(form.locator('[name="paymentMethod"]')).toHaveValue("");
   await expect(form.locator('[name="destinationAccountId"]').locator("xpath=ancestor::label")).toBeVisible();
 });
+
+
+test("readability remains clear across the eight main interface surfaces", async ({ page }) => {
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  const assertFont=async(selector,minSize)=>{
+    const target=page.locator(selector).first();
+    await expect(target).toBeVisible();
+    const size=await target.evaluate(element=>Number.parseFloat(getComputedStyle(element).fontSize));
+    expect(size,selector+" should be at least "+minSize+"px").toBeGreaterThanOrEqual(minSize);
+  };
+
+  // 1. Main dashboard and 2. analytical charts.
+  await assertFont(".page-heading h1",30);
+  await assertFont(".visual-dashboard-heading p",15);
+  await assertFont(".visual-kpi-strip span",13);
+
+  // 3. Command hub and 4. tutorial catalogue.
+  await page.locator("#menu-toggle").click();
+  await assertFont(".command-module-copy strong",16);
+  await assertFont(".command-module-copy small",14);
+  await page.locator('[data-command-view="tutorials"]').click();
+  await assertFont(".command-tutorial-card>small",14);
+
+  // 5. Guided tutorial and 6. simulated data-entry fields.
+  await page.locator('.command-tutorial-card[data-tutorial-kind="module"][data-tutorial-id="income-work"]').click();
+  await assertFont(".tutorial-coach>p:not(.eyebrow)",15);
+  await page.locator('[data-command-action="tutorial-next"]').click();
+  await assertFont(".tutorial-demo-field-label",14);
+  await assertFont(".tutorial-demo-input",14);
+
+  // 7. Operational module cards and 8. real data-entry form.
+  await page.locator("#command-close").click();
+  await page.locator("#menu-toggle").click();
+  await page.locator('.command-module-card[data-module="income-work"]').click();
+  await assertFont(".workspace-area-heading p",15);
+  await assertFont(".workspace-card-head p",14);
+  await page.locator("#menu-toggle").click();
+  await page.locator('.command-module-card[data-module="shopping"]').click();
+  await page.locator('[data-workspace-add="workspace.marketProducts"]').click();
+  await assertFont("#workspace-form .workspace-field",15);
+  await assertFont("#workspace-form input",16);
+
+  expect(errors).toEqual([]);
+});
+
+test("text size controls are adjustable and persist after reload", async ({ page }) => {
+  await page.goto("/");
+  const root=page.locator("html");
+  await expect(root).toHaveAttribute("data-text-size","large");
+  await page.locator("#text-size-up").click();
+  await expect(root).toHaveAttribute("data-text-size","xlarge");
+  await page.reload();
+  await expect(root).toHaveAttribute("data-text-size","xlarge");
+  await page.locator("#text-size-down").click();
+  await expect(root).toHaveAttribute("data-text-size","large");
+  await page.locator("#text-size-down").click();
+  await expect(root).toHaveAttribute("data-text-size","normal");
+  await expect(page.locator("#text-size-down")).toBeDisabled();
+  await expect(page.locator("#text-size-up")).toBeEnabled();
+});
+
+test("the reading layout fits eight common viewport sizes without horizontal overflow", async ({ page }) => {
+  const viewports=[
+    {width:320,height:568},{width:360,height:800},{width:390,height:844},{width:430,height:932},
+    {width:600,height:900},{width:768,height:1024},{width:1024,height:768},{width:1440,height:900}
+  ];
+  for(const viewport of viewports){
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const pageFits=await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth);
+    expect(pageFits,"dashboard overflows at "+viewport.width+"px").toBeTruthy();
+    await page.locator("#menu-toggle").click();
+    await expect(page.locator("#command-center")).toBeVisible();
+    const menuBounds=await page.locator("#command-center").boundingBox();
+    expect(menuBounds.width,"command menu exceeds "+viewport.width+"px").toBeLessThanOrEqual(viewport.width);
+    const menuFits=await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth);
+    expect(menuFits,"command menu overflows at "+viewport.width+"px").toBeTruthy();
+  }
+});
