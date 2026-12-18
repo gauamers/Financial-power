@@ -42,7 +42,8 @@ export function fieldGuidance(field){
  if(type==="month")return "Seleccione o mês ao qual o planeamento ou movimento pertence.";
  if(type==="select"||type==="category"||["category","categoryId","categoryName","expenseCategory"].includes(key)){
   const options=(field.options??[]).map(option=>option[1]).filter(Boolean);
-  return "Escolha a opção que melhor representa o registo. "+(options.length?"Opções disponíveis: "+options.join(", ")+". ":"")+"Se nenhuma opção corresponder, use «Outro» quando estiver disponível; não invente uma categoria semelhante.";
+  const category=["category","categoryId","categoryName","expenseCategory"].includes(key);
+  return "Escolha a opção que melhor representa o registo. "+(options.length?"Opções disponíveis: "+options.join(", ")+". ":category?"Use uma das categorias predefinidas no catálogo financeiro. ":"")+"Se nenhuma opção corresponder, use «Outro» quando estiver disponível; não invente uma categoria semelhante.";
  }
  if(type==="multiselect")return "Marque todas as opções que realmente se aplicam. Evite seleccionar possibilidades apenas porque talvez aconteçam.";
  if(type==="checkbox")return "Active apenas quando a condição estiver confirmada. Uma caixa marcada representa uma afirmação, não uma previsão.";
