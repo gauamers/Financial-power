@@ -3,7 +3,7 @@ import { MODULE_CONTENT } from "./module-content-map.js";
 import { getCardCycleStatements, analyseSeasonalSpending, inventoryExpiryReport } from "../domain/operations/reconciliation.js";
 import { calculateBalances } from "../domain/core/ledger.js";
 
-import { WORKSPACE_PANELS } from "./workspace-panels.js?v=200-areas-20261218-r2";
+import { WORKSPACE_PANELS } from "./workspace-panels.js?v=200-areas-20261218-r3";
 import { TRANSACTION_CATEGORIES } from "../domain/finance-catalog.js";
 export { WORKSPACE_PANELS };
 
@@ -182,8 +182,8 @@ function displayValue(record, field) {
   if (field.type === "category" || (["category","categoryId","categoryName","expenseCategory"].includes(field.key) && !(field.type === "select" && field.options?.length))) return TRANSACTION_CATEGORIES.find(option => option[0] === value)?.[1] ?? String(value);
   if (field.type === "checkbox") return value ? "Sim" : "Não";
   if (field.type === "multiselect" && field.options) {
-    const selected = Array.isArray(value) ? value : [];
-    return selected.map(item => field.options.find(option => option[0] === item)?.[1] ?? item).join(", ");
+    if (!Array.isArray(value)) return String(value);
+    return value.map(item => field.options.find(option => option[0] === item)?.[1] ?? item).join(", ");
   }
   if (field.type === "select" && field.options) return field.options.find(option => option[0] === value)?.[1] ?? value;
   return String(value);
