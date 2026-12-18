@@ -6,6 +6,15 @@ async function chooseCustomSelect(scope, sourceSelector, value) {
 
 import { test, expect } from "@playwright/test";
 
+async function fillCustomDate(scope, selector, isoDate) {
+  const hidden=scope.locator(selector);
+  const [year,month,day]=isoDate.split("-");
+  const display=hidden.locator("xpath=..").locator(".custom-date-display");
+  await display.fill(day+"/"+month+"/"+year);
+  await display.dispatchEvent("change");
+  await expect(hidden).toHaveValue(isoDate);
+}
+
 test("mobile navigation, meter reading and inventory batch workflows fit the viewport", async ({ page }) => {
   const errors=[];
   page.on("pageerror",error=>errors.push(error.message));
@@ -26,7 +35,7 @@ test("mobile navigation, meter reading and inventory batch workflows fit the vie
   await chooseCustomSelect(meterDialog, '[name="utility"]', "water");
   await meterDialog.locator('[name="meterId"]').fill("contador-casa");
   await meterDialog.locator('[name="readingValue"]').fill("125");
-  await meterDialog.locator('[name="readingDate"]').fill("2026-12-16");
+  await fillCustomDate(meterDialog, '[name="readingDate"]', "2026-12-16");
   await meterDialog.locator('[name="unit"]').fill("m³");
   await meterDialog.locator("button.primary-button").click();
   await expect(page.locator("#view")).toContainText("Leituras e reconciliação de consumo");
@@ -45,8 +54,8 @@ test("mobile navigation, meter reading and inventory batch workflows fit the vie
   expect(batchBounds.width).toBeLessThanOrEqual(390);
   await batchDialog.locator('[name="batchCode"]').fill("LOTE-MOBILE-01");
   await batchDialog.locator('[name="quantity"]').fill("3");
-  await batchDialog.locator('[name="receivedDate"]').fill("2026-12-16");
-  await batchDialog.locator('[name="expiryDate"]').fill("2027-12-31");
+  await fillCustomDate(batchDialog, '[name="receivedDate"]', "2026-12-16");
+  await fillCustomDate(batchDialog, '[name="expiryDate"]', "2027-12-31");
   await batchDialog.locator('[name="unitCost"]').fill("4.50");
   await chooseCustomSelect(batchDialog, '[name="accountId"]', "cash");
   await batchDialog.locator("button.primary-button").click();
