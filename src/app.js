@@ -337,7 +337,8 @@ function renderModulesView(){
 function tutorialCard(kind,item){
  const module=moduleById(item.moduleId);
  const tag=kind==="module"?"GUIA DE MÓDULO":kind==="topic"?"TUTORIAL PRÁTICO":"GUIA DE ÁREA";
- const steps=kind==="area"?(item.panel?.fields?.length||0)+3:kind==="module"?(item.panels?.[0]?.fields?.length||0)+3:(item.panel?.fields?.length||0)+3;
+ const panels=kind==="module"?(item.panels??[]):[item.panel].filter(Boolean);
+ const steps=2+panels.reduce((sum,panel)=>sum+1+(panel.fields?.length||0),0);
  return '<button type="button" class="command-tutorial-card" data-tutorial-kind="'+kind+'" data-tutorial-id="'+esc(item.id)+'" data-searchable="'+esc((item.title+" "+item.summary+" "+(module?.label||"")).toLocaleLowerCase("pt-BR"))+'">'+
   '<span class="command-tutorial-card-top"><span class="command-tutorial-symbol">'+(kind==="module"?"▦":kind==="topic"?"✧":"⌁")+'</span><span class="command-tutorial-tag">'+tag+'</span><span class="command-tutorial-arrow">↗</span></span>'+
   '<strong>'+esc(item.title)+'</strong><small>'+esc(item.summary||"Percurso guiado para compreender esta parte do sistema.")+'</small>'+
@@ -373,12 +374,12 @@ function getTutorial(kind,id){
 function createTutorial(kind,id){
  const item=getTutorial(kind,id);if(!item)return null;
  const module=moduleById(item.moduleId);
- const panel=kind==="area"?item.panel:kind==="module"?(item.panels?.[0]??null):(item.panel??null);
+ const panels=kind==="module"?(item.panels??[]):kind==="area"?[item.panel].filter(Boolean):[item.panel].filter(Boolean);
  return {
   kind,id:item.id,title:item.title,summary:item.summary||item.method||"",
   body:kind==="module"?item.method:kind==="topic"?item.body:(item.panel?.description||item.summary),
-  moduleId:item.moduleId,moduleLabel:module?.label||"SPANTIAL",panel,
-  steps:null,index:0
+  moduleId:item.moduleId,moduleLabel:module?.label||"SPANTIAL",
+  panels,panel:panels[0]??null,steps:null,index:0
  };
 }
 function startTutorial(kind,id){
@@ -386,22 +387,25 @@ function startTutorial(kind,id){
  rememberTutorial(tutorial);commandTutorial=tutorial;commandView="tutorials";renderCommandCenter();
 }
 function tutorialSteps(tutorial){
- const fields=tutorial.panel?.fields??[];
- const steps=[
-  {type:"intro",title:"Entenda o objectivo",body:tutorial.body||tutorial.summary},
-  {type:"preview",title:"Conheça a área",body:tutorial.panel?"Esta é uma representação demonstrativa de «"+tutorial.panel.title+"». Os nomes e a ordem dos campos vêm da definição operacional desta área.":"Este percurso explica a finalidade do módulo e como o utilizar."}
- ];
- fields.forEach((field,index)=>steps.push({type:"field",title:field.label,body:fieldGuidance(field),field,index}));
- steps.push({type:"finish",title:"Pronto para experimentar",body:"Agora que conhece a finalidade da área e o significado dos campos, pode abrir o módulo real. A demonstração usou apenas exemplos fictícios; nenhum dado foi gravado."});
+ const panels=tutorial.panels??(tutorial.panel?[tutorial.panel]:[]);
+ const steps=[{type:"intro",title:"Entenda o objectivo",body:tutorial.body||tutorial.summary,panel:panels[0]??null}];
+ panels.forEach((panel,panelIndex)=>{
+  steps.push({type:"panel",title:"Conheça: "+panel.title,body:panel.description||"Esta secção organiza os registos desta área.",panel,panelIndex});
+  (panel.fields??[]).forEach((field,index)=>steps.push({
+   type:"field",title:field.label,body:fieldGuidance(field),field,index,panel,panelIndex
+  }));
+ });
+ steps.push({type:"finish",title:"Aplique o que aprendeu",body:"Este percurso percorreu todas as secções e todos os campos definidos para esta área. Pode abrir o módulo real, rever cada formulário e preencher apenas o que se aplica à sua situação."});
  return steps;
 }
 function tutorialSample(field,index){
  const key=(String(field.key||"")+" "+String(field.label||"")).toLocaleLowerCase("pt-BR");
- if(field.type==="money"||/valor|preço|custo|renda|salário|saldo|limite|montante|despesa|receita/.test(key))return "R$ "+(index%2?"1.250,00":"1.850,00");
- if(field.type==="date"||/data|prazo|vencimento/.test(key))return "17/12/2026";
+ if(field.type==="money"||/amount|price|cost|balance|limit|target|value|income|expense|valor|preço|custo|renda|salário|saldo|limite|montante|despesa|receita/i.test(key))return "R$ "+(index%2?"1.250,00":"1.850,00");
+ if(field.type==="date"||/data|prazo|vencimento/.test(key))return "18/12/2026";
  if(field.type==="month"||/mês/.test(key))return "Dezembro de 2026";
+ if(field.type==="time"||/hora/.test(key))return index%2?"18:00":"08:00";
  if(field.type==="number"||/quantidade|horas|percentual|percentagem|meses|parcelas|dia/.test(key))return /hora/.test(key)?"30":"12";
- if(field.type==="checkbox")return "Activo · exemplo";
+ if(field.type==="checkbox")return "Marcado · exemplo";
  if(field.type==="multiselect")return "Opções demonstrativas";
  if(field.type==="select"||field.type==="category")return field.options?.[0]?.[1]||"Seleccionar uma opção";
  if(field.type==="textarea")return "Exemplo ilustrativo. Registe aqui o contexto, os detalhes e as observações relevantes.";
@@ -411,26 +415,32 @@ function tutorialSample(field,index){
  if(/benefício/.test(key))return "Transporte e alimentação (exemplo)";
  return "Texto demonstrativo";
 }
-function renderTutorialDemo(tutorial,focusIndex){
- const panel=tutorial.panel;
- if(!panel)return '<div class="tutorial-demo-empty"><span>✧</span><strong>Visão geral do módulo</strong><p>Este percurso apresenta princípios e decisões. Escolha um guia de área para acompanhar um formulário campo a campo.</p></div>';
+function renderTutorialDemo(tutorial,step){
+ const panel=step?.panel??tutorial.panel;
+ if(!panel)return '<div class="tutorial-demo-empty"><span>✧</span><strong>Visão geral do módulo</strong><p>Este percurso apresenta os princípios, as decisões e a estrutura do módulo.</p></div>';
  const fields=panel.fields??[];
+ const focusIndex=step?.type==="field"&&step.panel===panel?step.index:-1;
  return '<div class="tutorial-demo-window"><div class="tutorial-demo-windowbar"><span></span><span></span><span></span><small>SPANTIAL / '+esc(tutorial.moduleLabel)+'</small><b>PRÉVIA FICTÍCIA</b></div>'+
-  '<div class="tutorial-demo-content"><div class="tutorial-demo-breadcrumb">ÁREA OPERACIONAL <i>›</i> '+esc(tutorial.moduleLabel)+'</div><div class="tutorial-demo-title"><div><p class="eyebrow">FORMULÁRIO DEMONSTRATIVO</p><h3>'+esc(panel.title)+'</h3><p>'+esc(panel.description)+'</p></div><span class="tutorial-demo-plus">＋</span></div>'+
-  '<div class="tutorial-demo-fields">'+fields.map((field,index)=>'<div class="tutorial-demo-field '+(focusIndex===index?"is-focused":"")+'" data-demo-field="'+index+'"><span class="tutorial-demo-field-label">'+esc(field.label)+(field.required?'<i>Obrigatório</i>':'')+'</span><div class="tutorial-demo-input"><span>'+esc(tutorialSample(field,index))+'</span><b>'+(field.type==="select"||field.type==="category"?"⌄":field.type==="date"||field.type==="month"?"◷":field.type==="money"?"R$":"")+'</b></div>'+(focusIndex===index?'<small class="tutorial-demo-focus-label">CAMPO EM EXPLICAÇÃO</small>':'')+'</div>').join("")+'</div>'+
+  '<div class="tutorial-demo-content"><div class="tutorial-demo-breadcrumb">ÁREA OPERACIONAL <i>›</i> '+esc(tutorial.moduleLabel)+' <i>›</i> '+esc(panel.group||panel.title)+'</div><div class="tutorial-demo-title"><div><p class="eyebrow">FORMULÁRIO DEMONSTRATIVO</p><h3>'+esc(panel.title)+'</h3><p>'+esc(panel.description)+'</p></div><span class="tutorial-demo-plus">＋</span></div>'+
+  '<div class="tutorial-demo-fields">'+fields.map((field,index)=>{
+   const sample=field.type==="checkbox"
+    ?'<span class="tutorial-demo-check" aria-hidden="true">✓</span><span>Sim · exemplo</span>'
+    :'<span>'+esc(tutorialSample(field,index))+'</span><b>'+(field.type==="select"||field.type==="category"?"⌄":field.type==="date"||field.type==="month"?"◷":field.type==="time"?"◷":field.type==="money"?"R$":"")+'</b>';
+   return '<div class="tutorial-demo-field '+(focusIndex===index?"is-focused":"")+'" data-demo-field="'+index+'"><span class="tutorial-demo-field-label">'+esc(field.label)+(field.required?'<i>Obrigatório</i>':'')+'</span><div class="tutorial-demo-input '+(field.type==="checkbox"?"is-checkbox":"")+'">'+sample+'</div>'+(focusIndex===index?'<small class="tutorial-demo-focus-label">CAMPO EM EXPLICAÇÃO</small>':'')+'</div>';
+  }).join("")+'</div>'+
   '<div class="tutorial-demo-bottom"><span>Exemplo ilustrativo · não será guardado</span><span>RASCUNHO DE DEMONSTRAÇÃO</span></div></div></div>';
 }
 function renderTutorialPlayer(){
  const tutorial=commandTutorial;const steps=tutorialSteps(tutorial);const index=Math.max(0,Math.min(tutorial.index,steps.length-1));tutorial.index=index;
  const step=steps[index];const focus=step.type==="field"?step.index:-1;const progress=(index+1)/steps.length*100;
- const coachTitle=step.type==="field"?"O que preencher neste campo":step.type==="finish"?"Aplique o que aprendeu":step.type==="preview"?"Veja como a área está organizada":"Antes de começar";
+ const coachTitle=step.type==="field"?"O que preencher neste campo":step.type==="finish"?"Aplique o que aprendeu":step.type==="panel"?"Entenda esta secção":"Antes de começar";
  const sideContent=step.type==="field"?
   '<p>'+esc(step.body)+'</p><div class="tutorial-coach-example"><span>EXEMPLO FICTÍCIO</span><strong>'+esc(tutorialSample(step.field,step.index))+'</strong></div><p class="tutorial-coach-tip">O valor acima serve apenas para demonstrar o formato. Substitua-o por informação real quando estiver no módulo.</p>':
-  '<p>'+esc(step.body)+'</p>'+(step.type==="finish"?'<ul class="tutorial-finish-list"><li>Revise o significado de cada campo.</li><li>Use valores reais ou deixe o campo por preencher.</li><li>Confirme os dados antes de guardar.</li></ul>':'<div class="tutorial-coach-tip">'+(step.type==="intro"?"Este percurso acompanha uma área real do SPANTIAL. Avance para ver a interface e depois compreender cada campo.":"Os campos apresentados são os mesmos definidos para esta área no sistema. A prévia não cria registos nem altera o seu orçamento.")+'</div>');
+  '<p>'+esc(step.body)+'</p>'+(step.type==="finish"?'<ul class="tutorial-finish-list"><li>Todas as secções desta área foram percorridas.</li><li>Revise os campos e seleccione opções predefinidas sempre que existirem.</li><li>Use valores reais ou deixe o campo por preencher.</li></ul>':'<div class="tutorial-coach-tip">'+(step.type==="intro"?"O percurso cobre a área inteira: cada formulário, cada secção e cada campo. Avance para conhecer a estrutura e depois ver a explicação individual.":"Esta é uma secção operacional completa. A seguir, o tutorial explica individualmente cada campo e as opções disponíveis.")+'</div>');
  return '<div class="tutorial-player"><div class="tutorial-player-top"><button type="button" class="tutorial-back-link" data-command-action="tutorial-back">← Voltar aos tutoriais</button><span>'+esc(tutorial.moduleLabel)+' / PERCURSO GUIADO</span></div>'+
   '<div class="tutorial-progress-line"><span style="width:'+progress.toFixed(2)+'%"></span></div>'+
   '<div class="tutorial-player-heading"><div><p class="command-kicker">ETAPA '+String(index+1).padStart(2,"0")+' DE '+String(steps.length).padStart(2,"0")+'</p><h3>'+esc(tutorial.title)+'</h3><p>'+esc(tutorial.summary)+'</p></div><span class="tutorial-step-count">'+Math.round(progress)+'%</span></div>'+
-  '<div class="tutorial-player-grid"><section class="tutorial-screen-column"><div class="tutorial-screen-caption"><span><i></i> COMO APARECE NO SISTEMA</span><b>PRÉ-VISUALIZAÇÃO</b></div>'+renderTutorialDemo(tutorial,focus)+'</section>'+
+  '<div class="tutorial-player-grid"><section class="tutorial-screen-column"><div class="tutorial-screen-caption"><span><i></i> COMO APARECE NO SISTEMA</span><b>PRÉ-VISUALIZAÇÃO</b></div>'+renderTutorialDemo(tutorial,step)+'</section>'+
   '<aside class="tutorial-coach"><span class="tutorial-coach-index">GUIA '+String(index+1).padStart(2,"0")+'</span><p class="eyebrow">'+esc(coachTitle)+'</p><h4>'+esc(step.title)+'</h4>'+sideContent+
   '<div class="tutorial-coach-controls">'+(index>0?'<button type="button" class="tutorial-prev" data-command-action="tutorial-prev">Anterior</button>':'<span></span>')+
   (index<steps.length-1?'<button type="button" class="tutorial-next" data-command-action="tutorial-next">Continuar <b>→</b></button>':'<button type="button" class="tutorial-next" data-command-action="tutorial-launch">Abrir área real <b>↗</b></button>')+'</div></aside></div>'+
@@ -455,10 +465,10 @@ function renderCommandCenter(){
  const content=$("#command-content");
  if(commandTutorial){
   $("#command-heading").textContent="Aprender fazendo";
-  $("#command-subheading").textContent="Percurso interactivo com uma prévia da área e explicação campo a campo.";
+  $("#command-subheading").textContent="Percurso completo, secção a secção e campo a campo.";
   content.innerHTML=renderTutorialPlayer();
  }else{
-  const headings={modules:["O que deseja fazer?","Escolha um módulo, retome um trabalho ou explore o sistema."],tutorials:["Aprenda a utilizar o SPANTIAL","Tutoriais visuais, percursos guiados e explicações para cada área."],recent:["Continue de onde parou","Os módulos e tutoriais que abriu recentemente ficam reunidos aqui."]};
+  const headings={modules:["O que deseja fazer?","Escolha um módulo, retome um trabalho ou explore o sistema."],tutorials:["Aprenda a utilizar o SPANTIAL","Tutoriais completos: todas as secções, campos e opções de cada área."],recent:["Continue de onde parou","Os módulos e tutoriais que abriu recentemente ficam reunidos aqui."]};
   $("#command-heading").textContent=headings[commandView][0];
   $("#command-subheading").textContent=headings[commandView][1];
   content.innerHTML=commandView==="modules"?renderModulesView():commandView==="tutorials"?renderTutorialCatalog():renderRecentView();
