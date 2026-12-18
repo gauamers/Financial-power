@@ -1,4 +1,4 @@
-import { ADDITIONAL_WORKSPACE_PANELS } from "./expanded-workspace-panels.js?v=200-areas-20261218-r2";
+import { ADDITIONAL_WORKSPACE_PANELS } from "./expanded-workspace-panels.js?v=200-areas-20261218-r3";
 import { EXTENDED_WORKSPACE_PANELS } from "./extended-workspace-panels.js?v=200-areas-20261218-r2";
 
 const F = (key, label, type = "text", options = null, required = false) =>
@@ -69,7 +69,7 @@ const LEGACY_WORKSPACE_PANELS = Object.freeze({
     PANEL("Propostas e contratos", "Compare propostas por remuneração, benefícios, custos e carga horária.", "jobOffers", [
       F("company", "Empresa ou cliente", "text", null, true), F("role", "Cargo ou serviço", "text", null, true),
       F("netPayCents", "Remuneração líquida", "money", null, true), F("hoursPerWeek", "Horas por semana", "number"),
-      F("benefits", "Benefícios"), F("transportCostCents", "Custo de transporte", "money"),
+      F("benefits", "Benefícios oferecidos", "multiselect", [["meal","Vale-refeição ou alimentação"],["transport","Vale-transporte"],["health","Plano de saúde"],["dental","Plano odontológico"],["childcare","Auxílio-creche"],["commission","Comissão"],["bonus","Bónus ou participação nos resultados"],["overtime","Horas extras remuneradas"],["insurance","Seguro de vida"],["education","Auxílio-educação"],["other","Outro, detalhar abaixo"]]), F("benefitsNotes", "Outros benefícios e condições", "textarea"), F("transportCostCents", "Custo de transporte", "money"),
       F("status", "Situação", "select", [["considering","Em análise"],["accepted","Aceita"],["declined","Recusada"]]),
       F("notes", "Condições e observações", "textarea")
     ]),
