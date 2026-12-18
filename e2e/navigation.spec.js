@@ -6,6 +6,15 @@ async function chooseCustomSelect(scope, sourceSelector, value) {
 
 import { test, expect } from "@playwright/test";
 
+async function fillCustomDate(scope, selector, isoDate) {
+  const hidden=scope.locator(selector);
+  const [year,month,day]=isoDate.split("-");
+  const display=hidden.locator("xpath=..").locator(".custom-date-display");
+  await display.fill(day+"/"+month+"/"+year);
+  await display.dispatchEvent("change");
+  await expect(hidden).toHaveValue(isoDate);
+}
+
 const EXPECTED_MODULES = [
   "overview",
   "intelligence",
@@ -164,13 +173,13 @@ test("project expenses and asset revaluations are available as domain operations
   await page.locator("[data-add-project]").click();
   await page.locator('#record-form [name="name"]').fill("Reforma da cozinha");
   await page.locator('#record-form [name="budget"]').fill("500");
-  await page.locator('#record-form [name="startDate"]').fill("2026-12-01");
-  await page.locator('#record-form [name="targetDate"]').fill("2027-02-01");
+  await fillCustomDate(page.locator("#record-form"), '[name="startDate"]', "2026-12-01");
+  await fillCustomDate(page.locator("#record-form"), '[name="targetDate"]', "2027-02-01");
   await page.locator("#record-form .primary-button").click();
 
   await page.locator("[data-project-expense]").click();
   await page.locator('#project-expense-form [name="amount"]').fill("75");
-  await page.locator('#project-expense-form [name="date"]').fill("2026-12-16");
+  await fillCustomDate(page.locator("#project-expense-form"), '[name="date"]', "2026-12-16");
   await page.locator('#project-expense-form [name="description"]').fill("Materiais iniciais");
   await page.locator("#project-expense-form .primary-button").click();
   await expect(page.locator("#view")).toContainText("Consumido: R$ 75,00");
@@ -180,7 +189,7 @@ test("project expenses and asset revaluations are available as domain operations
   await page.locator("[data-add-asset]").click();
   await page.locator('#record-form [name="name"]').fill("Computador");
   await chooseCustomSelect(page.locator("#record-form"), '[name="kind"]', "equipment");
-  await page.locator('#record-form [name="acquiredAt"]').fill("2026-11-01");
+  await fillCustomDate(page.locator("#record-form"), '[name="acquiredAt"]', "2026-11-01");
   await page.locator('#record-form [name="acquisitionValue"]').fill("2500");
   await page.locator('#record-form [name="currentValue"]').fill("2500");
   await chooseCustomSelect(page.locator("#record-form"), '[name="accountId"]', "cash");
@@ -188,7 +197,7 @@ test("project expenses and asset revaluations are available as domain operations
 
   await page.locator("[data-revalue-asset]").click();
   await page.locator('#asset-revalue-form [name="value"]').fill("2200");
-  await page.locator('#asset-revalue-form [name="date"]').fill("2026-12-16");
+  await fillCustomDate(page.locator("#asset-revalue-form"), '[name="date"]', "2026-12-16");
   await page.locator("#asset-revalue-form .primary-button").click();
 
   const audit = await page.evaluate(() => JSON.parse(localStorage.getItem("financial-power.v1")).auditLog.map(entry => entry.action));
@@ -201,7 +210,7 @@ test("recurrence batch generation creates pending occurrences only once", async 
  await page.locator("#menu-toggle").click();
  await page.locator('#command-content .command-module-card[data-module="routines"]').click();
  await expect(page.locator("[data-generate-due-recurrences]")).toBeVisible();
- await page.locator("#recurrence-through-date").fill("2026-12-16");
+ await fillCustomDate(page, "#recurrence-through-date", "2026-12-16");
  await page.locator("[data-generate-due-recurrences]").click();
  await expect(page.locator("#recurrence-generation-result")).toContainText("ocorrência(s) pendente(s)");
 });
@@ -217,7 +226,7 @@ test("shopping stock purchase writes a ledger expense and price history", async 
  await page.locator("[data-stock-purchase]").click();
  await page.locator('#stock-form [name="quantity"]').fill("2");
  await page.locator('#stock-form [name="price"]').fill("5.50");
- await page.locator('#stock-form [name="date"]').fill("2026-12-16");
+ await fillCustomDate(page.locator("#stock-form"), '[name="date"]', "2026-12-16");
  await page.locator("#stock-form .primary-button").click();
  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("financial-power.v1")));
  expect(stored.transactions.some(tx => tx.stockProductId && tx.amountCents === 1100)).toBeTruthy();
@@ -239,7 +248,7 @@ test("credit card installment plan reserves capacity and creates pending instalm
  await page.locator('#installment-form [name="total"]').fill("300");
  await page.locator('#installment-form [name="count"]').fill("3");
  await page.locator('#installment-form [name="interest"]').fill("1");
- await page.locator('#installment-form [name="date"]').fill("2026-12-20");
+ await fillCustomDate(page.locator("#installment-form"), '[name="date"]', "2026-12-20");
  await page.locator('#installment-form .primary-button').click();
  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("financial-power.v1")));
  expect(stored.transactions.filter(tx => tx.installmentPlanId)).toHaveLength(3);
@@ -507,7 +516,7 @@ test("checkbox labels stay beside their controls and preset work fields are sele
 
   const payslips=page.locator('[data-workspace-collection="workspace.payslipRecords"]');
   await payslips.locator('[data-workspace-add="workspace.payslipRecords"]').click();
-  const checkbox=payslips.locator(".workspace-field-checkbox");
+  const checkbox=page.locator("#workspace-form .workspace-field-checkbox");
   await expect(checkbox).toContainText("Conferido com recibo");
   const geometry=await checkbox.evaluate(element=>{
     const input=element.querySelector("input");
