@@ -407,7 +407,7 @@ function tutorialSample(field,index){
  if(field.type==="number"||/quantidade|horas|percentual|percentagem|meses|parcelas|dia/.test(key))return /hora/.test(key)?"30":"12";
  if(field.type==="checkbox")return "Marcado · exemplo";
  if(field.type==="multiselect")return "Opções demonstrativas";
- if(field.type==="select"||field.type==="category")return field.options?.[0]?.[1]||"Seleccionar uma opção";
+ if(field.type==="select"||field.type==="category"||["category","categoryId","categoryName","expenseCategory"].includes(field.key))return field.options?.[0]?.[1]||TRANSACTION_CATEGORIES[0]?.[1]||"Categoria predefinida";
  if(field.type==="textarea")return "Exemplo ilustrativo. Registe aqui o contexto, os detalhes e as observações relevantes.";
  if(/empresa|cliente|origem|fonte/.test(key))return "Organização demonstrativa";
  if(/cargo|função|serviço|profissão/.test(key))return "Assistente administrativo";
@@ -425,7 +425,7 @@ function renderTutorialDemo(tutorial,step){
   '<div class="tutorial-demo-fields">'+fields.map((field,index)=>{
    const sample=field.type==="checkbox"
     ?'<span class="tutorial-demo-check" aria-hidden="true">✓</span><span>Sim · exemplo</span>'
-    :'<span>'+esc(tutorialSample(field,index))+'</span><b>'+(field.type==="select"||field.type==="category"?"⌄":field.type==="date"||field.type==="month"?"◷":field.type==="time"?"◷":field.type==="money"?"R$":"")+'</b>';
+    :'<span>'+esc(tutorialSample(field,index))+'</span><b>'+(field.type==="select"||field.type==="category"||["category","categoryId","categoryName","expenseCategory"].includes(field.key)?"⌄":field.type==="date"||field.type==="month"?"◷":field.type==="time"?"◷":field.type==="money"?"R$":"")+'</b>';
    return '<div class="tutorial-demo-field '+(focusIndex===index?"is-focused":"")+'" data-demo-field="'+index+'"><span class="tutorial-demo-field-label">'+esc(field.label)+(field.required?'<i>Obrigatório</i>':'')+'</span><div class="tutorial-demo-input '+(field.type==="checkbox"?"is-checkbox":"")+'">'+sample+'</div>'+(focusIndex===index?'<small class="tutorial-demo-focus-label">CAMPO EM EXPLICAÇÃO</small>':'')+'</div>';
   }).join("")+'</div>'+
   '<div class="tutorial-demo-bottom"><span>Exemplo ilustrativo · não será guardado</span><span>RASCUNHO DE DEMONSTRAÇÃO</span></div></div></div>';
@@ -531,8 +531,8 @@ function workspaceField(field,record={}){
  const required=field.required?" required":"";
  const id="workspace-field-"+field.key;
  let control="";
- if(field.type==="category"||(["category","categoryId","categoryName","expenseCategory"].includes(field.key)&&!(field.type==="select"&&field.options?.length)))control='<select id="'+id+'" name="'+field.key+'"'+required+'><option value="">Seleccionar categoria</option>'+TRANSACTION_CATEGORIES.map(option=>'<option value="'+esc(option[0])+'"'+(String(value)===String(option[0])?" selected":"")+' >'+esc(option[1])+'</option>').join("")+'</select>';
- else if(field.type==="select")control='<select id="'+id+'" name="'+field.key+'"'+required+'><option value="">Seleccionar</option>'+(field.options??[]).map(o=>'<option value="'+esc(o[0])+'"'+(String(value)===String(o[0])?" selected":"")+'>'+esc(o[1])+'</option>').join("")+'</select>';
+ if(field.type==="category"||(["category","categoryId","categoryName","expenseCategory"].includes(field.key)&&!(field.type==="select"&&field.options?.length))){const known=TRANSACTION_CATEGORIES.some(option=>String(option[0])===String(value));control='<select id="'+id+'" name="'+field.key+'"'+required+'><option value="">Seleccionar categoria</option>'+(!known&&value?'<option value="'+esc(value)+'" selected>Valor anterior: '+esc(value)+'</option>':"")+TRANSACTION_CATEGORIES.map(option=>'<option value="'+esc(option[0])+'"'+(String(value)===String(option[0])?" selected":"")+' >'+esc(option[1])+'</option>').join("")+'</select>';}
+ else if(field.type==="select"){const options=field.options??[];const known=options.some(option=>String(option[0])===String(value));control='<select id="'+id+'" name="'+field.key+'"'+required+'><option value="">Seleccionar</option>'+(!known&&value?'<option value="'+esc(value)+'" selected>Valor anterior: '+esc(value)+'</option>':"")+options.map(o=>'<option value="'+esc(o[0])+'"'+(String(value)===String(o[0])?" selected":"")+'>'+esc(o[1])+'</option>').join("")+'</select>';}
  else if(field.type==="multiselect"){const selected=new Set(Array.isArray(value)?value:[]);control='<div class="workspace-choice-list" role="group" aria-label="'+esc(field.label)+'">'+(field.options??[]).map((o,index)=>'<label class="workspace-choice" for="'+id+'-'+index+'"><input id="'+id+'-'+index+'" type="checkbox" name="'+field.key+'" value="'+esc(o[0])+'"'+(selected.has(o[0])?" checked":"")+'><span>'+esc(o[1])+'</span></label>').join("")+'</div>';}
  else if(field.type==="checkbox")return '<label class="workspace-field workspace-field-checkbox"><input id="'+id+'" name="'+field.key+'" type="checkbox" value="true"'+(value?" checked":"")+'><span>'+esc(field.label)+'</span></label>';
  else if(field.type==="textarea")control='<textarea id="'+id+'" name="'+field.key+'" rows="3"'+required+'>'+esc(value)+'</textarea>';
