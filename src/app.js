@@ -6,7 +6,7 @@ import { MODULES, assertModuleRegistry } from "./app/module-registry.js";
 import { renderLearningCenter, filterLearningCenter, getLearningCatalog, fieldGuidance } from "./app/learning-center.js?v=learning-guides-20261218-r2";
 import { EMPLOYMENT_TYPES, DISCIPLINE_MODES, TRANSACTION_CATEGORIES, EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS } from "./domain/finance-catalog.js";
 import { readFinancialProfile, updateFinancialProfile } from "./domain/financial-profile.js";
-import { renderWorkspace, getWorkspacePanel, getWorkspaceItems } from "./app/workspace-ui.js?v=workspace-visuals-20261218-r2";
+import { renderWorkspace, getWorkspacePanel, getWorkspaceItems } from "./app/workspace-ui.js?v=workspace-visuals-20261218-r3";
 import { addCreditCard, addAsset, addRecurrence, addShoppingList, addGoal, addProject, addProtectionPlan, addBudget, addIncomeSource, addIncomeForecast, addCommitment, addTransaction, acquireAsset, purchaseOnCreditCard, payCreditCard, contributeToGoal, budgetUsage, projectUsage, assetNetWorth, recordProjectExpense, revalueAsset, setCreditCardActive, recordUtilityBillPayment } from "./application/advanced-commands.js";
 import { createAccount } from "./domain/core/accounts.js";
 import { createIncomeOccurrence } from "./domain/planning/income.js";
@@ -406,7 +406,7 @@ function tutorialSample(field,index){
  if(field.type==="time"||/hora/.test(key))return index%2?"18:00":"08:00";
  if(field.type==="number"||/quantidade|horas|percentual|percentagem|meses|parcelas|dia/.test(key))return /hora/.test(key)?"30":"12";
  if(field.type==="checkbox")return "Marcado · exemplo";
- if(field.type==="multiselect")return "Opções demonstrativas";
+ if(field.type==="multiselect")return (field.options??[]).slice(0,2).map(option=>option[1]).join(" · ")||"Opções demonstrativas";
  if(field.type==="select"||field.type==="category"||["category","categoryId","categoryName","expenseCategory"].includes(field.key))return field.options?.[0]?.[1]||TRANSACTION_CATEGORIES[0]?.[1]||"Categoria predefinida";
  if(field.type==="textarea")return "Exemplo ilustrativo. Registe aqui o contexto, os detalhes e as observações relevantes.";
  if(/empresa|cliente|origem|fonte/.test(key))return "Organização demonstrativa";
@@ -527,7 +527,7 @@ function handleCommandContentClick(event){
 
 
 function workspaceField(field,record={}){
- const value=record[field.key]??(field.type==="multiselect"?[]:"");
+ const value=record[field.key]??(field.key==="benefitsNotes"&&typeof record.benefits==="string"?record.benefits:field.type==="multiselect"?[]:"");
  const required=field.required?" required":"";
  const id="workspace-field-"+field.key;
  let control="";
