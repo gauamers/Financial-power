@@ -66,7 +66,7 @@ test("central menu closes through the close button, outside click and Escape", a
   await trigger.click();
   await expect(menu).toBeVisible();
   const viewport=page.viewportSize();
-  await backdrop.click({position:{x:viewport.width-8,y:Math.floor(viewport.height/2)}});
+  await backdrop.click({position:{x:4,y:4}});
   await expect(menu).toBeHidden();
   await trigger.click();
   await expect(menu).toBeVisible();
@@ -84,14 +84,22 @@ test("guided tutorial previews real fields and opens the corresponding operation
   const player=page.locator(".tutorial-player");
   await expect(player).toBeVisible();
   await expect(player).toContainText("Renda e trabalho");
-  await player.locator('[data-command-action="tutorial-next"]').click();
-  await expect(player.locator(".tutorial-demo-content")).toContainText("Propostas e contratos");
-  await expect(player.locator(".tutorial-demo-field")).toHaveCount(9);
-  await player.locator('[data-command-action="tutorial-next"]').click();
-  await expect(player.locator(".tutorial-demo-field.is-focused")).toHaveCount(1);
-  await expect(player.locator(".tutorial-demo-field.is-focused")).toContainText("Empresa ou cliente");
-  for(let index=0;index<9;index++) await player.locator('[data-command-action="tutorial-next"]').click();
-  await expect(player).toContainText("Pronto para experimentar");
+  const coveredPanels=new Set();
+  let explainedFields=0;
+  for(let index=0;index<180;index++){
+    const sectionLabel=(await player.locator(".tutorial-coach .eyebrow").textContent())?.trim();
+    const heading=(await player.locator(".tutorial-coach h4").textContent())?.trim()||"";
+    if(sectionLabel==="Entenda esta secção") coveredPanels.add(heading.replace("Conheça: ",""));
+    if(sectionLabel==="O que preencher neste campo") explainedFields++;
+    const next=player.locator('[data-command-action="tutorial-next"]');
+    if(await next.count()===0) break;
+    await next.click();
+  }
+  await expect(player).toContainText("Aplique o que aprendeu");
+  expect(coveredPanels.size).toBeGreaterThan(10);
+  expect(explainedFields).toBeGreaterThan(60);
+  expect([...coveredPanels]).toContain("Propostas e contratos");
+  expect([...coveredPanels]).toContain("Perfil de emprego");
   await player.locator('[data-command-action="tutorial-launch"]').click();
   await expect(page.locator("#page-title")).toHaveText("Renda e trabalho");
   const target=page.locator('[data-workspace-collection="workspace.jobOffers"]');
@@ -478,4 +486,33 @@ test("the reading layout fits eight common viewport sizes without horizontal ove
     const menuFits=await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth);
     expect(menuFits,"command menu overflows at "+viewport.width+"px").toBeTruthy();
   }
+});
+
+
+test("checkbox labels stay beside their controls and preset work fields are selectable", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#menu-toggle").click();
+  await page.locator('#command-content .command-module-card[data-module="income-work"]').click();
+
+  const applications=page.locator('[data-workspace-collection="workspace.jobApplications"]');
+  await applications.locator('[data-workspace-add="workspace.jobApplications"]').click();
+  await expect(page.locator('#workspace-form select[name="channel"] option')).toHaveCount(8);
+  await page.locator("#workspace-form [data-dialog-close], #workspace-form .icon-button").first().click().catch(()=>{});
+
+  const schedules=page.locator('[data-workspace-collection="workspace.workSchedules"]');
+  await schedules.locator('[data-workspace-add="workspace.workSchedules"]').click();
+  await expect(page.locator('#workspace-form input[name="startTime"]')).toHaveAttribute("type","time");
+  await expect(page.locator('#workspace-form input[name="endTime"]')).toHaveAttribute("type","time");
+  await page.locator("#workspace-form [data-dialog-close], #workspace-form .icon-button").first().click().catch(()=>{});
+
+  const payslips=page.locator('[data-workspace-collection="workspace.payslipRecords"]');
+  await payslips.locator('[data-workspace-add="workspace.payslipRecords"]').click();
+  const checkbox=payslips.locator(".workspace-field-checkbox");
+  await expect(checkbox).toContainText("Conferido com recibo");
+  const geometry=await checkbox.evaluate(element=>{
+    const input=element.querySelector("input");
+    const label=element.querySelector("span");
+    return {inputRight:input.getBoundingClientRect().right,labelLeft:label.getBoundingClientRect().left};
+  });
+  expect(geometry.labelLeft).toBeGreaterThanOrEqual(geometry.inputRight);
 });
