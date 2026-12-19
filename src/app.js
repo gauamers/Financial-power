@@ -273,6 +273,9 @@ const TUTORIAL_RECENT_KEY="spantial.tutorial-recent.v1";
 const learningCatalog=getLearningCatalog();
 let commandView="modules";
 let commandTutorial=null;
+let backgroundLocked=false;
+let menuScrollPosition=0;
+let previousBodyStyle=null;
 let tutorialFilter="tracks";
 const MODULE_GROUPS=[
  {title:"Panorama e inteligência",description:"Leia a situação actual e explore o que pode acontecer.",ids:["overview","intelligence"]},
@@ -437,7 +440,7 @@ function renderTutorialDemo(tutorial,step){
 }
 function renderTutorialModulePage(){
  if(commandTutorial){
-  return '<section class="tutorial-module-page tutorial-module-player"><div class="tutorial-module-backbar"><button type="button" class="tutorial-module-back" data-learning-action="catalog">← Voltar ao catálogo</button><span>ÁREA RESERVADA · APRENDIZAGEM</span></div>'+renderTutorialPlayer()+'</section>';
+  return '<section class="tutorial-module-page tutorial-module-player">'+renderTutorialPlayer()+'</section>';
  }
  return '<section class="tutorial-module-page"><header class="tutorial-module-heading"><div><p class="eyebrow">MÓDULO RESERVADO</p><h2>Centro de aprendizagem</h2><p>Escolha o tipo de tutorial, encontre uma área ou procure uma tarefa específica. O conteúdo e as demonstrações ficam nesta página, fora do menu principal.</p></div><button type="button" class="secondary-button" data-learning-action="dashboard">← Voltar ao painel</button></header>'+
   renderTutorialCatalog()+'</section>';
