@@ -91,16 +91,64 @@ test("central menu closes through the close button, outside click and Escape", a
   await expect(menu).toBeHidden();
 });
 
-test("guided tutorial previews real fields and opens the corresponding operational area", async ({ page }) => {
+test("the command menu locks background interaction and preserves the page scroll position", async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  await page.evaluate(()=>window.scrollTo(0,Math.max(0,document.documentElement.scrollHeight-window.innerHeight)));
+  const originalScroll=await page.evaluate(()=>window.scrollY);
+  await page.locator("#menu-toggle").click();
+  const locked=await page.evaluate(()=>({
+    inert:document.querySelector(".app-shell").inert,
+    ariaHidden:document.querySelector(".app-shell").getAttribute("aria-hidden"),
+    bodyPosition:getComputedStyle(document.body).position,
+    bodyTop:document.body.style.top
+  }));
+  expect(locked.inert).toBeTruthy();
+  expect(locked.ariaHidden).toBe("true");
+  expect(locked.bodyPosition).toBe("fixed");
+  expect(locked.bodyTop).toBe("-"+originalScroll+"px");
+  await page.mouse.move(385,800);
+  await page.mouse.wheel(0,1000);
+  await expect(page.locator("#command-center")).toBeVisible();
+  expect(await page.evaluate(()=>document.body.style.top)).toBe(locked.bodyTop);
+  await page.locator("#command-close").click();
+  expect(await page.evaluate(()=>document.querySelector(".app-shell").inert)).toBeFalsy();
+  expect(await page.evaluate(()=>window.scrollY)).toBe(originalScroll);
+});
+
+test("all 15 module shortcuts fit inside the static command menu without internal scrolling", async ({ page }) => {
+  for(const viewport of [{width:320,height:568},{width:390,height:844},{width:768,height:1024}]){
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await page.locator("#menu-toggle").click();
+    const content=page.locator("#command-content");
+    await expect(content.locator(".command-module-card[data-module]")).toHaveCount(15);
+    const dimensions=await content.evaluate(element=>({clientHeight:element.clientHeight,scrollHeight:element.scrollHeight,overflow:getComputedStyle(element).overflowY}));
+    expect(dimensions.overflow).toBe("hidden");
+    expect(dimensions.scrollHeight).toBeLessThanOrEqual(dimensions.clientHeight+2);
+    await page.locator("#command-close").click();
+  }
+});
+
+test("tutorials open in a separate private learning module, not inside the menu", async ({ page }) => {
   const errors=[];
   page.on("pageerror",error=>errors.push(error.message));
   await page.goto("/");
+  const menu=page.locator("#command-center");
   await page.locator("#menu-toggle").click();
+  await expect(menu.locator(".command-module-card[data-module]")).toHaveCount(15);
   await page.locator('[data-command-view="tutorials"]').click();
-  await page.locator('.command-tutorial-card[data-tutorial-kind="module"][data-tutorial-id="income-work"]').click();
-  const player=page.locator(".tutorial-player");
+  await expect(menu).toBeHidden();
+  await expect(page.locator("#page-title")).toHaveText("Centro de aprendizagem");
+  await expect(page.locator("#view .tutorial-module-page")).toBeVisible();
+  await expect(page.locator("#view .command-tutorial-grid")).toBeVisible();
+  await expect(page.locator("#command-center .command-tutorial-card")).toHaveCount(0);
+
+  await page.locator('#view .command-tutorial-card[data-tutorial-kind="module"][data-tutorial-id="income-work"]').click();
+  const player=page.locator("#view .tutorial-player");
   await expect(player).toBeVisible();
   await expect(player).toContainText("Renda e trabalho");
+  await expect(menu).toBeHidden();
   const coveredPanels=new Set();
   let explainedFields=0;
   for(let index=0;index<180;index++){
