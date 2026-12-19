@@ -1669,3 +1669,28 @@ body.command-menu-open .app-shell{
  .tutorial-module-heading p:not(.eyebrow){font-size:calc(14px * var(--spatial-text-scale))}
  .tutorial-module-backbar{align-items:flex-start;flex-direction:column}
 }
+
+/* Identidade visual limpa: remover órbitas decorativas e marcas semelhantes a avatares. */
+.preview-orbit,
+.command-tutorial-orbit {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.preview-orbit::before,
+.preview-orbit::after,
+.command-tutorial-orbit::before,
+.command-tutorial-orbit::after {
+  content: none !important;
+  display: none !important;
+}
+.preview-orbit i,
+.command-tutorial-orbit i,
+.command-tutorial-orbit b {
+  display: none !important;
+}
+.command-emblem,
+.module-panel-mark,
+.brand-mark {
+  display: none !important;
+}
