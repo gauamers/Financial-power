@@ -358,7 +358,7 @@ function renderTutorialCatalog(){
   ...learningCatalog.areaGuides.map(item=>tutorialCard("area",item))
  ];
  const count=tutorialFilter==="tracks"?learningCatalog.moduleGuides.length:tutorialFilter==="topics"?learningCatalog.topicGuides.length:tutorialFilter==="areas"?learningCatalog.areaGuides.length:learningCatalog.moduleGuides.length+learningCatalog.topicGuides.length+learningCatalog.areaGuides.length;
- return '<section class="command-tutorial-hero"><div><p class="command-kicker">APRENDER FAZENDO</p><h3>Não fique só a ler instruções.</h3><p>Veja uma prévia semelhante à área real, percorra os campos e entenda o que preencher. Os exemplos são fictícios e nunca são guardados.</p></div><div class="command-tutorial-orbit"><span>✦</span><i></i><b></b></div></section>'+
+ return '<section class="command-tutorial-hero"><div><p class="command-kicker">APRENDER FAZENDO</p><h3>Não fique só a ler instruções.</h3><p>Veja uma prévia semelhante à área real, percorra os campos e entenda o que preencher. Os exemplos são fictícios e nunca são guardados.</p></div></section>'+
   '<div class="command-tutorial-toolbar"><div class="command-tutorial-filters">'+
    '<button type="button" data-tutorial-filter="tracks" class="'+(tutorialFilter==="tracks"?"is-active":"")+'">Por módulo</button>'+
    '<button type="button" data-tutorial-filter="topics" class="'+(tutorialFilter==="topics"?"is-active":"")+'">Situações práticas</button>'+
