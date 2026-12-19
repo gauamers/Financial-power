@@ -3,7 +3,7 @@ import { calculateBalances, summarize } from "./domain/core/ledger.js";
 import { loadState, saveState, exportBackup, restoreBackup, diagnoseState } from "./infrastructure/storage.js";
 import { createEmptyState, appendAudit } from "./domain/core/financial-state.js";
 import { MODULES, assertModuleRegistry } from "./app/module-registry.js";
-import { renderLearningCenter, filterLearningCenter, getLearningCatalog, fieldGuidance } from "./app/learning-center.js?v=learning-guides-20261218-r2";
+import { getLearningCatalog, fieldGuidance } from "./app/learning-center.js?v=learning-guides-20261218-r2";
 import { EMPLOYMENT_TYPES, DISCIPLINE_MODES, TRANSACTION_CATEGORIES, EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS } from "./domain/finance-catalog.js";
 import { readFinancialProfile, updateFinancialProfile } from "./domain/financial-profile.js";
 import { renderWorkspace, getWorkspacePanel, getWorkspaceItems } from "./app/workspace-ui.js?v=workspace-visuals-20261218-r3";
@@ -315,24 +315,24 @@ function rememberTutorial(tutorial){
  }catch{}
 }
 function moduleById(id){return MODULES.find(module=>module.id===id);}
-function renderModuleCard(module){
+function moduleGroupName(id){
+ return MODULE_GROUPS.find(group=>group.ids.includes(id))?.title||"Módulo";
+}
+function renderCompactModuleCard(module){
  const index=MODULES.findIndex(item=>item.id===module.id);
  const usage=readModuleUsage();
  const visits=Number(usage[module.id]||0);
- return '<button type="button" class="command-module-card" data-module="'+esc(module.id)+'" data-searchable="'+esc((module.label+" "+(MODULE_DESCRIPTIONS[module.id]||"")).toLocaleLowerCase("pt-BR"))+'">'+
-  '<span class="command-module-icon">'+navIcons[index]+'</span><span class="command-module-copy"><strong>'+esc(module.label)+'</strong><small>'+esc(MODULE_DESCRIPTIONS[module.id]||"Área de organização financeira.")+'</small></span>'+
-  (visits>=3?'<span class="command-module-frequent" title="'+visits+' utilizações">Frequente</span>':'')+'<span class="command-module-arrow">↗</span></button>';
+ return '<button type="button" class="command-module-card command-module-card-compact" data-module="'+esc(module.id)+'" aria-label="'+esc(module.label+" · "+moduleGroupName(module.id))+'">'+
+  '<span class="command-module-icon">'+navIcons[index]+'</span><span class="command-module-copy"><strong>'+esc(module.label)+'</strong><small>'+esc(moduleGroupName(module.id))+'</small></span>'+
+  (visits>=3?'<span class="command-module-frequent" title="'+visits+' utilizações">★</span>':'')+'<span class="command-module-arrow" aria-hidden="true">↗</span></button>';
 }
+function renderModuleCard(module){return renderCompactModuleCard(module);}
 function renderModulesView(){
- const groups=MODULE_GROUPS.map(group=>{
-  const usage=readModuleUsage();
-  const modules=group.ids.map(moduleById).filter(Boolean).sort((a,b)=>Number(usage[b.id]||0)-Number(usage[a.id]||0)||MODULES.indexOf(a)-MODULES.indexOf(b));
-  return '<section class="command-module-group"><header><div><h3>'+esc(group.title)+'</h3><p>'+esc(group.description)+'</p></div><span>'+String(modules.length).padStart(2,"0")+'</span></header><div class="command-module-grid">'+modules.map(renderModuleCard).join("")+'</div></section>';
- }).join("");
- const recent=readStoredArray(MODULE_RECENT_KEY).map(item=>moduleById(item.id)).filter(Boolean).slice(0,4);
- return '<section class="command-welcome"><div><p class="command-kicker">AMBIENTE DE TRABALHO</p><h3>Escolha onde deseja continuar.</h3><p>Os módulos estão agrupados por finalidade. O menu não altera o seu registo financeiro.</p></div><div class="command-welcome-art"><span>SP</span><i></i><b></b><em></em></div></section>'+
-  (recent.length?'<section class="command-recent-strip"><div class="command-section-title"><span>RETOMAR</span><small>Visitados recentemente</small></div><div class="command-recent-chips">'+recent.map(module=>'<button type="button" data-module="'+esc(module.id)+'"><span>'+navIcons[MODULES.indexOf(module)]+'</span>'+esc(module.label)+'</button>').join("")+'</div></section>':"")+
-  '<div class="command-section-title command-groups-title"><span>EXPLORAR MÓDULOS</span><small>15 áreas · 5 grupos</small></div>'+groups;
+ const usage=readModuleUsage();
+ const modules=MODULE_GROUPS.flatMap(group=>group.ids.map(moduleById).filter(Boolean)
+  .sort((a,b)=>Number(usage[b.id]||0)-Number(usage[a.id]||0)||MODULES.indexOf(a)-MODULES.indexOf(b)));
+ return '<section class="command-menu-home"><div class="command-menu-index-label"><span>15 MÓDULOS</span><span>5 CATEGORIAS</span></div>'+
+  '<div class="command-module-grid command-module-grid-compact">'+modules.map(renderCompactModuleCard).join("")+'</div></section>';
 }
 function tutorialCard(kind,item){
  const module=moduleById(item.moduleId);
@@ -384,7 +384,12 @@ function createTutorial(kind,id){
 }
 function startTutorial(kind,id){
  const tutorial=createTutorial(kind,id);if(!tutorial)return;
- rememberTutorial(tutorial);commandTutorial=tutorial;commandView="tutorials";renderCommandCenter();
+ rememberTutorial(tutorial);
+ commandTutorial=tutorial;
+ learningOpen=true;
+ closeCommandCenter(false);
+ render();
+ $("#main-content").focus({preventScroll:true});
 }
 function tutorialSteps(tutorial){
  const panels=tutorial.panels??(tutorial.panel?[tutorial.panel]:[]);
@@ -430,6 +435,13 @@ function renderTutorialDemo(tutorial,step){
   }).join("")+'</div>'+
   '<div class="tutorial-demo-bottom"><span>Exemplo ilustrativo · não será guardado</span><span>RASCUNHO DE DEMONSTRAÇÃO</span></div></div></div>';
 }
+function renderTutorialModulePage(){
+ if(commandTutorial){
+  return '<section class="tutorial-module-page tutorial-module-player"><div class="tutorial-module-backbar"><button type="button" class="tutorial-module-back" data-learning-action="catalog">← Voltar ao catálogo</button><span>ÁREA RESERVADA · APRENDIZAGEM</span></div>'+renderTutorialPlayer()+'</section>';
+ }
+ return '<section class="tutorial-module-page"><header class="tutorial-module-heading"><div><p class="eyebrow">MÓDULO RESERVADO</p><h2>Centro de aprendizagem</h2><p>Escolha o tipo de tutorial, encontre uma área ou procure uma tarefa específica. O conteúdo e as demonstrações ficam nesta página, fora do menu principal.</p></div><button type="button" class="secondary-button" data-learning-action="dashboard">← Voltar ao painel</button></header>'+
+  renderTutorialCatalog()+'</section>';
+}
 function renderTutorialPlayer(){
  const tutorial=commandTutorial;const steps=tutorialSteps(tutorial);const index=Math.max(0,Math.min(tutorial.index,steps.length-1));tutorial.index=index;
  const step=steps[index];const focus=step.type==="field"?step.index:-1;const progress=(index+1)/steps.length*100;
@@ -447,48 +459,90 @@ function renderTutorialPlayer(){
   '<div class="tutorial-disclaimer"><span>ⓘ</span> Os dados apresentados são hipotéticos. Nada será adicionado, editado ou guardado durante este tutorial.</div></div>';
 }
 function renderRecentView(){
- const recentModules=readStoredArray(MODULE_RECENT_KEY).map(item=>moduleById(item.id)).filter(Boolean);
- const recentTutorials=readStoredArray(TUTORIAL_RECENT_KEY);
- const moduleCards=recentModules.length?recentModules.map(renderModuleCard).join(""):'<p class="command-empty">Os módulos visitados aparecerão aqui à medida que utiliza o SPANTIAL.</p>';
- const tutorialCards=recentTutorials.length?recentTutorials.map(item=>'<button type="button" class="command-recent-tutorial" data-tutorial-kind="'+esc(item.kind)+'" data-tutorial-id="'+esc(item.id)+'"><span>✧</span><div><strong>'+esc(item.title)+'</strong><small>'+esc(moduleById(item.moduleId)?.label||"Tutorial guiado")+'</small></div><b>↗</b></button>').join(""):'<p class="command-empty">Os tutoriais iniciados ficarão disponíveis neste espaço.</p>';
- return '<section class="command-recent-view"><div class="command-section-title"><span>MÓDULOS RECENTES</span><small>Continue a trabalhar</small></div><div class="command-module-grid">'+moduleCards+'</div><div class="command-section-title command-recent-heading"><span>TUTORIAIS RETOMÁVEIS</span><small>Continue a aprender</small></div><div class="command-recent-tutorial-list">'+tutorialCards+'</div></section>';
+ const recentModules=readStoredArray(MODULE_RECENT_KEY).map(item=>moduleById(item.id)).filter(Boolean).slice(0,4);
+ const recentTutorials=readStoredArray(TUTORIAL_RECENT_KEY).slice(0,3);
+ const moduleCards=recentModules.length?recentModules.map(renderCompactModuleCard).join(""):'<p class="command-empty">Os módulos visitados aparecerão aqui.</p>';
+ const tutorialCards=recentTutorials.length?recentTutorials.map(item=>'<button type="button" class="command-recent-tutorial" data-tutorial-kind="'+esc(item.kind)+'" data-tutorial-id="'+esc(item.id)+'"><span>✧</span><div><strong>'+esc(item.title)+'</strong><small>'+esc(moduleById(item.moduleId)?.label||"Tutorial guiado")+'</small></div><b>↗</b></button>').join(""):'<p class="command-empty">Os tutoriais iniciados aparecerão aqui.</p>';
+ return '<section class="command-recent-view"><div class="command-section-title"><span>MÓDULOS RECENTES</span><small>Até 4 atalhos</small></div><div class="command-module-grid command-module-grid-compact command-recent-grid">'+moduleCards+'</div>'+
+  '<div class="command-section-title command-recent-heading"><span>TUTORIAIS RETOMÁVEIS</span><small>Até 3 atalhos</small></div><div class="command-recent-tutorial-list">'+tutorialCards+'</div></section>';
 }
 function renderCommandCenter(){
  const layer=$("#command-layer");if(!layer)return;
- $("#command-center").setAttribute("aria-hidden",String(!document.body.classList.contains("command-menu-open")));
+ $("#command-center").setAttribute("aria-hidden","false");
  const tabs=$("#command-tabs");
- tabs.hidden=Boolean(commandTutorial);
+ tabs.hidden=false;
  tabs.querySelectorAll("[data-command-view]").forEach(button=>{
   const selected=button.dataset.commandView===commandView;
-  button.classList.toggle("is-active",selected);button.setAttribute("aria-selected",String(selected));
+  button.classList.toggle("is-active",selected);
+  button.setAttribute("aria-selected",String(selected));
  });
- const content=$("#command-content");
- if(commandTutorial){
-  $("#command-heading").textContent="Aprender fazendo";
-  $("#command-subheading").textContent="Percurso completo, secção a secção e campo a campo.";
-  content.innerHTML=renderTutorialPlayer();
- }else{
-  const headings={modules:["O que deseja fazer?","Escolha um módulo, retome um trabalho ou explore o sistema."],tutorials:["Aprenda a utilizar o SPANTIAL","Tutoriais completos: todas as secções, campos e opções de cada área."],recent:["Continue de onde parou","Os módulos e tutoriais que abriu recentemente ficam reunidos aqui."]};
-  $("#command-heading").textContent=headings[commandView][0];
-  $("#command-subheading").textContent=headings[commandView][1];
-  content.innerHTML=commandView==="modules"?renderModulesView():commandView==="tutorials"?renderTutorialCatalog():renderRecentView();
- }
+ const headings={modules:["O que deseja fazer?","Escolha um dos 15 módulos disponíveis."],recent:["Continue de onde parou","Retome um módulo ou tutorial iniciado anteriormente."]};
+ $("#command-heading").textContent=headings[commandView]?.[0]||headings.modules[0];
+ $("#command-subheading").textContent=headings[commandView]?.[1]||headings.modules[1];
+ $("#command-content").innerHTML=commandView==="recent"?renderRecentView():renderModulesView();
 }
-function setCommandView(name){commandTutorial=null;commandView=name;renderCommandCenter();}
+function lockCommandBackground(){
+ if(backgroundLocked)return;
+ backgroundLocked=true;
+ menuScrollPosition=window.scrollY||document.documentElement.scrollTop||0;
+ previousBodyStyle=document.body.getAttribute("style");
+ const shell=$(".app-shell");
+ if(shell){shell.inert=true;shell.setAttribute("aria-hidden","true");}
+ document.documentElement.classList.add("command-scroll-locked");
+ document.body.style.position="fixed";
+ document.body.style.top="-"+menuScrollPosition+"px";
+ document.body.style.left="0";
+ document.body.style.right="0";
+ document.body.style.width="100%";
+ document.body.style.overflow="hidden";
+}
+function unlockCommandBackground(){
+ if(!backgroundLocked)return;
+ const restoreY=menuScrollPosition;
+ const shell=$(".app-shell");
+ if(shell){shell.inert=false;shell.removeAttribute("aria-hidden");}
+ document.documentElement.classList.remove("command-scroll-locked");
+ if(previousBodyStyle===null)document.body.removeAttribute("style");
+ else document.body.setAttribute("style",previousBodyStyle);
+ backgroundLocked=false;
+ previousBodyStyle=null;
+ window.scrollTo(0,restoreY);
+}
+function openTutorialModule(){
+ commandTutorial=null;
+ learningOpen=true;
+ tutorialFilter="tracks";
+ closeCommandCenter(false);
+ render();
+ $("#main-content").focus({preventScroll:true});
+}
+function setCommandView(name){
+ if(name==="tutorials"){openTutorialModule();return;}
+ commandTutorial=null;
+ commandView=name==="recent"?"recent":"modules";
+ renderCommandCenter();
+}
 function openCommandCenter(){
  if(document.body.classList.contains("command-menu-open"))return;
- commandTutorial=null;commandView="modules";document.body.classList.add("command-menu-open");
- $("#command-layer").setAttribute("aria-hidden","false");$("#command-center").setAttribute("aria-hidden","false");
- $("#menu-toggle").setAttribute("aria-expanded","true");renderCommandCenter();
+ commandTutorial=null;commandView="modules";
+ lockCommandBackground();
+ document.body.classList.add("command-menu-open");
+ $("#command-layer").setAttribute("aria-hidden","false");
+ $("#command-center").setAttribute("aria-hidden","false");
+ $("#menu-toggle").setAttribute("aria-expanded","true");
+ renderCommandCenter();
  $("#command-close").focus({preventScroll:true});
 }
 function closeCommandCenter(returnFocus=true){
  if(!document.body.classList.contains("command-menu-open"))return;
- document.body.classList.remove("command-menu-open");$("#command-layer").setAttribute("aria-hidden","true");
- $("#command-center").setAttribute("aria-hidden","true");$("#menu-toggle").setAttribute("aria-expanded","false");
+ document.body.classList.remove("command-menu-open");
+ $("#command-layer").setAttribute("aria-hidden","true");
+ $("#command-center").setAttribute("aria-hidden","true");
+ $("#menu-toggle").setAttribute("aria-expanded","false");
+ unlockCommandBackground();
  if(returnFocus)$("#menu-toggle").focus({preventScroll:true});
 }
-function launchTutorialModule(){
+function launchTutorialModule(){function launchTutorialModule(){
  if(!commandTutorial)return;
  const tutorial=commandTutorial;const moduleId=tutorial.moduleId;const collection=tutorial.panel?.collection;
  active=moduleId||"overview";learningOpen=false;registerModuleVisit(active);closeCommandCenter(false);commandTutorial=null;render();
@@ -511,18 +565,38 @@ function filterTutorialCards(query){
  });
  const empty=$("#command-tutorial-empty");if(empty)empty.hidden=visible!==0;
 }
+function handleTutorialAction(action){
+ if(action==="tutorial-back"){commandTutorial=null;render();return;}
+ if(action==="tutorial-prev"&&commandTutorial){commandTutorial.index=Math.max(0,commandTutorial.index-1);render();return;}
+ if(action==="tutorial-next"&&commandTutorial){commandTutorial.index=Math.min(tutorialSteps(commandTutorial).length-1,commandTutorial.index+1);render();return;}
+ if(action==="tutorial-launch")launchTutorialModule();
+}
 function handleCommandContentClick(event){
  const moduleButton=event.target.closest("[data-module]");
- if(moduleButton){active=moduleButton.dataset.module;learningOpen=false;registerModuleVisit(active);closeCommandCenter();render();return;}
- const filterButton=event.target.closest("[data-tutorial-filter]");
- if(filterButton){tutorialFilter=filterButton.dataset.tutorialFilter;renderCommandCenter();return;}
+ if(moduleButton){
+  const moduleId=moduleButton.dataset.module;
+  if(!moduleById(moduleId))return;
+  active=moduleId;learningOpen=false;commandTutorial=null;
+  registerModuleVisit(active);closeCommandCenter();render();return;
+ }
  const tutorialButton=event.target.closest("[data-tutorial-kind]");
  if(tutorialButton){startTutorial(tutorialButton.dataset.tutorialKind,tutorialButton.dataset.tutorialId);return;}
  const action=event.target.closest("[data-command-action]")?.dataset.commandAction;
- if(action==="tutorial-back"){commandTutorial=null;renderCommandCenter();}
- if(action==="tutorial-prev"&&commandTutorial){commandTutorial.index=Math.max(0,commandTutorial.index-1);renderCommandCenter();}
- if(action==="tutorial-next"&&commandTutorial){commandTutorial.index=Math.min(tutorialSteps(commandTutorial).length-1,commandTutorial.index+1);renderCommandCenter();}
- if(action==="tutorial-launch")launchTutorialModule();
+ if(action)handleTutorialAction(action);
+}
+function handleLearningModuleClick(event){
+ const leave=event.target.closest("[data-learning-action]")?.dataset.learningAction;
+ if(leave==="dashboard"){learningOpen=false;commandTutorial=null;render();$("#main-content").focus({preventScroll:true});return;}
+ if(leave==="catalog"){commandTutorial=null;render();return;}
+ const filter=event.target.closest("[data-tutorial-filter]");
+ if(filter){tutorialFilter=filter.dataset.tutorialFilter;render();return;}
+ const card=event.target.closest("[data-tutorial-kind]");
+ if(card){startTutorial(card.dataset.tutorialKind,card.dataset.tutorialId);return;}
+ const action=event.target.closest("[data-command-action]")?.dataset.commandAction;
+ if(action)handleTutorialAction(action);
+}
+function handleLearningModuleInput(event){
+ if(event.target.id==="command-tutorial-search")filterTutorialCards(event.target.value);
 }
 
 
@@ -689,7 +763,36 @@ function renderGlobalSettings(){
  return '<section class="global-settings"><header><p class="eyebrow">PERFIL FINANCEIRO GLOBAL</p><h2>Configuração central</h2><p>Estas premissas alimentam previsões, limites, alertas e planeamento nos restantes módulos. Altere-as quando a sua situação mudar.</p></header><form id="global-profile-form" class="global-settings-grid"><label>Situação actual<select name="employmentStatus">'+options([["employed","Empregado"],["self-employed","Trabalhador por conta própria"],["unemployed","Desempregado"],["student","Estudante"],["retired","Aposentado"],["mixed","Mais de uma situação"],["unknown","Ainda não definida"]],"employmentStatus")+'</select></label><label>Tipo de trabalho principal<select name="employmentType">'+options(EMPLOYMENT_TYPES,"employmentType")+'</select></label><label>Periodicidade de rendimento<select name="incomeFrequency">'+options([["weekly","Semanal"],["biweekly","Quinzenal"],["monthly","Mensal"],["variable","Variável"],["irregular","Irregular"]],"incomeFrequency")+'</select></label><label>Rendimento líquido mensal de referência (R$)<input name="referenceNetIncome" type="number" min="0" step="0.01" inputmode="decimal" value="'+(settings.referenceNetIncomeCents==null?"":(Number(settings.referenceNetIncomeCents)/100).toFixed(2))+'" placeholder="0,00"></label><label>Estabilidade do rendimento<select name="incomeStability">'+options([["stable","Estável"],["variable","Variável"],["seasonal","Sazonal"],["uncertain","Incerta"],["none","Sem rendimento actualmente"]],"incomeStability")+'</select></label><label>Pessoas sustentadas pelo orçamento<select name="householdSize">'+options(Array.from({length:10},(_,i)=>[String(i+1),String(i+1)+(i===0?" pessoa":" pessoas")]),"householdSize")+'</select></label><label>Disciplina financeira<select name="discipline">'+options(DISCIPLINE_MODES,"discipline")+'</select></label><label>Modo de situação financeira<select name="financialMode">'+options([["normal","Normal"],["tight","Orçamento apertado"],["recovery","Recuperação de dívidas"],["emergency","Emergência / contenção"],["transition","Transição de trabalho ou renda"]],"financialMode")+'</select></label><label>Horizonte das previsões<select name="forecastMonths">'+options([["3","3 meses"],["6","6 meses"],["12","12 meses"],["18","18 meses"],["24","24 meses"]],"forecastMonths")+'</select></label><label>Meta inicial de reserva<select name="emergencyMonths">'+options([["1","1 mês"],["2","2 meses"],["3","3 meses"],["6","6 meses"],["9","9 meses"],["12","12 meses"]],"emergencyMonths")+'</select></label><div class="global-settings-actions"><p>Não precisa preencher tudo imediatamente. Valores desconhecidos devem permanecer indefinidos, não estimados pelo sistema.</p><button class="primary-button" type="submit">Guardar configuração global</button></div></form></section>';
 }
 
-function render(){if(learningOpen){document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));$("#page-title").textContent="Centro de aprendizagem";$("#page-subtitle").textContent="Tutoriais gerais, guias por módulo e procedimentos financeiros.";view.innerHTML=renderLearningCenter();$("#learning-search").addEventListener("input",e=>filterLearningCenter(e.target.value));return;}document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.module===active));$("#page-title").textContent=recoveryBlocked?"Recuperação":titles[active];$("#page-subtitle").textContent=recoveryBlocked?"Os dados guardados não passaram na validação.": "Dados ligados ao mesmo livro financeiro e estado canónico.";if(recoveryBlocked){view.innerHTML=panel("Recuperação necessária",'<p>'+esc(loaded.warning)+'</p><p>Importe um backup JSON válido para desbloquear a gravação. O conteúdo original permanece no armazenamento.</p><label class="file-button">Seleccionar backup<input id="recovery-file" type="file" accept="application/json,.json"></label>');$("#recovery-file").onchange=importFile;return;}view.innerHTML=moduleContent(active)+renderWorkspace(state,active,month)+(active==="administration"?renderGlobalSettings():"");wireWorkspaceActions();$("#global-profile-form")?.addEventListener("submit",event=>{event.preventDefault();const values=Object.fromEntries(new FormData(event.currentTarget).entries());state=updateFinancialProfile(state,values);save();notify("Configuração global actualizada.");render();});view.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>openForm(b.dataset.add));view.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>openQuickAction(b.dataset.quick,b.dataset.id));view.querySelector("[data-add-asset]")?.addEventListener("click",()=>openForm("asset"));view.querySelector("[data-add-project]")?.addEventListener("click",()=>openForm("project"));$("#export")?.addEventListener("click",()=>{const url=URL.createObjectURL(exportBackup(state));const a=document.createElement("a");a.href=url;a.download="porquinho-backup.json";a.click();URL.revokeObjectURL(url);});$("#import-file")?.addEventListener("change",importFile);$("#month-filter").value=month;$("#month-filter").nextElementSibling.textContent=new Date(month+"-01T12:00:00").toLocaleDateString("pt-BR",{month:"long",year:"numeric"});}
+function render(){
+ if(learningOpen){
+  document.querySelectorAll(".nav-item").forEach(button=>button.classList.remove("active"));
+  $("#page-title").textContent=commandTutorial?"Tutorial guiado":"Centro de aprendizagem";
+  $("#page-subtitle").textContent=commandTutorial
+   ?"Percurso completo, secção a secção e campo a campo."
+   :"Biblioteca de tutoriais, guias por módulo e explicações das áreas operacionais.";
+  view.innerHTML=renderTutorialModulePage();
+  return;
+ }
+ document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.module===active));
+ $("#page-title").textContent=recoveryBlocked?"Recuperação":titles[active];
+ $("#page-subtitle").textContent=recoveryBlocked?"Os dados guardados não passaram na validação.":"Dados ligados ao mesmo livro financeiro e estado canónico.";
+ if(recoveryBlocked){
+  view.innerHTML=panel("Recuperação necessária",'<p>'+esc(loaded.warning)+'</p><p>Importe um backup JSON válido para desbloquear a gravação. O conteúdo original permanece no armazenamento.</p><label class="file-button">Seleccionar backup<input id="recovery-file" type="file" accept="application/json,.json"></label>');
+  $("#recovery-file").onchange=importFile;
+  return;
+ }
+ view.innerHTML=moduleContent(active)+renderWorkspace(state,active,month)+(active==="administration"?renderGlobalSettings():"");
+ wireWorkspaceActions();
+ $("#global-profile-form")?.addEventListener("submit",event=>{event.preventDefault();const values=Object.fromEntries(new FormData(event.currentTarget).entries());state=updateFinancialProfile(state,values);save();notify("Configuração global actualizada.");render();});
+ view.querySelectorAll("[data-add]").forEach(button=>button.onclick=()=>openForm(button.dataset.add));
+ view.querySelectorAll("[data-quick]").forEach(button=>button.onclick=()=>openQuickAction(button.dataset.quick,button.dataset.id));
+ view.querySelector("[data-add-asset]")?.addEventListener("click",()=>openForm("asset"));
+ view.querySelector("[data-add-project]")?.addEventListener("click",()=>openForm("project"));
+ $("#export")?.addEventListener("click",()=>{const url=URL.createObjectURL(exportBackup(state));const anchor=document.createElement("a");anchor.href=url;anchor.download="porquinho-backup.json";anchor.click();URL.revokeObjectURL(url);});
+ $("#import-file")?.addEventListener("change",importFile);
+ $("#month-filter").value=month;
+ $("#month-filter").nextElementSibling.textContent=new Date(month+"-01T12:00:00").toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+}
 async function importFile(e){const file=e.target.files?.[0];if(!file)return;try{const raw=await file.text();const parsed=JSON.parse(raw);let restored;if([1,2,3,4].includes(parsed.schemaVersion))restored=restoreBackup(parsed);else{const preview=previewLegacyImport(parsed);restored=validateLegacyImport(preview);localStorage.setItem("financial-power.recovery-backup.v1",raw);saveState(restored);}state=restored;recoveryBlocked=false;save();active="administration";render();}catch(err){notify("Importação recusada: "+err.message);}}
 applyTextSize(currentTextSize,false);
 $("#text-size-down").addEventListener("click",()=>shiftTextSize(-1));
@@ -699,7 +802,8 @@ $("#command-close").addEventListener("click",()=>closeCommandCenter(true));
 $("#nav-scrim").addEventListener("click",()=>closeCommandCenter(true));
 $("#command-tabs").addEventListener("click",event=>{const tab=event.target.closest("[data-command-view]");if(tab)setCommandView(tab.dataset.commandView);});
 $("#command-content").addEventListener("click",handleCommandContentClick);
-$("#command-content").addEventListener("input",event=>{if(event.target.id==="command-tutorial-search")filterTutorialCards(event.target.value);});
+view.addEventListener("click",handleLearningModuleClick);
+view.addEventListener("input",handleLearningModuleInput);
 document.addEventListener("keydown",event=>{
  if(!document.body.classList.contains("command-menu-open"))return;
  if(event.key==="Escape"){event.preventDefault();closeCommandCenter(true);return;}
