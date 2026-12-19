@@ -69,8 +69,14 @@ test("central menu closes through the close button, outside click and Escape", a
   const backdrop=page.locator("#nav-scrim");
   await trigger.click();
   await expect(menu).toBeVisible();
-  const scrimAlpha=await backdrop.evaluate(element=>Number.parseFloat(getComputedStyle(element).backgroundColor.match(/,\s*([\d.]+)\)$/)?.[1]||"0"));
-  expect(scrimAlpha).toBeGreaterThan(0.8);
+  const scrimState=await page.locator("#command-layer").evaluate(element=>{
+    const scrim=getComputedStyle(element,"::before");
+    const panel=getComputedStyle(element.querySelector("#command-center"));
+    return {background:scrim.backgroundColor,filter:scrim.backdropFilter,zIndex:Number(panel.zIndex)};
+  });
+  expect(scrimState.background).toContain("0.88");
+  expect(scrimState.filter).toContain("brightness(0.48)");
+  expect(scrimState.zIndex).toBeGreaterThan(0);
   await page.locator("#command-close").click();
   await expect(menu).toBeHidden();
   await expect(trigger).toBeFocused();
