@@ -1506,3 +1506,24 @@ html,body{max-width:100%!important;overflow-x:clip!important}
  html[data-text-size="large"]{--spatial-text-scale:1.4}
  html[data-text-size="xlarge"]{--spatial-text-scale:1.6}
 }
+
+
+/* Scrim independente do botão: permanece entre a página e o painel em qualquer viewport. */
+#command-layer::before{
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:0;
+ display:block;
+ background:rgba(0,3,9,.88);
+ -webkit-backdrop-filter:blur(14px) brightness(.48);
+ backdrop-filter:blur(14px) brightness(.48);
+ pointer-events:none;
+}
+#command-layer #nav-scrim.command-backdrop{
+ z-index:0!important;
+ background:transparent!important;
+ -webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important;
+}
+#command-layer #command-center{z-index:1!important}
