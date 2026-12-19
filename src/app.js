@@ -271,7 +271,6 @@ const MODULE_USAGE_KEY="spantial.module-usage.v1";
 const MODULE_RECENT_KEY="spantial.module-recent.v1";
 const TUTORIAL_RECENT_KEY="spantial.tutorial-recent.v1";
 const learningCatalog=getLearningCatalog();
-let commandView="modules";
 let commandTutorial=null;
 let backgroundLocked=false;
 let menuScrollPosition=0;
@@ -330,12 +329,32 @@ function renderCompactModuleCard(module){
   (visits>=3?'<span class="command-module-frequent" title="'+visits+' utilizações">★</span>':'')+'<span class="command-module-arrow" aria-hidden="true">↗</span></button>';
 }
 function renderModuleCard(module){return renderCompactModuleCard(module);}
+function renderRecentActivity(item){
+ if(item.type==="module"){
+  const module=moduleById(item.id);if(!module)return "";
+  const index=MODULES.findIndex(entry=>entry.id===module.id);
+  return '<button type="button" class="command-recent-item" data-module="'+esc(module.id)+'" aria-label="Abrir módulo recente: '+esc(module.label)+'"><span aria-hidden="true">'+navIcons[index]+'</span><strong>'+esc(module.label)+'</strong><small>Módulo</small></button>';
+ }
+ const tutorial=getTutorial(item.kind,item.id);if(!tutorial)return "";
+ const title=item.title||tutorial.title;
+ const moduleLabel=moduleById(item.moduleId||tutorial.moduleId)?.label||"Tutorial";
+ return '<button type="button" class="command-recent-item command-recent-tutorial-item" data-tutorial-kind="'+esc(item.kind)+'" data-tutorial-id="'+esc(item.id)+'" aria-label="Retomar tutorial: '+esc(title)+'"><span aria-hidden="true">✧</span><strong>'+esc(title)+'</strong><small>'+esc(moduleLabel)+'</small></button>';
+}
+function renderRecentActivities(){
+ const modules=readStoredArray(MODULE_RECENT_KEY).map(item=>({type:"module",id:item.id,visitedAt:item.visitedAt}));
+ const tutorials=readStoredArray(TUTORIAL_RECENT_KEY).map(item=>({type:"tutorial",kind:item.kind,id:item.id,title:item.title,moduleId:item.moduleId,visitedAt:item.visitedAt}));
+ const recent=[...modules,...tutorials].sort((a,b)=>(Date.parse(b.visitedAt||"")||0)-(Date.parse(a.visitedAt||"")||0)).slice(0,6);
+ const cards=recent.map(renderRecentActivity).join("");
+ return '<section class="command-recent-strip" aria-label="Seis acessos recentes"><div class="command-section-title"><span>ACESSOS RECENTES</span><small>Últimos 6</small></div>'+
+  (cards?'<div class="command-recent-grid">'+cards+'</div>':'<p class="command-empty">Os módulos e tutoriais utilizados aparecerão aqui.</p>')+'</section>';
+}
 function renderModulesView(){
  const usage=readModuleUsage();
  const modules=MODULE_GROUPS.flatMap(group=>group.ids.map(moduleById).filter(Boolean)
   .sort((a,b)=>Number(usage[b.id]||0)-Number(usage[a.id]||0)||MODULES.indexOf(a)-MODULES.indexOf(b)));
- return '<section class="command-menu-home"><div class="command-menu-index-label"><span>15 MÓDULOS</span><span>5 CATEGORIAS</span></div>'+
-  '<div class="command-module-grid command-module-grid-compact">'+modules.map(renderCompactModuleCard).join("")+'</div></section>';
+ return '<section class="command-menu-home"><div class="command-menu-index-label"><div class="command-menu-counts"><span>15 MÓDULOS</span><span>5 CATEGORIAS</span></div><button type="button" class="command-learning-link" data-command-open-learning><span aria-hidden="true">✧</span> Tutoriais <b aria-hidden="true">↗</b></button></div>'+
+  '<div class="command-module-grid command-module-grid-compact">'+modules.map(renderCompactModuleCard).join("")+'</div>'+
+  renderRecentActivities()+'</section>';
 }
 function tutorialCard(kind,item){
  const module=moduleById(item.moduleId);
@@ -461,28 +480,12 @@ function renderTutorialPlayer(){
   (index<steps.length-1?'<button type="button" class="tutorial-next" data-command-action="tutorial-next">Continuar <b>→</b></button>':'<button type="button" class="tutorial-next" data-command-action="tutorial-launch">Abrir área real <b>↗</b></button>')+'</div></aside></div>'+
   '<div class="tutorial-disclaimer"><span>ⓘ</span> Os dados apresentados são hipotéticos. Nada será adicionado, editado ou guardado durante este tutorial.</div></div>';
 }
-function renderRecentView(){
- const recentModules=readStoredArray(MODULE_RECENT_KEY).map(item=>moduleById(item.id)).filter(Boolean).slice(0,4);
- const recentTutorials=readStoredArray(TUTORIAL_RECENT_KEY).slice(0,3);
- const moduleCards=recentModules.length?recentModules.map(renderCompactModuleCard).join(""):'<p class="command-empty">Os módulos visitados aparecerão aqui.</p>';
- const tutorialCards=recentTutorials.length?recentTutorials.map(item=>'<button type="button" class="command-recent-tutorial" data-tutorial-kind="'+esc(item.kind)+'" data-tutorial-id="'+esc(item.id)+'"><span>✧</span><div><strong>'+esc(item.title)+'</strong><small>'+esc(moduleById(item.moduleId)?.label||"Tutorial guiado")+'</small></div><b>↗</b></button>').join(""):'<p class="command-empty">Os tutoriais iniciados aparecerão aqui.</p>';
- return '<section class="command-recent-view"><div class="command-section-title"><span>MÓDULOS RECENTES</span><small>Até 4 atalhos</small></div><div class="command-module-grid command-module-grid-compact command-recent-grid">'+moduleCards+'</div>'+
-  '<div class="command-section-title command-recent-heading"><span>TUTORIAIS RETOMÁVEIS</span><small>Até 3 atalhos</small></div><div class="command-recent-tutorial-list">'+tutorialCards+'</div></section>';
-}
 function renderCommandCenter(){
  const layer=$("#command-layer");if(!layer)return;
  $("#command-center").setAttribute("aria-hidden","false");
- const tabs=$("#command-tabs");
- tabs.hidden=false;
- tabs.querySelectorAll("[data-command-view]").forEach(button=>{
-  const selected=button.dataset.commandView===commandView;
-  button.classList.toggle("is-active",selected);
-  button.setAttribute("aria-selected",String(selected));
- });
- const headings={modules:["O que deseja fazer?","Escolha um dos 15 módulos disponíveis."],recent:["Continue de onde parou","Retome um módulo ou tutorial iniciado anteriormente."]};
- $("#command-heading").textContent=headings[commandView]?.[0]||headings.modules[0];
- $("#command-subheading").textContent=headings[commandView]?.[1]||headings.modules[1];
- $("#command-content").innerHTML=commandView==="recent"?renderRecentView():renderModulesView();
+ $("#command-heading").textContent="O que deseja fazer?";
+ $("#command-subheading").textContent="Acesse um módulo ou retome uma das suas actividades recentes.";
+ $("#command-content").innerHTML=renderModulesView();
 }
 function lockCommandBackground(){
  if(backgroundLocked)return;
@@ -519,15 +522,9 @@ function openTutorialModule(){
  render();
  $("#main-content").focus({preventScroll:true});
 }
-function setCommandView(name){
- if(name==="tutorials"){openTutorialModule();return;}
- commandTutorial=null;
- commandView=name==="recent"?"recent":"modules";
- renderCommandCenter();
-}
 function openCommandCenter(){
  if(document.body.classList.contains("command-menu-open"))return;
- commandTutorial=null;commandView="modules";
+ commandTutorial=null;
  lockCommandBackground();
  document.body.classList.add("command-menu-open");
  $("#command-layer").setAttribute("aria-hidden","false");
@@ -575,6 +572,7 @@ function handleTutorialAction(action){
  if(action==="tutorial-launch")launchTutorialModule();
 }
 function handleCommandContentClick(event){
+ if(event.target.closest("[data-command-open-learning]")){openTutorialModule();return;}
  const moduleButton=event.target.closest("[data-module]");
  if(moduleButton){
   const moduleId=moduleButton.dataset.module;
@@ -803,7 +801,6 @@ $("#text-size-up").addEventListener("click",()=>shiftTextSize(1));
 $("#menu-toggle").addEventListener("click",openCommandCenter);
 $("#command-close").addEventListener("click",()=>closeCommandCenter(true));
 $("#nav-scrim").addEventListener("click",()=>closeCommandCenter(true));
-$("#command-tabs").addEventListener("click",event=>{const tab=event.target.closest("[data-command-view]");if(tab)setCommandView(tab.dataset.commandView);});
 $("#command-content").addEventListener("click",handleCommandContentClick);
 view.addEventListener("click",handleLearningModuleClick);
 view.addEventListener("input",handleLearningModuleInput);
