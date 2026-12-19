@@ -116,13 +116,15 @@ test("the command menu locks background interaction and preserves the page scrol
   expect(await page.evaluate(()=>window.scrollY)).toBe(originalScroll);
 });
 
-test("all 15 module shortcuts fit inside the static command menu without internal scrolling", async ({ page }) => {
+test("all 15 modules and six recent activities fit inside the static command menu", async ({ page }) => {
   for(const viewport of [{width:320,height:568},{width:390,height:844},{width:768,height:1024}]){
     await page.setViewportSize(viewport);
     await page.goto("/");
     await page.locator("#menu-toggle").click();
     const content=page.locator("#command-content");
     await expect(content.locator(".command-module-card[data-module]")).toHaveCount(15);
+    await expect(content.locator(".command-recent-item")).toHaveCount(0);
+    await expect(content.locator("[data-command-open-learning]")).toBeVisible();
     const dimensions=await content.evaluate(element=>({clientHeight:element.clientHeight,scrollHeight:element.scrollHeight,overflow:getComputedStyle(element).overflowY}));
     expect(dimensions.overflow).toBe("hidden");
     expect(dimensions.scrollHeight).toBeLessThanOrEqual(dimensions.clientHeight+2);
@@ -130,6 +132,32 @@ test("all 15 module shortcuts fit inside the static command menu without interna
   }
 });
 
+test("modules and recents share one menu while tutorials have a separate entry", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("spantial.module-recent.v1", JSON.stringify([
+      {id:"overview",visitedAt:"2026-12-18T10:00:00.000Z"},
+      {id:"intelligence",visitedAt:"2026-12-18T09:00:00.000Z"},
+      {id:"cashflow",visitedAt:"2026-12-18T08:00:00.000Z"},
+      {id:"budget",visitedAt:"2026-12-18T07:00:00.000Z"},
+      {id:"commitments",visitedAt:"2026-12-18T06:00:00.000Z"}
+    ]));
+    localStorage.setItem("spantial.tutorial-recent.v1", JSON.stringify([
+      {kind:"module",id:"income-work",title:"Renda e trabalho",moduleId:"income-work",visitedAt:"2026-12-18T11:00:00.000Z"}
+    ]));
+  });
+  await page.goto("/");
+  await page.locator("#menu-toggle").click();
+  const menu=page.locator("#command-center");
+  await expect(menu.locator(".command-module-card[data-module]")).toHaveCount(15);
+  await expect(menu.locator(".command-recent-item")).toHaveCount(6);
+  await expect(menu.locator(".command-recent-item[data-module]")).toHaveCount(5);
+  await expect(menu.locator('.command-recent-item[data-tutorial-kind="module"][data-tutorial-id="income-work"]')).toBeVisible();
+  await expect(menu.locator("[data-command-view]")).toHaveCount(0);
+  await menu.locator("#command-content [data-command-open-learning]").click();
+  await expect(menu).toBeHidden();
+  await expect(page.locator("#page-title")).toHaveText("Centro de aprendizagem");
+});
+ 
 test("tutorials open in a separate private learning module, not inside the menu", async ({ page }) => {
   const errors=[];
   page.on("pageerror",error=>errors.push(error.message));
@@ -137,7 +165,7 @@ test("tutorials open in a separate private learning module, not inside the menu"
   const menu=page.locator("#command-center");
   await page.locator("#menu-toggle").click();
   await expect(menu.locator(".command-module-card[data-module]")).toHaveCount(15);
-  await page.locator('[data-command-view="tutorials"]').click();
+  await page.locator('#command-content [data-command-open-learning]').click();
   await expect(menu).toBeHidden();
   await expect(page.locator("#page-title")).toHaveText("Centro de aprendizagem");
   await expect(page.locator("#view .tutorial-module-page")).toBeVisible();
@@ -493,7 +521,7 @@ test("readability remains clear across the eight main interface surfaces", async
   await page.locator("#menu-toggle").click();
   await assertFont(".command-module-copy strong",16);
   await assertFont(".command-module-copy small",14);
-  await page.locator('[data-command-view="tutorials"]').click();
+  await page.locator('#command-content [data-command-open-learning]').click();
   await assertFont(".command-tutorial-card>small",14);
 
   // 5. Guided tutorial and 6. simulated data-entry fields.
