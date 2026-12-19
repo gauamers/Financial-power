@@ -545,7 +545,7 @@ function closeCommandCenter(returnFocus=true){
  unlockCommandBackground();
  if(returnFocus)$("#menu-toggle").focus({preventScroll:true});
 }
-function launchTutorialModule(){function launchTutorialModule(){
+function launchTutorialModule(){
  if(!commandTutorial)return;
  const tutorial=commandTutorial;const moduleId=tutorial.moduleId;const collection=tutorial.panel?.collection;
  active=moduleId||"overview";learningOpen=false;registerModuleVisit(active);closeCommandCenter(false);commandTutorial=null;render();
