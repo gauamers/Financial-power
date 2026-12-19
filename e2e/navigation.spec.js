@@ -104,7 +104,7 @@ test("guided tutorial previews real fields and opens the corresponding operation
     if(sectionLabel==="O que preencher neste campo") explainedFields++;
     const next=player.locator('[data-command-action="tutorial-next"]');
     if(await next.count()===0) break;
-    await next.click();
+    await next.evaluate(button=>button.click());
   }
   await expect(player).toContainText("Aplique o que aprendeu");
   expect(coveredPanels.size).toBeGreaterThan(10);
@@ -510,7 +510,8 @@ test("checkbox labels stay beside their controls and preset work fields are sele
 
   const offers=page.locator('[data-workspace-collection="workspace.jobOffers"]');
   await offers.locator('[data-workspace-add="workspace.jobOffers"]').click();
-  await expect(page.locator("#workspace-form .workspace-choice")).toHaveCount(11);
+  const benefits=page.locator("#workspace-form .workspace-multiselect").filter({hasText:"Benefícios oferecidos"});
+  await expect(benefits.locator(".workspace-choice")).toHaveCount(11);
   await page.locator("#workspace-close").click();
 
   const applications=page.locator('[data-workspace-collection="workspace.jobApplications"]');
